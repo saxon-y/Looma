@@ -1,0 +1,6 @@
+{
+  "routes": [
+    { "path": "/", "title": "Looma 工作台" },
+    { "path": "/doc/:id", "title": "流程图画布编辑" }
+  ]
+}

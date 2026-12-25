@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import {
+  NODE_DEFAULTS,
+  resolveDocumentRole,
+  serializeDiagramToSvg,
+  type FlowEdgeModel,
+  type FlowNodeModel,
+} from '@looma/shared';
+
+describe('Permission resolution matrix', () => {
+  const baseDoc = {
+    ownerId: 'u_owner',
+    linkToken: 'tok_secret',
+    linkPermission: 'viewer' as const,
+    allowGuest: true,
+    deletedAt: null,
+  };
+
+  it('grants owner role regardless of shareToken', () => {
+    const role = resolveDocumentRole(
+      baseDoc,
+      { type: 'user', id: 'u_owner', name: 'Owner', color: '#2563EB' },
+      null,
+      null,
+    );
+    expect(role).toBe('owner');
+  });
+
+  it('grants highest of explicit member role and valid linkPermission', () => {
+    const role = resolveDocumentRole(
+      { ...baseDoc, linkPermission: 'commenter' },
+      { type: 'user', id: 'u_member', name: 'Member', color: '#059669' },
+      'viewer',
+      'tok_secret',
+    );
+    expect(role).toBe('commenter');
+
+    const memberHigher = resolveDocumentRole(
+      { ...baseDoc, linkPermission: 'viewer' },
+      { type: 'user', id: 'u_member', name: 'Member', color: '#059669' },
+      'editor',
+      'tok_secret',
+    );
+    expect(memberHigher).toBe('editor');
+  });
+
+  it('denies guest access when allowGuest is false even with valid shareToken', () => {
+    const role = resolveDocumentRole(
+      { ...baseDoc, linkPermission: 'editor', allowGuest: false },
+      { type: 'guest', id: 'guest:g1', name: 'Guest', color: '#D97706' },
+      null,
+      'tok_secret',
+    );
+    expect(role).toBe('none');
+  });
+
+  it('denies access when shareToken mismatches and user is not member', () => {
+    const role = resolveDocumentRole(
+      { ...baseDoc, linkPermission: 'editor', allowGuest: true },
+      { type: 'guest', id: 'guest:g1', name: 'Guest', color: '#D97706' },
+      null,
+      'wrong_token',
+    );
+    expect(role).toBe('none');
+  });
+});
+
+describe('Pure vector SVG serializer', () => {
+  const sampleNodes: FlowNodeModel[] = [
+    {
+      id: 'n1',
+      type: 'startEnd',
+      x: 100,
+      y: 40,
+      width: 148,
+      height: 46,
+      text: '开始',
+      style: {
+        fill: '#FFFFFF',
+        stroke: '#1F2937',
+        textColor: '#1F2937',
+        strokeWidth: 1.5,
+        lineStyle: 'solid',
+        textAlign: 'center',
+      },
+      parentId: null,
+      groupId: null,
+      zIndex: 10,
+    },
+    {
+      id: 'n2',
+      type: 'decision',
+      x: 96,
+      y: 140,
+      width: 156,
+      height: 96,
+      text: '条件 <验证 & 通过>?',
+      style: {
+        fill: '#FEFCE8',
+        stroke: '#CA8A04',
+        textColor: '#713F12',
+        strokeWidth: 1.5,
+        lineStyle: 'solid',
+        textAlign: 'center',
+      },
+      parentId: null,
+      groupId: null,
+      zIndex: 11,
+    },
+  ];
+
+  const sampleEdges: FlowEdgeModel[] = [
+    {
+      id: 'e1',
+      source: 'n1',
+      sourceHandle: 'bottom',
+      target: 'n2',
+      targetHandle: 'top',
+      routeType: 'smoothstep',
+      lineStyle: 'solid',
+      stroke: '#4B5563',
+      strokeWidth: 1.5,
+      startArrow: 'none',
+      endArrow: 'arrowClosed',
+      label: '校验',
+    },
+  ];
+
+  it('produces valid XML SVG containing nodes, escaped text, edges and labels', () => {
+    const out = serializeDiagramToSvg(sampleNodes, sampleEdges, {
+      scope: 'all',
+      background: 'white',
+      padding: 24,
+    });
+    expect(out.svg).toContain('<svg ');
+    expect(out.svg).toContain('<polygon');
+    expect(out.svg).toContain('&lt;验证 &amp;');
+    expect(out.svg).toContain('通过&gt;?');
+    expect(out.svg).toContain('校验');
+    expect(out.width).toBeGreaterThan(150);
+    expect(out.height).toBeGreaterThan(180);
+  });
+
+  it('supports selection-only export scope', () => {
+    const out = serializeDiagramToSvg(sampleNodes, sampleEdges, {
+      scope: 'selection',
+      selectedNodeIds: ['n1'],
+      background: 'transparent',
+    });
+    expect(out.svg).toContain('开始');
+    expect(out.svg).not.toContain('校验');
+  });
+});
+
+describe('Yjs CRDT concurrent editing & personal UndoManager isolation', () => {
+  it('merges concurrent edits from two collaborators and isolates Undo per user', () => {
+    const LOCAL_A = 'local-a';
+    const LOCAL_B = 'local-b';
+
+    const docA = new Y.Doc();
+    const docB = new Y.Doc();
+
+    const nodesA = docA.getMap<Y.Map<unknown>>('nodes');
+    const nodesB = docB.getMap<Y.Map<unknown>>('nodes');
+
+    const undoA = new Y.UndoManager([nodesA], {
+      trackedOrigins: new Set([LOCAL_A]),
+    });
+
+    // Sync helper
+    const sync = () => {
+      Y.applyUpdate(docB, Y.encodeStateAsUpdate(docA));
+      Y.applyUpdate(docA, Y.encodeStateAsUpdate(docB));
+    };
+
+    // User A creates node 1
+    docA.transact(() => {
+      const m = new Y.Map<unknown>();
+      m.set('id', 'n1');
+      m.set('type', 'process');
+      m.set('width', NODE_DEFAULTS.process.width);
+      nodesA.set('n1', m);
+    }, LOCAL_A);
+    undoA.stopCapturing();
+
+    // User B concurrently creates node 2
+    docB.transact(() => {
+      const m = new Y.Map<unknown>();
+      m.set('id', 'n2');
+      m.set('type', 'decision');
+      m.set('width', NODE_DEFAULTS.decision.width);
+      nodesB.set('n2', m);
+    }, LOCAL_B);
+
+    sync();
+    expect(nodesA.has('n1')).toBe(true);
+    expect(nodesA.has('n2')).toBe(true);
+    expect(nodesB.has('n1')).toBe(true);
+    expect(nodesB.has('n2')).toBe(true);
+
+    // User A presses Undo -> only n1 is undone, User B's n2 stays untouched!
+    undoA.undo();
+    sync();
+
+    expect(nodesA.has('n1')).toBe(false);
+    expect(nodesA.has('n2')).toBe(true);
+    expect(nodesB.has('n1')).toBe(false);
+    expect(nodesB.has('n2')).toBe(true);
+
+    undoA.destroy();
+    docA.destroy();
+    docB.destroy();
+  });
+});

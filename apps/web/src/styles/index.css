@@ -1,0 +1,86 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  --bg-canvas: #FAFAFA;
+  --bg-canvas-dot: #D8DCE2;
+  --bg-surface: #FFFFFF;
+  --border-hairline: #E5E7EB;
+  --text-primary: #1F2937;
+  --text-secondary: #6B7280;
+  --edge-default: #4B5563;
+  --accent-primary: #2563EB;
+  --accent-soft: #EFF6FF;
+  --shadow-floating: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: "Inter", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Crisp, minimal React Flow resets */
+.react-flow__node {
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+.react-flow__handle {
+  width: 9px !important;
+  height: 9px !important;
+  background: #FFFFFF !important;
+  border: 1.5px solid #2563EB !important;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.react-flow__edge-path {
+  transition: stroke 120ms ease;
+}
+
+.react-flow__attribution {
+  display: none !important;
+}
+
+.react-flow__selection {
+  background: rgba(37, 99, 235, 0.06) !important;
+  border: 1px solid #2563EB !important;
+}
+
+@keyframes looma-pin-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55);
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgba(37, 99, 235, 0);
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.looma-pin-pulse {
+  animation: looma-pin-pulse 0.75s ease-out 2;
+}
+
+/* Subtle slim scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D1D5DB;
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9CA3AF;
+}
