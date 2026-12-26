@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { translateCaughtError } from '../i18n/errors';
 import { useAuthStore } from '../stores/useAuthStore';
+import { Link } from '../lib/router';
 
 interface GuestNicknameModalProps {
   open: boolean;
@@ -14,12 +17,12 @@ interface GuestNicknameModalProps {
 export function GuestNicknameModal({
   open,
   onOpenChange,
-  title = '设置协作者昵称',
-  description = '输入一个昵称即可开始绘制流程图、邀请协作与发表评论。',
+  title,
+  description,
   onCompleted,
 }: GuestNicknameModalProps) {
+  const { t } = useTranslation();
   const loginGuest = useAuthStore((s) => s.loginGuest);
-  const oauthConfigured = useAuthStore((s) => s.oauthConfigured);
 
   const [nickname, setNickname] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -29,7 +32,7 @@ export function GuestNicknameModal({
     e.preventDefault();
     const clean = nickname.trim();
     if (!clean) {
-      setErr('请输入昵称');
+      setErr(t('guest.required'));
       return;
     }
     setSubmitting(true);
@@ -39,7 +42,7 @@ export function GuestNicknameModal({
       onOpenChange(false);
       onCompleted?.();
     } catch (error) {
-      setErr(error instanceof Error ? error.message : '登录失败');
+      setErr(translateCaughtError(error, 'guest.loginFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -52,7 +55,7 @@ export function GuestNicknameModal({
         <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[90vw] max-w-[380px] bg-white border border-[#E5E7EB] rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.12)] p-5 z-50">
           <div className="flex items-center justify-between mb-2">
             <Dialog.Title className="text-[15px] font-semibold text-[#111827]">
-              {title}
+              {title ?? t('guest.title')}
             </Dialog.Title>
             <Dialog.Close asChild>
               <button
@@ -64,7 +67,7 @@ export function GuestNicknameModal({
             </Dialog.Close>
           </div>
           <p className="text-[12.5px] text-[#6B7280] leading-relaxed mb-4">
-            {description}
+            {description ?? t('guest.description')}
           </p>
 
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
@@ -74,7 +77,7 @@ export function GuestNicknameModal({
               maxLength={32}
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
-              placeholder="例如：林清 / 产品经理"
+              placeholder={t('guest.placeholder')}
               className="w-full h-9 px-3 text-[13px] border border-[#E5E7EB] focus:border-[#2563EB] rounded-md outline-none"
             />
             {err && <p className="text-[12px] text-[#DC2626]">{err}</p>}
@@ -83,20 +86,18 @@ export function GuestNicknameModal({
               disabled={submitting || !nickname.trim()}
               className="w-full h-9 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-medium disabled:opacity-40 transition"
             >
-              {submitting ? '进入中…' : '确认并进入'}
+              {submitting ? t('guest.submitting') : t('guest.confirm')}
             </button>
           </form>
 
-          {oauthConfigured && (
-            <div className="mt-4 pt-3 border-t border-[#F3F4F6]">
-              <a
-                href={`/api/oauth/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`}
-                className="w-full h-9 rounded-md border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#374151] text-[12.5px] font-medium flex items-center justify-center transition"
-              >
-                使用 Manus 账号登录
-              </a>
-            </div>
-          )}
+          <div className="mt-4 pt-3 border-t border-[#F3F4F6]">
+            <Link
+              to={`/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`}
+              className="w-full h-9 rounded-md border border-[#E5E7EB] hover:bg-[#F9FAFB] text-[#374151] text-[12.5px] font-medium flex items-center justify-center transition"
+            >
+              {t('guest.loginWithAccount')}
+            </Link>
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

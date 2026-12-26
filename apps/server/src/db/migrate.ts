@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrate } from 'drizzle-orm/mysql2/migrator';
+import '../load-env.js';
 import { closeDb, getDb } from './index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

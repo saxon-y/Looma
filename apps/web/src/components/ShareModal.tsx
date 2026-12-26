@@ -7,7 +7,9 @@ import type {
   LinkPermission,
   MemberRole,
 } from '@looma/shared';
-import { api, ApiError } from '../lib/api';
+import { useTranslation } from 'react-i18next';
+import { translateCaughtError } from '../i18n/errors';
+import { api } from '../lib/api';
 import { useEditorStore } from '../stores/useEditorStore';
 
 interface ShareModalProps {
@@ -38,6 +40,7 @@ export function ShareModal({
   members,
   onUpdated,
 }: ShareModalProps) {
+  const { t } = useTranslation();
   const showToast = useEditorStore((s) => s.showToast);
   const isOwner = myRole === 'owner';
 
@@ -75,7 +78,7 @@ export function ShareModal({
     }
   }, [open, isOwner, docId, onUpdated]);
 
-  const shareUrl = `${window.location.origin}/doc/${docId}${
+  const shareUrl = `${window.location.origin}/canvas/${docId}${
     linkToken ? `?shareToken=${linkToken}` : ''
   }`;
 
@@ -83,10 +86,10 @@ export function ShareModal({
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
-      showToast('协作链接已复制到剪贴板');
+      showToast(t('share.copiedToast'));
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      showToast('复制失败，请手动选中复制');
+      showToast(t('share.copyFailed'));
     }
   };
 
@@ -103,9 +106,9 @@ export function ShareModal({
       setLinkPermission(res.linkPermission);
       setAllowGuest(res.allowGuest);
       onUpdated(res);
-      showToast(patch.regenerateToken ? '已重置分享链接' : '链接权限已更新');
+      showToast(patch.regenerateToken ? t('share.resetToast') : t('share.updatedToast'));
     } catch (err) {
-      setErrMsg(err instanceof ApiError ? err.message : '更新失败');
+      setErrMsg(translateCaughtError(err, 'share.updateFailed'));
     } finally {
       setBusy(false);
     }
@@ -128,9 +131,9 @@ export function ShareModal({
       setMemberList(next);
       onUpdated({ members: next });
       setInviteEmail('');
-      showToast(`已将 ${added.name} 加入协作`);
+      showToast(t('share.invitedToast', { name: added.name }));
     } catch (err) {
-      setErrMsg(err instanceof ApiError ? err.message : '邀请失败');
+      setErrMsg(translateCaughtError(err, 'share.inviteFailed'));
     } finally {
       setBusy(false);
     }
@@ -143,7 +146,7 @@ export function ShareModal({
       const next = memberList.filter((m) => m.userId !== userId);
       setMemberList(next);
       onUpdated({ members: next });
-      showToast('已移除协作成员');
+      showToast(t('share.removedToast'));
     } finally {
       setBusy(false);
     }
@@ -156,7 +159,7 @@ export function ShareModal({
         <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92vw] max-w-[460px] bg-white border border-[#E5E7EB] rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.12)] p-5 z-50">
           <div className="flex items-center justify-between mb-4">
             <Dialog.Title className="text-[15px] font-semibold text-[#111827]">
-              分享与协作权限
+              {t('share.title')}
             </Dialog.Title>
             <Dialog.Close asChild>
               <button
@@ -171,7 +174,7 @@ export function ShareModal({
           {/* Share Link Box */}
           <div className="space-y-2.5 pb-4 border-b border-[#F3F4F6]">
             <label className="block text-[12px] font-medium text-[#4B5563]">
-              协作链接
+              {t('share.link')}
             </label>
             <div className="flex gap-2">
               <input
@@ -191,14 +194,14 @@ export function ShareModal({
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
-                {copied ? '已复制' : '复制链接'}
+                {copied ? t('share.copied') : t('share.copy')}
               </button>
             </div>
 
             {isOwner ? (
               <div className="pt-2 space-y-2.5 text-[12.5px]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#4B5563]">获得链接的人</span>
+                  <span className="text-[#4B5563]">{t('share.linkAudience')}</span>
                   <select
                     disabled={busy}
                     value={linkPermission}
@@ -209,10 +212,10 @@ export function ShareModal({
                     }
                     className="h-8 px-2.5 rounded-md border border-[#E5E7EB] bg-white text-[#1F2937] outline-none focus:border-[#2563EB]"
                   >
-                    <option value="none">关闭链接访问</option>
-                    <option value="viewer">仅查看</option>
-                    <option value="commenter">可查看与评论</option>
-                    <option value="editor">可协作编辑</option>
+                    <option value="none">{t('roles.linkNone')}</option>
+                    <option value="viewer">{t('roles.linkViewer')}</option>
+                    <option value="commenter">{t('roles.linkCommenter')}</option>
+                    <option value="editor">{t('roles.linkEditor')}</option>
                   </select>
                 </div>
 
@@ -227,7 +230,7 @@ export function ShareModal({
                       }
                       className="rounded border-[#D1D5DB] accent-[#2563EB]"
                     />
-                    允许未登录访客输入昵称直接参与
+                    {t('share.allowGuest')}
                   </label>
 
                   <button
@@ -239,13 +242,13 @@ export function ShareModal({
                     className="text-[11.5px] text-[#6B7280] hover:text-[#2563EB] flex items-center gap-1"
                   >
                     <RefreshCw className="w-3 h-3" />
-                    重置链接
+                    {t('share.resetLink')}
                   </button>
                 </div>
               </div>
             ) : (
               <p className="text-[11.5px] text-[#9CA3AF]">
-                仅文档所有者可更改链接权限与协作成员。
+                {t('share.ownerOnly')}
               </p>
             )}
           </div>
@@ -254,14 +257,14 @@ export function ShareModal({
           {isOwner && (
             <div className="pt-4 space-y-3">
               <div className="text-[12px] font-medium text-[#4B5563]">
-                按邮箱邀请指定成员
+                {t('share.inviteByEmail')}
               </div>
               <form onSubmit={(e) => void handleInvite(e)} className="flex gap-1.5">
                 <input
                   type="email"
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
-                  placeholder="输入已注册协作者邮箱"
+                  placeholder={t('share.emailPlaceholder')}
                   className="flex-1 h-8 px-2.5 text-[12.5px] border border-[#E5E7EB] focus:border-[#2563EB] rounded-md outline-none"
                 />
                 <select
@@ -269,9 +272,9 @@ export function ShareModal({
                   onChange={(e) => setInviteRole(e.target.value as MemberRole)}
                   className="h-8 px-2 text-[12px] border border-[#E5E7EB] rounded-md bg-white"
                 >
-                  <option value="editor">可编辑</option>
-                  <option value="commenter">可评论</option>
-                  <option value="viewer">仅查看</option>
+                  <option value="editor">{t('roles.editor')}</option>
+                  <option value="commenter">{t('roles.commenter')}</option>
+                  <option value="viewer">{t('roles.viewer')}</option>
                 </select>
                 <button
                   type="submit"
@@ -279,7 +282,7 @@ export function ShareModal({
                   className="h-8 px-2.5 rounded-md bg-[#1F2937] hover:bg-[#111827] text-white text-[12px] flex items-center gap-1 disabled:opacity-40"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
-                  邀请
+                  {t('share.invite')}
                 </button>
               </form>
 
@@ -313,17 +316,17 @@ export function ShareModal({
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="text-[11.5px] text-[#6B7280]">
                           {m.role === 'editor'
-                            ? '可编辑'
+                            ? t('roles.editor')
                             : m.role === 'commenter'
-                              ? '可评论'
-                              : '仅查看'}
+                              ? t('roles.commenter')
+                              : t('roles.viewer')}
                         </span>
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => void handleRemoveMember(m.userId)}
                           className="p-1 text-[#9CA3AF] hover:text-[#DC2626]"
-                          title="移除成员"
+                          title={t('share.removeMember')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

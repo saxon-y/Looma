@@ -96,7 +96,7 @@ function sameIds(a: string[], b: string[]): boolean {
 
 export const useEditorStore = create<EditorState>((set) => ({
   myRole: 'viewer',
-  docTitle: '未命名流程图',
+  docTitle: '',
   activeTool: 'select',
   selectedNodeIds: [],
   selectedEdgeIds: [],

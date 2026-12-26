@@ -14,7 +14,10 @@ import {
   type FlowNodeType,
   type HandlePosition,
   type RoomStatelessEvent,
+  localizedNodeDefaultText,
+  systemString,
 } from '@looma/shared';
+import i18n, { currentLocale } from '../i18n';
 import { useCommentStore } from '../stores/useCommentStore';
 import { useEditorStore, type OnlinePeer } from '../stores/useEditorStore';
 
@@ -342,19 +345,20 @@ export function useYjsDocument(params: {
             useEditorStore
               .getState()
               .setPermissionNotice(
-                `文档权限已变更为「${
-                  event.role === 'viewer'
-                    ? '仅查看'
-                    : event.role === 'commenter'
-                      ? '可评论'
-                      : '可编辑'
-                }」`,
+                i18n.t('editor.permissionChanged', {
+                  role:
+                    event.role === 'viewer'
+                      ? i18n.t('roles.viewer')
+                      : event.role === 'commenter'
+                        ? i18n.t('roles.commenter')
+                        : i18n.t('roles.editor'),
+                }),
               );
           } else if (event.type === 'permission.revoked') {
             useEditorStore.getState().setMyRole('none');
             useEditorStore
               .getState()
-              .setPermissionNotice('你对此文档的访问权限已被文档所有者收回');
+              .setPermissionNotice(i18n.t('editor.permissionRevoked'));
           }
         } catch {
           // ignore malformed stateless payload
@@ -386,7 +390,7 @@ export function useYjsDocument(params: {
     if (awareness) {
       awareness.setLocalStateField('user', {
         actorId: actor?.id ?? `anon:${ydoc.clientID}`,
-        name: actor?.name ?? '访客',
+        name: actor?.name ?? systemString(currentLocale(), 'guest'),
         color: actor?.color ?? '#64748B',
         role: roleRef.current,
       });
@@ -477,7 +481,7 @@ export function useYjsDocument(params: {
         y: Math.round(y),
         width: def.width,
         height: def.height,
-        text: def.defaultText,
+        text: localizedNodeDefaultText(currentLocale(), type),
         style: {
           fill: def.fill,
           stroke: def.stroke,
@@ -549,7 +553,7 @@ export function useYjsDocument(params: {
           y: Math.round(ny),
           width: def.width,
           height: def.height,
-          text: '下一步骤',
+          text: i18n.t('nodes.nextStep'),
           style: {
             fill: def.fill,
             stroke: def.stroke,

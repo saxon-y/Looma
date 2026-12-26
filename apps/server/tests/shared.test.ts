@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vitest';
+import { resolveTestDatabaseUrl } from './database-url.js';
 import * as Y from 'yjs';
 import {
   NODE_DEFAULTS,
+  autoSnapshotLabel,
+  duplicateDocumentTitle,
+  localizedNodeDefaultText,
   resolveDocumentRole,
+  LOCALE_REGISTRY,
+  SUPPORTED_LOCALES,
+  localeNativeName,
+  resolveLocale,
+  parseSitePath,
+  withSiteLocale,
+  docsSlugFromPath,
+  canvasPath,
+  canvasDocIdFromPath,
   serializeDiagramToSvg,
+  untitledDocumentTitle,
   type FlowEdgeModel,
   type FlowNodeModel,
 } from '@looma/shared';
@@ -53,6 +67,24 @@ describe('Permission resolution matrix', () => {
       'tok_secret',
     );
     expect(role).toBe('none');
+  });
+
+  it('caps guests and anonymous visitors at viewer even when the link grants edit', () => {
+    const guestRole = resolveDocumentRole(
+      { ...baseDoc, linkPermission: 'editor', allowGuest: true },
+      { type: 'guest', id: 'guest:g1', name: 'Guest', color: '#D97706' },
+      null,
+      'tok_secret',
+    );
+    expect(guestRole).toBe('viewer');
+
+    const anonymousRole = resolveDocumentRole(
+      { ...baseDoc, linkPermission: 'commenter', allowGuest: true },
+      null,
+      null,
+      'tok_secret',
+    );
+    expect(anonymousRole).toBe('viewer');
   });
 
   it('denies access when shareToken mismatches and user is not member', () => {
@@ -211,5 +243,83 @@ describe('Yjs CRDT concurrent editing & personal UndoManager isolation', () => {
     undoA.destroy();
     docA.destroy();
     docB.destroy();
+  });
+});
+
+describe('Locale helpers', () => {
+  it('resolves Accept-Language and browser tags', () => {
+    expect(resolveLocale('en-US,en;q=0.9')).toBe('en');
+    expect(resolveLocale('zh-TW')).toBe('zh-CN');
+    expect(resolveLocale('ja-JP')).toBe('ja');
+    expect(resolveLocale('fr-FR')).toBe('fr');
+    expect(resolveLocale('de-DE')).toBe('zh-CN');
+    expect(resolveLocale(null)).toBe('zh-CN');
+    expect(SUPPORTED_LOCALES).toEqual(LOCALE_REGISTRY.map((item) => item.id));
+    expect(localeNativeName('ja')).toBe('日本語');
+    expect(localeNativeName('fr')).toBe('Français');
+  });
+
+  it('parses marketing and docs locale prefixes', () => {
+    expect(parseSitePath('/')).toEqual({
+      locale: null,
+      explicitDefaultLocale: false,
+      pathname: '/',
+    });
+    expect(parseSitePath('/en/docs/drawing')).toEqual({
+      locale: 'en',
+      explicitDefaultLocale: false,
+      pathname: '/docs/drawing',
+    });
+    expect(parseSitePath('/zh-CN/docs')).toEqual({
+      locale: 'zh-CN',
+      explicitDefaultLocale: true,
+      pathname: '/docs',
+    });
+    expect(withSiteLocale('zh-CN', '/docs')).toBe('/docs');
+    expect(withSiteLocale('en', '/')).toBe('/en');
+    expect(withSiteLocale('ja', '/docs/drawing')).toBe('/ja/docs/drawing');
+    expect(docsSlugFromPath('/docs')).toBe('index');
+    expect(docsSlugFromPath('/docs/sharing')).toBe('sharing');
+    expect(canvasPath('abc')).toBe('/canvas/abc');
+    expect(canvasDocIdFromPath('/canvas/abc')).toBe('abc');
+    expect(canvasDocIdFromPath('/doc/abc')).toBe('abc');
+  });
+
+  it('localizes system-generated titles and node defaults', () => {
+    expect(untitledDocumentTitle('en')).toBe('Untitled flowchart');
+    expect(untitledDocumentTitle('ja')).toBe('無題のフローチャート');
+    expect(untitledDocumentTitle('fr')).toBe('Organigramme sans titre');
+    expect(duplicateDocumentTitle('Flow', 'en')).toBe('Flow (copy)');
+    expect(duplicateDocumentTitle('流程', 'zh-CN')).toBe('流程（副本）');
+    expect(duplicateDocumentTitle('フロー', 'ja')).toBe('フロー（コピー）');
+    expect(duplicateDocumentTitle('Flux', 'fr')).toBe('Flux (copie)');
+    expect(localizedNodeDefaultText('en', 'decision')).toBe('Decision');
+    expect(localizedNodeDefaultText('ja', 'decision')).toBe('条件分岐');
+    expect(localizedNodeDefaultText('fr', 'decision')).toBe('Décision');
+    expect(autoSnapshotLabel('en', new Date('2026-01-02T03:04:00'))).toMatch(
+      /^Auto snapshot /,
+    );
+  });
+});
+
+describe('Test database URL', () => {
+  it('rewrites the development database to looma_test', () => {
+    const rewritten = resolveTestDatabaseUrl(
+      'mysql://looma:looma@127.0.0.1:3306/looma',
+    );
+    expect(new URL(rewritten).pathname).toBe('/looma_test');
+  });
+
+  it('keeps an existing looma_test URL', () => {
+    const rewritten = resolveTestDatabaseUrl(
+      'mysql://looma:looma@127.0.0.1:3306/looma_test',
+    );
+    expect(new URL(rewritten).pathname).toBe('/looma_test');
+  });
+
+  it('rejects any other database name', () => {
+    expect(() =>
+      resolveTestDatabaseUrl('mysql://looma:looma@127.0.0.1:3306/production'),
+    ).toThrow(/looma_test/);
   });
 });

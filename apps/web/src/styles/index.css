@@ -21,6 +21,32 @@ html, body, #root {
   font-family: "Inter", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.25L6 7.75L9.5 4.25' stroke='%236B7280' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px 12px;
+  padding-right: 1.75rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Crisp, minimal React Flow resets */
 .react-flow__node {
   border: none !important;
@@ -67,6 +93,89 @@ html, body, #root {
 
 .looma-pin-pulse {
   animation: looma-pin-pulse 0.75s ease-out 2;
+}
+
+.looma-docs {
+  color: #1f2937;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.looma-docs h1 {
+  margin: 0 0 12px;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: #111827;
+}
+.looma-docs h2 {
+  margin: 28px 0 10px;
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+}
+.looma-docs h3 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+}
+.looma-docs p,
+.looma-docs ul,
+.looma-docs ol {
+  margin: 0 0 12px;
+}
+.looma-docs ul,
+.looma-docs ol {
+  padding-left: 1.2rem;
+}
+.looma-docs li + li {
+  margin-top: 4px;
+}
+.looma-docs a {
+  color: #2563eb;
+}
+.looma-docs a:hover {
+  text-decoration: underline;
+}
+.looma-docs code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  background: #f3f4f6;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.looma-docs pre {
+  margin: 0 0 14px;
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f9fafb;
+  padding: 12px 14px;
+}
+.looma-docs pre code {
+  background: transparent;
+  padding: 0;
+}
+.looma-docs table {
+  width: 100%;
+  margin: 0 0 14px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.looma-docs th,
+.looma-docs td {
+  border: 1px solid #e5e7eb;
+  padding: 8px 10px;
+  text-align: left;
+}
+.looma-docs th {
+  background: #f9fafb;
+  font-weight: 600;
+}
+.looma-docs hr {
+  margin: 20px 0;
+  border: 0;
+  border-top: 1px solid #e5e7eb;
 }
 
 /* Subtle slim scrollbars */

@@ -10,6 +10,9 @@ import {
   type HandlePosition,
   type LineStyle,
   type TextAlign,
+  type AppLocale,
+  DEFAULT_LOCALE,
+  DEMO_DIAGRAM_TEXT,
 } from '@looma/shared';
 
 export const REMOTE_RESTORE_ORIGIN = 'looma-server-restore';
@@ -225,10 +228,11 @@ export function createDiagramState(
   return { crdtState, thumbnailSvg };
 }
 
-export function createDemoDiagramState(): {
+export function createDemoDiagramState(locale: AppLocale = DEFAULT_LOCALE): {
   crdtState: Buffer;
   thumbnailSvg: string;
 } {
+  const copy = DEMO_DIAGRAM_TEXT[locale];
   const nodes: FlowNodeModel[] = [
     {
       id: 'demo-frame-1',
@@ -237,7 +241,7 @@ export function createDemoDiagramState(): {
       y: 165,
       width: 640,
       height: 360,
-      text: '核心校验与建号阶段',
+      text: copy.frame,
       style: {
         fill: 'rgba(255,255,255,0.45)',
         stroke: '#CBD5E1',
@@ -257,7 +261,7 @@ export function createDemoDiagramState(): {
       y: 60,
       width: 148,
       height: 46,
-      text: '提交注册申请',
+      text: copy.start,
       style: {
         fill: '#FFFFFF',
         stroke: '#1F2937',
@@ -277,7 +281,7 @@ export function createDemoDiagramState(): {
       y: 45,
       width: 168,
       height: 54,
-      text: '校验手机号格式',
+      text: copy.validate,
       style: {
         fill: '#EFF6FF',
         stroke: '#3B82F6',
@@ -297,7 +301,7 @@ export function createDemoDiagramState(): {
       y: 140,
       width: 156,
       height: 96,
-      text: '账号是否已存在',
+      text: copy.decision,
       style: {
         fill: '#FEFCE8',
         stroke: '#CA8A04',
@@ -317,7 +321,7 @@ export function createDemoDiagramState(): {
       y: 270,
       width: 160,
       height: 52,
-      text: '提示并跳转登录',
+      text: copy.login,
       style: {
         fill: '#F3F4F6',
         stroke: '#4B5563',
@@ -337,7 +341,7 @@ export function createDemoDiagramState(): {
       y: 270,
       width: 160,
       height: 52,
-      text: '发送短信验证码',
+      text: copy.sms,
       style: {
         fill: '#FFFFFF',
         stroke: '#1F2937',
@@ -357,7 +361,7 @@ export function createDemoDiagramState(): {
       y: 575,
       width: 148,
       height: 46,
-      text: '创建账号并登录',
+      text: copy.end,
       style: {
         fill: '#F0FDF4',
         stroke: '#16A34A',
@@ -413,7 +417,7 @@ export function createDemoDiagramState(): {
       strokeWidth: 1.5,
       startArrow: 'none',
       endArrow: 'arrowClosed',
-      label: '是',
+      label: copy.yes,
     },
     {
       id: 'demo-e4',
@@ -427,7 +431,7 @@ export function createDemoDiagramState(): {
       strokeWidth: 1.5,
       startArrow: 'none',
       endArrow: 'arrowClosed',
-      label: '否',
+      label: copy.no,
     },
     {
       id: 'demo-e5',

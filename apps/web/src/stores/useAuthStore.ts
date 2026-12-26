@@ -4,7 +4,8 @@ import { api, getStoredGuestToken, setStoredGuestToken } from '../lib/api';
 
 interface AuthState {
   actor: Actor | null;
-  oauthConfigured: boolean;
+  googleConfigured: boolean;
+  googleClientId: string | null;
   guestToken: string | null;
   loading: boolean;
   fetchMe: () => Promise<Actor | null>;
@@ -14,7 +15,8 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>((set) => ({
   actor: null,
-  oauthConfigured: false,
+  googleConfigured: false,
+  googleClientId: null,
   guestToken: getStoredGuestToken(),
   loading: true,
 
@@ -24,7 +26,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       const res = await api.getMe();
       set({
         actor: res.actor,
-        oauthConfigured: res.oauthConfigured,
+        googleConfigured: res.googleConfigured,
+        googleClientId: res.googleClientId,
         loading: false,
       });
       return res.actor;

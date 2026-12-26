@@ -11,7 +11,9 @@ function buildPoolOptions(dsn: string): mysql.PoolOptions {
   const isLocal =
     url.hostname === '127.0.0.1' ||
     url.hostname === 'localhost' ||
-    url.hostname === '::1';
+    url.hostname === '::1' ||
+    // Docker Compose service names such as "mysql" are not FQDNs.
+    !url.hostname.includes('.');
 
   let ssl: mysql.SslOptions | undefined;
   if (sslParam) {
@@ -39,8 +41,25 @@ function buildPoolOptions(dsn: string): mysql.PoolOptions {
     keepAliveInitialDelay: 30_000,
     waitForConnections: true,
     charset: 'utf8mb4',
+    // MySQL 8 caching_sha2_password needs the server RSA key when TLS is off.
+    ...(!ssl ? { allowPublicKeyRetrieval: true } : {}),
     ...(ssl ? { ssl } : {}),
   };
+}
+
+function assertSafeTestDatabase(dsn: string): void {
+  if (!process.env.VITEST) return;
+  let name = '';
+  try {
+    name = decodeURIComponent(new URL(dsn).pathname.replace(/^\//, ''));
+  } catch {
+    name = '';
+  }
+  if (name !== 'looma_test') {
+    throw new Error(
+      `Tests refused to use database "${name || '(missing)'}". DATABASE_URL must point at looma_test.`,
+    );
+  }
 }
 
 export function getPool(): mysql.Pool {
@@ -49,6 +68,7 @@ export function getPool(): mysql.Pool {
     if (!dsn) {
       throw new Error('DATABASE_URL environment variable is required');
     }
+    assertSafeTestDatabase(dsn);
     pool = mysql.createPool(buildPoolOptions(dsn));
   }
   return pool;

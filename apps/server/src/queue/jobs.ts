@@ -1,0 +1,25 @@
+import type { AppLocale } from '@looma/shared';
+import type { SketchRecognitionOutput } from '../services/sketch-vision.js';
+
+export interface MailJobData {
+  to: string;
+  subject: string;
+  text: string;
+}
+
+export interface SketchJobData {
+  actorId: string;
+  imageDataUrl: string;
+  hint?: string;
+  detailLevel?: 'auto' | 'high';
+  locale?: AppLocale;
+}
+
+export type SketchJobResult = SketchRecognitionOutput;
+
+export interface SketchJobStatus {
+  jobId: string;
+  status: 'queued' | 'active' | 'completed' | 'failed' | 'missing';
+  result?: SketchJobResult;
+  error?: { code: string; message: string };
+}

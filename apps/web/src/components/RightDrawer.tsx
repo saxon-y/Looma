@@ -27,6 +27,8 @@ import {
   type CommentThreadDTO,
   type EdgeRouteType,
 } from '@looma/shared';
+import { useTranslation } from 'react-i18next';
+import { formatRelativeTime } from '../i18n/format';
 import type { YjsDocumentApi } from '../collab/useYjsDocument';
 import { computeThreadPinPosition } from '../canvas/Overlays';
 import { api } from '../lib/api';
@@ -43,20 +45,13 @@ interface RightDrawerProps {
 
 const EDGE_COLORS = ['#4B5563', '#1F2937', '#2563EB', '#059669', '#D97706', '#DC2626'];
 
-function formatRelativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  if (diff < 60_000) return '刚刚';
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时前`;
-  return new Date(iso).toLocaleDateString('zh-CN');
-}
-
 export function RightDrawer({
   shareToken,
   yjs,
   onFocusThread,
   onNeedGuestName,
 }: RightDrawerProps) {
+  const { t } = useTranslation();
   const actor = useAuthStore((s) => s.actor);
   const myRole = useEditorStore((s) => s.myRole);
   const rightPanelTab = useEditorStore((s) => s.rightPanelTab);
@@ -120,7 +115,7 @@ export function RightDrawer({
                 : 'text-[#6B7280] hover:text-[#1F2937]'
             }`}
           >
-            样式
+            {t('style.tab')}
           </button>
           <button
             type="button"
@@ -131,7 +126,9 @@ export function RightDrawer({
                 : 'text-[#6B7280] hover:text-[#1F2937]'
             }`}
           >
-            评论 ({threads.filter((t) => t.status === 'open').length})
+            {t('style.commentsTab', {
+              count: threads.filter((thread) => thread.status === 'open').length,
+            })}
           </button>
         </div>
 
@@ -149,7 +146,7 @@ export function RightDrawer({
         <div className="flex-1 overflow-y-auto p-3.5 space-y-5 text-[12.5px]">
           {!canEdit && (
             <p className="text-[12px] text-[#9CA3AF] bg-[#F9FAFB] border border-[#F3F4F6] rounded-md p-2.5">
-              当前权限不可修改图元样式
+              {t('style.readonly')}
             </p>
           )}
 
@@ -157,7 +154,7 @@ export function RightDrawer({
             <>
               <div>
                 <div className="text-[11.5px] font-medium text-[#6B7280] mb-2">
-                  配色预设（低饱和朴素色板）
+                  {t('style.palette')}
                 </div>
                 <div className="grid grid-cols-6 gap-2">
                   {NODE_PALETTE.map((preset) => {
@@ -169,7 +166,7 @@ export function RightDrawer({
                         key={preset.id}
                         type="button"
                         disabled={!canEdit}
-                        title={preset.name}
+                        title={t(`palette.${preset.id}`)}
                         onClick={() =>
                           yjs.updateNodesStyle(selectedNodeIds, {
                             fill: preset.fill,
@@ -195,7 +192,7 @@ export function RightDrawer({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
-                    描边粗细
+                    {t('style.strokeWidth')}
                   </div>
                   <div className="flex gap-1">
                     {([1, 1.5, 2] as const).map((w) => (
@@ -220,7 +217,7 @@ export function RightDrawer({
 
                 <div>
                   <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
-                    边框线型
+                    {t('style.borderStyle')}
                   </div>
                   <div className="flex gap-1">
                     {(['solid', 'dashed'] as const).map((ls) => (
@@ -237,7 +234,7 @@ export function RightDrawer({
                             : 'border-[#E5E7EB] text-[#4B5563] hover:bg-[#F9FAFB]'
                         }`}
                       >
-                        {ls === 'solid' ? '实线' : '虚线'}
+                        {ls === 'solid' ? t('style.solid') : t('style.dashed')}
                       </button>
                     ))}
                   </div>
@@ -246,7 +243,7 @@ export function RightDrawer({
 
               <div>
                 <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
-                  文字对齐
+                  {t('style.textAlign')}
                 </div>
                 <div className="flex gap-1">
                   {(
@@ -285,7 +282,7 @@ export function RightDrawer({
 
               <div>
                 <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
-                  层级顺序
+                  {t('style.layer')}
                 </div>
                 <div className="flex gap-1.5">
                   <button
@@ -295,7 +292,7 @@ export function RightDrawer({
                     className="flex-1 h-7 rounded border border-[#E5E7EB] text-[#4B5563] hover:bg-[#F9FAFB] flex items-center justify-center gap-1 text-[11.5px]"
                   >
                     <ArrowUpToLine className="w-3.5 h-3.5" />
-                    置于顶层
+                    {t('style.bringFront')}
                   </button>
                   <button
                     type="button"
@@ -304,7 +301,7 @@ export function RightDrawer({
                     className="flex-1 h-7 rounded border border-[#E5E7EB] text-[#4B5563] hover:bg-[#F9FAFB] flex items-center justify-center gap-1 text-[11.5px]"
                   >
                     <ArrowDownToLine className="w-3.5 h-3.5" />
-                    置于底层
+                    {t('style.sendBack')}
                   </button>
                 </div>
               </div>
@@ -312,17 +309,17 @@ export function RightDrawer({
               {selectedNodes.length >= 2 && (
                 <div className="pt-3 border-t border-[#F3F4F6] space-y-3">
                   <div className="text-[11.5px] font-medium text-[#6B7280]">
-                    多选排版（已选 {selectedNodes.length} 个节点）
+                    {t('style.multiSelect', { count: selectedNodes.length })}
                   </div>
                   <div className="grid grid-cols-6 gap-1">
                     {(
                       [
-                        { m: 'left', t: '左对齐', i: <AlignStartVertical className="w-3.5 h-3.5" /> },
-                        { m: 'centerH', t: '水平居中', i: <AlignCenterVertical className="w-3.5 h-3.5" /> },
-                        { m: 'right', t: '右对齐', i: <AlignEndVertical className="w-3.5 h-3.5" /> },
-                        { m: 'top', t: '顶对齐', i: <AlignStartHorizontal className="w-3.5 h-3.5" /> },
-                        { m: 'centerV', t: '垂直居中', i: <AlignCenterHorizontal className="w-3.5 h-3.5" /> },
-                        { m: 'bottom', t: '底对齐', i: <AlignEndHorizontal className="w-3.5 h-3.5" /> },
+                        { m: 'left', t: t('style.alignLeft'), i: <AlignStartVertical className="w-3.5 h-3.5" /> },
+                        { m: 'centerH', t: t('style.alignCenterH'), i: <AlignCenterVertical className="w-3.5 h-3.5" /> },
+                        { m: 'right', t: t('style.alignRight'), i: <AlignEndVertical className="w-3.5 h-3.5" /> },
+                        { m: 'top', t: t('style.alignTop'), i: <AlignStartHorizontal className="w-3.5 h-3.5" /> },
+                        { m: 'centerV', t: t('style.alignCenterV'), i: <AlignCenterHorizontal className="w-3.5 h-3.5" /> },
+                        { m: 'bottom', t: t('style.alignBottom'), i: <AlignEndHorizontal className="w-3.5 h-3.5" /> },
                       ] as const
                     ).map((btn) => (
                       <button
@@ -349,7 +346,7 @@ export function RightDrawer({
                         className="flex-1 h-7 rounded border border-[#E5E7EB] text-[#4B5563] hover:bg-[#F9FAFB] flex items-center justify-center gap-1 text-[11.5px]"
                       >
                         <AlignHorizontalSpaceAround className="w-3.5 h-3.5" />
-                        水平等距
+                        {t('style.distributeH')}
                       </button>
                       <button
                         type="button"
@@ -360,7 +357,7 @@ export function RightDrawer({
                         className="flex-1 h-7 rounded border border-[#E5E7EB] text-[#4B5563] hover:bg-[#F9FAFB] flex items-center justify-center gap-1 text-[11.5px]"
                       >
                         <AlignVerticalSpaceAround className="w-3.5 h-3.5" />
-                        垂直等距
+                        {t('style.distributeV')}
                       </button>
                     </div>
                   )}
@@ -372,7 +369,7 @@ export function RightDrawer({
                     className="w-full h-7 rounded border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] flex items-center justify-center gap-1.5 text-[11.5px]"
                   >
                     <Group className="w-3.5 h-3.5" />
-                    编组 / 取消编组
+                    {t('style.group')}
                   </button>
                 </div>
               )}
@@ -382,18 +379,18 @@ export function RightDrawer({
           {firstEdge && (
             <div className={firstNode ? 'pt-4 border-t border-[#E5E7EB] space-y-4' : 'space-y-4'}>
               <div className="text-[12px] font-semibold text-[#1F2937]">
-                连线样式
+                {t('style.edgeStyle')}
               </div>
 
               <div>
                 <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
-                  分支标签文字
+                  {t('style.edgeLabel')}
                 </div>
                 <input
                   type="text"
                   disabled={!canEdit}
                   value={firstEdge.label}
-                  placeholder="如：是 / 否 / 通过"
+                  placeholder={t('style.edgeLabelPlaceholder')}
                   onChange={(e) => yjs.updateEdgeLabel(firstEdge.id, e.target.value)}
                   className="w-full h-8 px-2.5 rounded-md border border-[#E5E7EB] focus:border-[#2563EB] outline-none text-[12.5px]"
                 />
@@ -401,14 +398,14 @@ export function RightDrawer({
 
               <div>
                 <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
-                  路由方式
+                  {t('style.route')}
                 </div>
                 <div className="grid grid-cols-3 gap-1">
                   {(
                     [
-                      { id: 'smoothstep', label: '正交折线' },
-                      { id: 'straight', label: '直线' },
-                      { id: 'bezier', label: '平滑曲线' },
+                      { id: 'smoothstep', label: t('style.smoothstep') },
+                      { id: 'straight', label: t('style.straight') },
+                      { id: 'bezier', label: t('style.bezier') },
                     ] as Array<{ id: EdgeRouteType; label: string }>
                   ).map((rt) => (
                     <button
@@ -433,7 +430,7 @@ export function RightDrawer({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
-                    线型
+                    {t('style.lineStyle')}
                   </div>
                   <div className="flex gap-1">
                     {(['solid', 'dashed'] as const).map((ls) => (
@@ -450,14 +447,14 @@ export function RightDrawer({
                             : 'border-[#E5E7EB] text-[#4B5563]'
                         }`}
                       >
-                        {ls === 'solid' ? '实线' : '虚线'}
+                        {ls === 'solid' ? t('style.solid') : t('style.dashed')}
                       </button>
                     ))}
                   </div>
                 </div>
                 <div>
                   <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
-                    线宽
+                    {t('style.lineWidth')}
                   </div>
                   <div className="flex gap-1">
                     {([1, 1.5, 2] as const).map((w) => (
@@ -484,7 +481,7 @@ export function RightDrawer({
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <div className="text-[11.5px] font-medium text-[#6B7280] mb-1">
-                    起点箭头
+                    {t('style.startArrow')}
                   </div>
                   <select
                     disabled={!canEdit}
@@ -496,14 +493,14 @@ export function RightDrawer({
                     }
                     className="w-full h-7 px-1.5 rounded border border-[#E5E7EB] text-[12px] bg-white"
                   >
-                    <option value="none">无</option>
-                    <option value="arrowClosed">实心箭头</option>
-                    <option value="arrowOpen">空心箭头</option>
+                    <option value="none">{t('style.arrowNone')}</option>
+                    <option value="arrowClosed">{t('style.arrowClosed')}</option>
+                    <option value="arrowOpen">{t('style.arrowOpen')}</option>
                   </select>
                 </div>
                 <div>
                   <div className="text-[11.5px] font-medium text-[#6B7280] mb-1">
-                    终点箭头
+                    {t('style.endArrow')}
                   </div>
                   <select
                     disabled={!canEdit}
@@ -515,16 +512,16 @@ export function RightDrawer({
                     }
                     className="w-full h-7 px-1.5 rounded border border-[#E5E7EB] text-[12px] bg-white"
                   >
-                    <option value="none">无</option>
-                    <option value="arrowClosed">实心箭头</option>
-                    <option value="arrowOpen">空心箭头</option>
+                    <option value="none">{t('style.arrowNone')}</option>
+                    <option value="arrowClosed">{t('style.arrowClosed')}</option>
+                    <option value="arrowOpen">{t('style.arrowOpen')}</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
-                  线条颜色
+                  {t('style.lineColor')}
                 </div>
                 <div className="flex items-center gap-2">
                   {EDGE_COLORS.map((c) => (
@@ -550,7 +547,7 @@ export function RightDrawer({
 
           {!firstNode && !firstEdge && (
             <div className="py-12 text-center text-[#9CA3AF] text-[12.5px]">
-              在画布上选中节点或连线后，即可在此调整样式与排版。
+              {t('style.empty')}
             </div>
           )}
         </div>
@@ -563,9 +560,9 @@ export function RightDrawer({
             <div className="flex items-center gap-1 text-[11.5px]">
               {(
                 [
-                  { id: 'open', label: '未解决' },
-                  { id: 'resolved', label: '已解决' },
-                  { id: 'mine', label: '与我相关' },
+                  { id: 'open', label: t('comments.filterOpen') },
+                  { id: 'resolved', label: t('comments.filterResolved') },
+                  { id: 'mine', label: t('comments.filterMine') },
                 ] as const
               ).map((f) => (
                 <button
@@ -586,7 +583,7 @@ export function RightDrawer({
             <button
               type="button"
               onClick={toggleHideCommentPins}
-              title={hideCommentPins ? '显示画布评论图钉' : '暂时隐藏画布评论图钉'}
+              title={hideCommentPins ? t('comments.showPins') : t('comments.hidePins')}
               className="p-1 rounded text-[#6B7280] hover:bg-[#F3F4F6]"
             >
               {hideCommentPins ? (
@@ -601,18 +598,18 @@ export function RightDrawer({
             {filteredThreads.length === 0 ? (
               <div className="py-12 text-center text-[#9CA3AF] text-[12.5px]">
                 {commentFilter === 'open'
-                  ? '暂无未解决评论，按 C 键在画布或节点上添加评论'
-                  : '当前筛选下没有评论记录'}
+                  ? t('comments.emptyOpen')
+                  : t('comments.emptyFilter')}
               </div>
             ) : (
-              filteredThreads.map((t) => {
-                const pos = computeThreadPinPosition(t, nodeMap);
-                const firstMsg = t.messages[0];
-                const isActive = activeThreadId === t.id;
+              filteredThreads.map((thread) => {
+                const pos = computeThreadPinPosition(thread, nodeMap);
+                const firstMsg = thread.messages[0];
+                const isActive = activeThreadId === thread.id;
                 return (
                   <div
-                    key={t.id}
-                    onClick={() => onFocusThread(t)}
+                    key={thread.id}
+                    onClick={() => onFocusThread(thread)}
                     className={`p-3 rounded-lg border transition cursor-pointer ${
                       isActive
                         ? 'border-[#2563EB] bg-[#F8FAFF]'
@@ -624,17 +621,17 @@ export function RightDrawer({
                         className={`text-[11px] px-1.5 py-0.5 rounded font-medium truncate ${
                           pos.orphaned
                             ? 'bg-[#F3F4F6] text-[#6B7280]'
-                            : t.anchorType === 'node'
+                            : thread.anchorType === 'node'
                               ? 'bg-[#EFF6FF] text-[#2563EB]'
                               : 'bg-[#FEF3C7] text-[#B45309]'
                         }`}
                       >
-                        #{t.seqNo}{' '}
+                        #{thread.seqNo}{' '}
                         {pos.orphaned
-                          ? '关联节点已删除'
+                          ? t('comments.orphaned')
                           : pos.nodeLabel
                             ? pos.nodeLabel
-                            : '画布评论'}
+                            : t('comments.canvasComment')}
                       </span>
 
                       {canComment && (
@@ -647,33 +644,33 @@ export function RightDrawer({
                               return;
                             }
                             const nextStatus =
-                              t.status === 'open' ? 'resolved' : 'open';
+                              thread.status === 'open' ? 'resolved' : 'open';
                             const res = await api.setCommentThreadStatus(
-                              t.id,
+                              thread.id,
                               nextStatus,
                               shareToken,
                             );
                             updateStatus(
-                              t.id,
+                              thread.id,
                               res.status,
                               res.resolvedBy,
                               res.resolvedAt,
                             );
                             showToast(
                               nextStatus === 'resolved'
-                                ? `评论 #${t.seqNo} 已解决`
-                                : `评论 #${t.seqNo} 已重新打开`,
+                                ? t('comments.resolvedToast', { seq: thread.seqNo })
+                                : t('comments.reopenedToast', { seq: thread.seqNo }),
                             );
                           }}
                           className="text-[11px] text-[#6B7280] hover:text-[#2563EB] flex items-center gap-0.5 shrink-0"
                         >
-                          {t.status === 'open' ? (
+                          {thread.status === 'open' ? (
                             <>
-                              <Check className="w-3 h-3" /> 解决
+                              <Check className="w-3 h-3" /> {t('comments.resolve')}
                             </>
                           ) : (
                             <>
-                              <RotateCcw className="w-3 h-3" /> 重开
+                              <RotateCcw className="w-3 h-3" /> {t('comments.reopen')}
                             </>
                           )}
                         </button>
@@ -702,9 +699,9 @@ export function RightDrawer({
                       </>
                     )}
 
-                    {t.messages.length > 1 && (
+                    {thread.messages.length > 1 && (
                       <div className="mt-1.5 text-[11px] text-[#6B7280]">
-                        共 {t.messages.length - 1} 条回复
+                        {t('comments.replyCount', { count: thread.messages.length - 1 })}
                       </div>
                     )}
                   </div>

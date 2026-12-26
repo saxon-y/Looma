@@ -4,6 +4,13 @@ import {
   NODE_PALETTE,
   type FlowNodeType,
 } from './constants.js';
+import {
+  DEFAULT_LOCALE,
+  localizedNodeDefaultText,
+  sketchStatsSummary,
+  systemString,
+  type AppLocale,
+} from './locale.js';
 import type {
   ArrowType,
   EdgeRouteType,
@@ -66,7 +73,7 @@ export const rawVlmEdgeSchema = z.object({
 });
 
 export const rawVlmFlowchartSchema = z.object({
-  title: z.string().trim().max(120).optional().default('AI 还原流程图'),
+  title: z.string().trim().max(120).optional().default(''),
   summary: z.string().trim().max(300).optional().default(''),
   nodes: z.array(rawVlmNodeSchema).max(200),
   edges: z.array(rawVlmEdgeSchema).max(400).default([]),
@@ -277,6 +284,7 @@ function chooseHandles(
  */
 export function normalizeVlmFlowchart(
   rawInput: RawVlmFlowchart,
+  locale: AppLocale = DEFAULT_LOCALE,
 ): NormalizedSketchResult {
   const parsed = rawVlmFlowchartSchema.parse(rawInput);
 
@@ -291,8 +299,8 @@ export function normalizeVlmFlowchart(
 
   if (uniqueRawNodes.length === 0) {
     return {
-      title: parsed.title || 'AI 还原流程图',
-      summary: parsed.summary || '未在图片中识别到有效的流程图节点',
+      title: parsed.title || systemString(locale, 'aiDocTitle'),
+      summary: parsed.summary || systemString(locale, 'sketchEmpty'),
       nodes: [],
       edges: [],
       stats: { nodeCount: 0, edgeCount: 0, frameCount: 0 },
@@ -327,7 +335,7 @@ export function normalizeVlmFlowchart(
     const def = NODE_DEFAULTS[n.type] ?? NODE_DEFAULTS.process;
     const rw = n.width ?? (n.type === 'frame' ? 350 : 140);
     const rh = n.height ?? (n.type === 'frame' ? 240 : 75);
-    const cleanText = n.text.trim() || def.defaultText;
+    const cleanText = n.text.trim() || localizedNodeDefaultText(locale, n.type);
     const minDims = computeMinimumDimensions(n.type, cleanText);
 
     const scaledW =
@@ -565,13 +573,10 @@ export function normalizeVlmFlowchart(
     frameCount: frameNodes.length,
   };
 
-  const defaultSummary =
-    stats.frameCount > 0
-      ? `识别出 ${stats.nodeCount} 个节点、${stats.edgeCount} 条连线与 ${stats.frameCount} 个分组容器`
-      : `识别出 ${stats.nodeCount} 个节点与 ${stats.edgeCount} 条连线`;
+  const defaultSummary = sketchStatsSummary(locale, stats);
 
   return {
-    title: parsed.title?.trim() || 'AI 还原流程图',
+    title: parsed.title?.trim() || systemString(locale, 'aiDocTitle'),
     summary: parsed.summary?.trim() || defaultSummary,
     nodes: finalNodes,
     edges: finalEdges,

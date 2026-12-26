@@ -1,6 +1,22 @@
 {
   "routes": [
-    { "path": "/", "title": "Looma 工作台" },
-    { "path": "/doc/:id", "title": "流程图画布编辑" }
+    { "path": "/", "title": "Looma" },
+    { "path": "/en", "title": "Looma" },
+    { "path": "/ja", "title": "Looma" },
+    { "path": "/fr", "title": "Looma" },
+    { "path": "/docs", "title": "Looma Docs" },
+    { "path": "/docs/:slug", "title": "Looma Docs" },
+    { "path": "/en/docs", "title": "Looma Docs" },
+    { "path": "/en/docs/:slug", "title": "Looma Docs" },
+    { "path": "/ja/docs", "title": "Looma Docs" },
+    { "path": "/ja/docs/:slug", "title": "Looma Docs" },
+    { "path": "/fr/docs", "title": "Looma Docs" },
+    { "path": "/fr/docs/:slug", "title": "Looma Docs" },
+    { "path": "/app", "title": "Looma 工作台" },
+    { "path": "/settings", "title": "Looma 设置" },
+    { "path": "/settings/:section", "title": "Looma 设置" },
+    { "path": "/login", "title": "登录" },
+    { "path": "/register", "title": "注册" },
+    { "path": "/canvas/:id", "title": "流程图画布编辑" }
   ]
 }

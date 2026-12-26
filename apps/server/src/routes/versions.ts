@@ -9,6 +9,7 @@ import {
   type VersionSnapshotDTO,
 } from '@looma/shared';
 import { resolveActor } from '../auth/index.js';
+import { localeFromRequest } from '../i18n/locale.js';
 import { readDiagramFromYDoc } from '../collab/crdt-helpers.js';
 import {
   getLiveOrStoredCrdtState,
@@ -185,7 +186,12 @@ export async function registerVersionRoutes(app: FastifyInstance): Promise<void>
       });
     }
 
-    await restoreVersionToLiveRoom(id, snap.crdtState, actor);
+    await restoreVersionToLiveRoom(
+      id,
+      snap.crdtState,
+      actor,
+      localeFromRequest(req),
+    );
     return { data: { ok: true } };
   });
 }

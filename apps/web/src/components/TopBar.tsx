@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from '../lib/router';
 import {
   ChevronLeft,
@@ -6,10 +7,12 @@ import {
   Download,
   MessageSquare,
   ScanLine,
+  Settings,
   Share2,
   UserPlus,
 } from 'lucide-react';
 import { hasMinRole } from '@looma/shared';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useCommentStore } from '../stores/useCommentStore';
 import { useEditorStore } from '../stores/useEditorStore';
@@ -23,13 +26,6 @@ interface TopBarProps {
   onOpenGuestModal: () => void;
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  owner: '所有者',
-  editor: '可编辑',
-  commenter: '可评论',
-  viewer: '仅查看',
-};
-
 export function TopBar({
   onRenameTitle,
   onOpenShare,
@@ -38,6 +34,7 @@ export function TopBar({
   onOpenAiSketch,
   onOpenGuestModal,
 }: TopBarProps) {
+  const { t } = useTranslation();
   const actor = useAuthStore((s) => s.actor);
   const myRole = useEditorStore((s) => s.myRole);
   const docTitle = useEditorStore((s) => s.docTitle);
@@ -76,13 +73,15 @@ export function TopBar({
     }
   };
 
+  const roleLabel =
+    myRole === 'commenter' ? t('roles.commenter') : t('roles.viewer');
+
   return (
     <header className="h-[52px] bg-white border-b border-[#E5E7EB] px-3.5 flex items-center justify-between gap-3 shrink-0 z-30">
-      {/* Left: Back + Brand + Editable Document Title + Sync Status */}
       <div className="flex items-center gap-2.5 min-w-0">
         <Link
-          to="/"
-          title="返回文档工作台"
+          to="/app"
+          title={t('topbar.back')}
           className="h-8 px-2 rounded-md text-[#6B7280] hover:text-[#1F2937] hover:bg-[#F3F4F6] flex items-center gap-1 text-[13px] transition shrink-0"
         >
           <ChevronLeft className="w-4 h-4" />
@@ -120,7 +119,7 @@ export function TopBar({
             type="button"
             disabled={!canEdit}
             onClick={() => canEdit && setEditingTitle(true)}
-            title={canEdit ? '点击重命名文档' : docTitle}
+            title={canEdit ? t('topbar.rename') : docTitle}
             className={`text-[14px] font-medium text-[#1F2937] truncate max-w-[180px] sm:max-w-[260px] px-1.5 py-0.5 rounded ${
               canEdit ? 'hover:bg-[#F3F4F6] cursor-text' : 'cursor-default'
             }`}
@@ -129,15 +128,14 @@ export function TopBar({
           </button>
         )}
 
-        {/* Sync badge */}
         <div
           className="hidden md:flex items-center gap-1.5 text-[11.5px] text-[#6B7280] px-2 py-0.5 rounded-full bg-[#F9FAFB] border border-[#F3F4F6] shrink-0"
           title={
             syncStatus === 'synced'
-              ? '所有更改已实时同步'
+              ? t('topbar.syncedHint')
               : syncStatus === 'syncing'
-                ? '正在同步更改'
-                : '当前离线，更改暂存在本地浏览器中'
+                ? t('topbar.syncingHint')
+                : t('topbar.offlineHint')
           }
         >
           <span
@@ -151,22 +149,20 @@ export function TopBar({
           />
           <span>
             {syncStatus === 'synced'
-              ? '已保存'
+              ? t('topbar.saved')
               : syncStatus === 'syncing'
-                ? '同步中'
-                : '离线编辑'}
+                ? t('topbar.syncing')
+                : t('topbar.offline')}
           </span>
         </div>
 
-        {/* Read-only / Commenter role badge */}
         {myRole !== 'owner' && myRole !== 'editor' && myRole !== 'none' && (
           <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[#4B5563] shrink-0">
-            {ROLE_LABELS[myRole] || myRole}
+            {roleLabel}
           </span>
         )}
       </div>
 
-      {/* Right: Following Pill + Collaborator Avatars + Action Buttons */}
       <div className="flex items-center gap-2 shrink-0">
         {followedPeer && (
           <button
@@ -178,15 +174,14 @@ export function TopBar({
               className="w-2 h-2 rounded-full"
               style={{ background: followedPeer.color }}
             />
-            正在跟随 {followedPeer.name} · 退出
+            {t('topbar.following', { name: followedPeer.name })}
           </button>
         )}
 
-        {/* Collaborators avatar stack */}
         <div className="flex items-center -space-x-1.5 mr-1">
           {actor && (
             <div
-              title={`${actor.name}（我）`}
+              title={t('topbar.you', { name: actor.name })}
               className="w-7 h-7 rounded-full border-2 border-white text-[11px] font-semibold text-white flex items-center justify-center shadow-2xs"
               style={{ background: actor.color }}
             >
@@ -204,8 +199,8 @@ export function TopBar({
                 }
                 title={
                   isFollowing
-                    ? `停止跟随 ${peer.name}`
-                    : `点击跟随 ${peer.name} 的视角`
+                    ? t('topbar.stopFollow', { name: peer.name })
+                    : t('topbar.follow', { name: peer.name })
                 }
                 className={`w-7 h-7 rounded-full border-2 text-[11px] font-semibold text-white flex items-center justify-center transition hover:scale-105 cursor-pointer ${
                   isFollowing
@@ -220,13 +215,25 @@ export function TopBar({
           })}
           {overflowCount > 0 && (
             <div
-              title={`还有 ${overflowCount} 位协作者在线`}
+              title={t('topbar.overflow', { count: overflowCount })}
               className="w-7 h-7 rounded-full border-2 border-white bg-[#F3F4F6] text-[#4B5563] text-[11px] font-medium flex items-center justify-center"
             >
               +{overflowCount}
             </div>
           )}
         </div>
+
+        <LanguageSwitcher />
+        {actor?.type === 'user' && (
+          <Link
+            to="/settings/models"
+            title={t('settings.title')}
+            className="h-8 px-2.5 rounded-md text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6] text-[12.5px] flex items-center gap-1.5 transition"
+          >
+            <Settings className="w-4 h-4" />
+            <span className="hidden lg:inline">{t('settings.title')}</span>
+          </Link>
+        )}
 
         {!actor && (
           <button
@@ -235,39 +242,39 @@ export function TopBar({
             className="h-8 px-2.5 rounded-md border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] text-[12.5px] text-[#374151] flex items-center gap-1.5 transition"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            设置昵称
+            {t('topbar.setNickname')}
           </button>
         )}
 
         <button
           type="button"
           onClick={onOpenVersions}
-          title="版本历史"
+          title={t('topbar.versions')}
           className="h-8 px-2.5 rounded-md text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6] text-[12.5px] flex items-center gap-1.5 transition"
         >
           <Clock className="w-4 h-4" />
-          <span className="hidden lg:inline">版本</span>
+          <span className="hidden lg:inline">{t('topbar.versionsShort')}</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenExport}
-          title="导出或导入"
+          title={t('topbar.export')}
           className="h-8 px-2.5 rounded-md text-[#4B5563] hover:text-[#1F2937] hover:bg-[#F3F4F6] text-[12.5px] flex items-center gap-1.5 transition"
         >
           <Download className="w-4 h-4" />
-          <span className="hidden lg:inline">导出</span>
+          <span className="hidden lg:inline">{t('topbar.exportShort')}</span>
         </button>
 
         {canEdit && (
           <button
             type="button"
             onClick={onOpenAiSketch}
-            title="上传手绘草图或截图，AI 还原为可编辑矢量流程图"
+            title={t('topbar.aiHint')}
             className="h-8 px-2.5 rounded-md border border-[#DBEAFE] bg-[#EFF6FF]/70 hover:bg-[#DBEAFE]/80 text-[#1D4ED8] text-[12.5px] font-medium flex items-center gap-1.5 transition"
           >
             <ScanLine className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">识图还原</span>
+            <span className="hidden lg:inline">{t('topbar.aiShort')}</span>
           </button>
         )}
 
@@ -277,7 +284,7 @@ export function TopBar({
           className="h-8 px-3 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[12.5px] font-medium flex items-center gap-1.5 transition shadow-2xs"
         >
           <Share2 className="w-3.5 h-3.5" />
-          分享
+          {t('topbar.share')}
         </button>
 
         <button
@@ -287,7 +294,7 @@ export function TopBar({
               rightPanelTab === 'comments' ? 'closed' : 'comments',
             )
           }
-          title="评论面板"
+          title={t('topbar.comments')}
           className={`h-8 px-2.5 rounded-md border text-[12.5px] flex items-center gap-1.5 transition ${
             rightPanelTab === 'comments'
               ? 'bg-[#EFF6FF] border-[#BFDBFE] text-[#2563EB]'

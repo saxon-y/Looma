@@ -29,15 +29,67 @@ const longblob = customType<{ data: Buffer; driverData: Buffer }>({
   },
 });
 
-export const users = mysqlTable('users', {
+export const users = mysqlTable(
+  'users',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    openId: varchar('open_id', { length: 128 }).notNull().unique(),
+    email: varchar('email', { length: 255 }),
+    passwordHash: varchar('password_hash', { length: 255 }),
+    googleSub: varchar('google_sub', { length: 128 }),
+    name: varchar('name', { length: 64 }).notNull(),
+    avatarColor: varchar('avatar_color', { length: 16 }).notNull(),
+    teamRole: varchar('team_role', { length: 64 }),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('users_email_unique').on(t.email),
+    uniqueIndex('users_google_sub_unique').on(t.googleSub),
+  ],
+);
+
+export const sessions = mysqlTable(
+  'sessions',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    userId: varchar('user_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
+    expiresAt: timestamp('expires_at').notNull(),
+    revokedAt: timestamp('revoked_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [index('idx_sessions_user').on(t.userId)],
+);
+
+export const captchaChallenges = mysqlTable('captcha_challenges', {
   id: varchar('id', { length: 36 }).primaryKey(),
-  openId: varchar('open_id', { length: 128 }).notNull().unique(),
-  email: varchar('email', { length: 255 }),
-  name: varchar('name', { length: 64 }).notNull(),
-  avatarColor: varchar('avatar_color', { length: 16 }).notNull(),
-  teamRole: varchar('team_role', { length: 64 }),
+  answerHash: varchar('answer_hash', { length: 64 }).notNull(),
+  expiresAt: timestamp('expires_at').notNull(),
+  consumedAt: timestamp('consumed_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
+});
+
+export const emailOtps = mysqlTable(
+  'email_otps',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    email: varchar('email', { length: 255 }).notNull(),
+    codeHash: varchar('code_hash', { length: 64 }).notNull(),
+    expiresAt: timestamp('expires_at').notNull(),
+    consumedAt: timestamp('consumed_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [index('idx_email_otps_email_created').on(t.email, t.createdAt)],
+);
+
+export const emailOtpGuards = mysqlTable('email_otp_guards', {
+  email: varchar('email', { length: 255 }).primaryKey(),
+  failedCount: int('failed_count').notNull().default(0),
+  lockedUntil: timestamp('locked_until'),
+  lastSentAt: timestamp('last_sent_at'),
 });
 
 export const documents = mysqlTable(
@@ -125,6 +177,25 @@ export const commentMessages = mysqlTable(
   (t) => [index('idx_msg_thread_created').on(t.threadId, t.createdAt)],
 );
 
+export const aiModels = mysqlTable(
+  'ai_models',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    name: varchar('name', { length: 80 }).notNull(),
+    provider: varchar('provider', { length: 32 }).notNull(),
+    apiBaseUrl: varchar('api_base_url', { length: 500 }).notNull(),
+    apiKeyEncrypted: text('api_key_encrypted').notNull(),
+    modelId: varchar('model_id', { length: 120 }).notNull(),
+    enabled: boolean('enabled').notNull().default(false),
+    role: varchar('role', { length: 16 }).notNull().default('none'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
+  },
+  (t) => [
+    index('idx_ai_models_enabled_role').on(t.enabled, t.role),
+  ],
+);
+
 export const versionSnapshots = mysqlTable(
   'version_snapshots',
   {
@@ -147,3 +218,4 @@ export type DocumentRow = typeof documents.$inferSelect;
 export type CommentThreadRow = typeof commentThreads.$inferSelect;
 export type CommentMessageRow = typeof commentMessages.$inferSelect;
 export type VersionSnapshotRow = typeof versionSnapshots.$inferSelect;
+export type AiModelRow = typeof aiModels.$inferSelect;

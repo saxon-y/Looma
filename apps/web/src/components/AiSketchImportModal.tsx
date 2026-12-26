@@ -12,11 +12,16 @@ import {
 } from 'lucide-react';
 import {
   serializeDiagramToSvg,
+  systemString,
   type FlowEdgeModel,
   type FlowNodeModel,
   type NormalizedSketchResult,
 } from '@looma/shared';
+import { useTranslation } from 'react-i18next';
+import i18n, { currentLocale } from '../i18n';
+import { translateCaughtError } from '../i18n/errors';
 import { api, ApiError } from '../lib/api';
+import { Link } from '../lib/router';
 
 interface AiSketchImportModalProps {
   open: boolean;
@@ -33,6 +38,41 @@ interface AiSketchImportModalProps {
   }) => Promise<void> | void;
 }
 
+async function waitForSketchJob(
+  jobId: string,
+  signal: AbortSignal,
+): Promise<NormalizedSketchResult & { model: string }> {
+  const started = Date.now();
+  while (!signal.aborted) {
+    const job = await api.getSketchJob(jobId, signal);
+    if (job.status === 'completed' && job.result) {
+      return job.result;
+    }
+    if (job.status === 'failed') {
+      throw new ApiError(
+        502,
+        job.error?.code || 'AI_RECOGNITION_FAILED',
+        job.error?.message || 'AI_RECOGNITION_FAILED',
+      );
+    }
+    if (job.status === 'missing') {
+      throw new ApiError(404, 'NOT_FOUND', 'AI_RECOGNITION_FAILED');
+    }
+    if (Date.now() - started > 170_000) {
+      throw new ApiError(504, 'AI_TIMEOUT', 'AI_TIMEOUT');
+    }
+    await new Promise<void>((resolve, reject) => {
+      const timer = window.setTimeout(() => resolve(), 1200);
+      const onAbort = () => {
+        window.clearTimeout(timer);
+        reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+    });
+  }
+  throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+}
+
 interface PreparedImage {
   dataUrl: string;
   fileName: string;
@@ -47,20 +87,20 @@ const ACCEPTED_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/w
 function compressImageFile(file: File): Promise<PreparedImage> {
   return new Promise((resolve, reject) => {
     if (!ACCEPTED_TYPES.has(file.type)) {
-      reject(new Error('仅支持 PNG、JPEG 或 WebP 格式的图片'));
+      reject(new Error(i18n.t('ai.typeInvalid')));
       return;
     }
     if (file.size > 20 * 1024 * 1024) {
-      reject(new Error('图片原文件过大（超过 20MB），请先裁切后再试'));
+      reject(new Error(i18n.t('ai.fileTooLarge')));
       return;
     }
 
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('无法读取图片文件'));
+    reader.onerror = () => reject(new Error(i18n.t('ai.readFailed')));
     reader.onload = () => {
       const srcUrl = String(reader.result || '');
       const img = new Image();
-      img.onerror = () => reject(new Error('图片解析失败，请确认文件未损坏'));
+      img.onerror = () => reject(new Error(i18n.t('ai.decodeFailed')));
       img.onload = () => {
         const origW = img.naturalWidth || img.width;
         const origH = img.naturalHeight || img.height;
@@ -77,7 +117,7 @@ function compressImageFile(file: File): Promise<PreparedImage> {
         ) {
           resolve({
             dataUrl: srcUrl,
-            fileName: file.name || '剪贴板图片.png',
+            fileName: file.name || i18n.t('ai.clipboardPng'),
             width: origW,
             height: origH,
             sizeKB: Math.max(1, Math.round(file.size / 1024)),
@@ -90,7 +130,7 @@ function compressImageFile(file: File): Promise<PreparedImage> {
         canvas.height = targetH;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          reject(new Error('浏览器不支持画布压缩'));
+          reject(new Error(i18n.t('ai.compressUnsupported')));
           return;
         }
         // Fill white background so transparent PNGs convert cleanly to JPEG
@@ -109,7 +149,7 @@ function compressImageFile(file: File): Promise<PreparedImage> {
         const sizeKB = Math.max(1, Math.round((b64Len * 3) / 4 / 1024));
         resolve({
           dataUrl,
-          fileName: file.name || '剪贴板图片.jpg',
+          fileName: file.name || i18n.t('ai.clipboardJpg'),
           width: targetW,
           height: targetH,
           sizeKB,
@@ -130,6 +170,7 @@ export function AiSketchImportModal({
   hasExistingNodes = false,
   onApply,
 }: AiSketchImportModalProps) {
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -142,6 +183,7 @@ export function AiSketchImportModal({
   const [result, setResult] = useState<(NormalizedSketchResult & { model: string }) | null>(null);
   const [docTitleDraft, setDocTitleDraft] = useState('');
   const [insertMode, setInsertMode] = useState<'append' | 'replace'>('append');
+  const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
 
   // Cleanup in-flight request on close/unmount
   useEffect(() => {
@@ -151,7 +193,13 @@ export function AiSketchImportModal({
       setRecognizing(false);
       setApplying(false);
       setDragOver(false);
+      setAiConfigured(null);
+      return;
     }
+    void api
+      .getAiStatus()
+      .then((status) => setAiConfigured(status.configured))
+      .catch(() => setAiConfigured(false));
   }, [open]);
 
   const handleSelectFile = useCallback(async (file: File | null | undefined) => {
@@ -162,7 +210,7 @@ export function AiSketchImportModal({
       const next = await compressImageFile(file);
       setPrepared(next);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : '图片处理失败');
+      setErrorMsg(translateCaughtError(err, 'ai.processFailed'));
     }
   }, []);
 
@@ -189,6 +237,10 @@ export function AiSketchImportModal({
 
   const handleRecognize = async () => {
     if (!prepared || recognizing) return;
+    if (aiConfigured === false) {
+      setErrorMsg(t('ai.notConfigured'));
+      return;
+    }
     setErrorMsg(null);
     setRecognizing(true);
     abortRef.current?.abort();
@@ -196,7 +248,7 @@ export function AiSketchImportModal({
     abortRef.current = controller;
 
     try {
-      const recognized = await api.sketchToFlowchart(
+      const submitted = await api.sketchToFlowchart(
         {
           imageDataUrl: prepared.dataUrl,
           docId,
@@ -206,17 +258,17 @@ export function AiSketchImportModal({
         },
         controller.signal,
       );
+      const recognized =
+        'jobId' in submitted
+          ? await waitForSketchJob(submitted.jobId, controller.signal)
+          : submitted;
       setResult(recognized);
-      setDocTitleDraft(recognized.title || 'AI 还原流程图');
+      setDocTitleDraft(recognized.title || systemString(currentLocale(), 'aiDocTitle'));
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') {
         return;
       }
-      if (err instanceof ApiError) {
-        setErrorMsg(err.message);
-      } else {
-        setErrorMsg('识别失败，请稍后重试或换一张更清晰的草图');
-      }
+      setErrorMsg(translateCaughtError(err, 'ai.recognizeFailed'));
     } finally {
       setRecognizing(false);
       abortRef.current = null;
@@ -235,7 +287,10 @@ export function AiSketchImportModal({
     setErrorMsg(null);
     try {
       await onApply({
-        title: docTitleDraft.trim() || result.title || 'AI 还原流程图',
+        title:
+          docTitleDraft.trim() ||
+          result.title ||
+          systemString(currentLocale(), 'aiDocTitle'),
         nodes: result.nodes,
         edges: result.edges,
         insertMode: hasExistingNodes ? insertMode : 'append',
@@ -247,7 +302,7 @@ export function AiSketchImportModal({
       onOpenChange(false);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : '写入画布失败，请稍后重试',
+        translateCaughtError(err, 'ai.applyFailed'),
       );
     } finally {
       setApplying(false);
@@ -279,7 +334,7 @@ export function AiSketchImportModal({
                 <ScanLine className="w-4 h-4" />
               </div>
               <Dialog.Title className="text-[15px] font-semibold text-[#111827]">
-                {mode === 'workspace' ? 'AI 识图建图' : 'AI 识图还原为矢量流程图'}
+                {mode === 'workspace' ? t('ai.workspaceTitle') : t('ai.editorTitle')}
               </Dialog.Title>
             </div>
             <Dialog.Close asChild>
@@ -292,8 +347,20 @@ export function AiSketchImportModal({
             </Dialog.Close>
           </div>
           <p className="text-[12.5px] text-[#6B7280] mb-4 leading-relaxed">
-            上传白板手绘草图或旧版静态流程图截图（支持直接 Ctrl/Cmd+V 粘贴），AI 自动识别图形、文字与连线关系并还原为可编辑矢量节点。
+            {t('ai.intro')}
           </p>
+
+          {aiConfigured === false && (
+            <div className="mb-4 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-[12.5px] text-[#92400E]">
+              <p>{t('ai.notConfigured')}</p>
+              <Link
+                to="/settings/models"
+                className="mt-1 inline-block font-medium text-[#1D4ED8] hover:underline"
+              >
+                {t('ai.goToSettings')}
+              </Link>
+            </div>
+          )}
 
           <input
             ref={fileInputRef}
@@ -341,10 +408,10 @@ export function AiSketchImportModal({
                     <ImageUp className="w-5 h-5" />
                   </div>
                   <p className="text-[13.5px] font-medium text-[#1F2937]">
-                    点击选择图片、拖拽到此处，或直接粘贴截图
+                    {t('ai.dropTitle')}
                   </p>
                   <p className="text-[12px] text-[#9CA3AF] mt-1">
-                    支持 PNG / JPG / WebP，自动压缩优化并保持字迹清晰
+                    {t('ai.dropHint')}
                   </p>
                 </div>
               ) : (
@@ -352,17 +419,17 @@ export function AiSketchImportModal({
                   <div className="h-52 flex items-center justify-center p-3 bg-[#FAFAFA] relative">
                     <img
                       src={prepared.dataUrl}
-                      alt="待识别草图预览"
+                      alt={t('ai.previewAlt')}
                       className="max-h-full max-w-full object-contain rounded border border-[#E5E7EB] bg-white"
                     />
                     {recognizing && (
                       <div className="absolute inset-0 bg-white/80 backdrop-blur-[1px] flex flex-col items-center justify-center gap-2.5">
                         <Loader2 className="w-6 h-6 text-[#2563EB] animate-spin" />
                         <div className="text-[13px] font-medium text-[#1F2937]">
-                          正在识别图形、文字与连线拓扑…
+                          {t('ai.recognizing')}
                         </div>
                         <div className="text-[11.5px] text-[#6B7280]">
-                          通常需要 5–15 秒，请稍候
+                          {t('ai.recognizingHint')}
                         </div>
                       </div>
                     )}
@@ -378,7 +445,7 @@ export function AiSketchImportModal({
                       className="text-[#2563EB] hover:underline font-medium flex items-center gap-1 disabled:opacity-40"
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      更换图片
+                      {t('ai.replaceImage')}
                     </button>
                   </div>
                 </div>
@@ -386,7 +453,7 @@ export function AiSketchImportModal({
 
               <div>
                 <label className="block text-[12px] font-medium text-[#4B5563] mb-1">
-                  补充说明（可选）
+                  {t('ai.hintLabel')}
                 </label>
                 <input
                   type="text"
@@ -394,7 +461,7 @@ export function AiSketchImportModal({
                   disabled={recognizing}
                   value={hint}
                   onChange={(e) => setHint(e.target.value)}
-                  placeholder="例如：虚线框是阶段分组 / 保留英文术语 / 重点识别菱形分支条件"
+                  placeholder={t('ai.hintPlaceholder')}
                   className="w-full h-9 px-3 text-[12.5px] border border-[#E5E7EB] focus:border-[#2563EB] rounded-lg outline-none bg-white disabled:bg-[#F9FAFB]"
                 />
               </div>
@@ -413,7 +480,7 @@ export function AiSketchImportModal({
                     onClick={handleCancelRecognize}
                     className="h-9 px-4 rounded-lg border border-[#E5E7EB] text-[#4B5563] hover:bg-[#F9FAFB] text-[13px] font-medium"
                   >
-                    取消识别
+                    {t('ai.cancelRecognize')}
                   </button>
                 ) : (
                   <>
@@ -422,17 +489,17 @@ export function AiSketchImportModal({
                         type="button"
                         className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] text-[#4B5563] hover:bg-[#F9FAFB] text-[13px]"
                       >
-                        关闭
+                        {t('common.close')}
                       </button>
                     </Dialog.Close>
                     <button
                       type="button"
-                      disabled={!prepared}
+                      disabled={!prepared || aiConfigured === false}
                       onClick={() => void handleRecognize()}
                       className="h-9 px-4 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-medium flex items-center gap-1.5 disabled:opacity-40 transition"
                     >
                       <ScanLine className="w-4 h-4" />
-                      开始智能识别
+                      {t('ai.start')}
                     </button>
                   </>
                 )}
@@ -445,7 +512,7 @@ export function AiSketchImportModal({
                 {/* Original Sketch */}
                 <div className="rounded-xl border border-[#E5E7EB] overflow-hidden flex flex-col">
                   <div className="px-3 py-1.5 bg-[#F9FAFB] border-b border-[#E5E7EB] text-[11.5px] font-medium text-[#6B7280] flex items-center justify-between">
-                    <span>原始草图 / 截图</span>
+                    <span>{t('ai.original')}</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -454,14 +521,14 @@ export function AiSketchImportModal({
                       }}
                       className="text-[#2563EB] hover:underline"
                     >
-                      返回调整
+                      {t('ai.back')}
                     </button>
                   </div>
                   <div className="h-60 bg-[#FAFAFA] flex items-center justify-center p-2.5 overflow-hidden">
                     {prepared && (
                       <img
                         src={prepared.dataUrl}
-                        alt="原图"
+                        alt={t('ai.originalAlt')}
                         className="max-h-full max-w-full object-contain rounded"
                       />
                     )}
@@ -471,11 +538,14 @@ export function AiSketchImportModal({
                 {/* Vector SVG Preview */}
                 <div className="rounded-xl border border-[#BFDBFE] overflow-hidden flex flex-col">
                   <div className="px-3 py-1.5 bg-[#EFF6FF] border-b border-[#BFDBFE] text-[11.5px] font-medium text-[#1D4ED8] flex items-center justify-between">
-                    <span>还原矢量预览</span>
+                    <span>{t('ai.vectorPreview')}</span>
                     <span>
-                      {result.stats.nodeCount} 节点 · {result.stats.edgeCount} 连线
+                      {t('ai.stats', {
+                        nodes: result.stats.nodeCount,
+                        edges: result.stats.edgeCount,
+                      })}
                       {result.stats.frameCount > 0
-                        ? ` · ${result.stats.frameCount} 分组`
+                        ? t('ai.frames', { count: result.stats.frameCount })
                         : ''}
                     </span>
                   </div>
@@ -506,7 +576,7 @@ export function AiSketchImportModal({
                 {mode === 'workspace' ? (
                   <div className="flex items-center gap-2 pt-1">
                     <label className="text-[12px] text-[#6B7280] shrink-0">
-                      文档标题
+                      {t('ai.docTitle')}
                     </label>
                     <input
                       type="text"
@@ -518,7 +588,7 @@ export function AiSketchImportModal({
                   </div>
                 ) : hasExistingNodes ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <span className="text-[12px] text-[#6B7280]">插入方式（支持 Ctrl/Cmd+Z 一键撤销）</span>
+                    <span className="text-[12px] text-[#6B7280]">{t('ai.insertMode')}</span>
                     <div className="inline-flex rounded-md border border-[#E5E7EB] bg-white p-0.5 text-[12px]">
                       <button
                         type="button"
@@ -529,7 +599,7 @@ export function AiSketchImportModal({
                             : 'text-[#4B5563] hover:text-[#111827]'
                         }`}
                       >
-                        追加到画布右侧
+                        {t('ai.append')}
                       </button>
                       <button
                         type="button"
@@ -540,7 +610,7 @@ export function AiSketchImportModal({
                             : 'text-[#4B5563] hover:text-[#111827]'
                         }`}
                       >
-                        替换当前画布
+                        {t('ai.replace')}
                       </button>
                     </div>
                   </div>
@@ -564,7 +634,7 @@ export function AiSketchImportModal({
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${recognizing ? 'animate-spin' : ''}`}
                   />
-                  重新识别
+                  {t('ai.rerecognize')}
                 </button>
                 <div className="flex items-center gap-2">
                   <Dialog.Close asChild>
@@ -573,7 +643,7 @@ export function AiSketchImportModal({
                       disabled={applying}
                       className="h-9 px-3.5 rounded-lg border border-[#E5E7EB] text-[#4B5563] hover:bg-[#F9FAFB] text-[13px]"
                     >
-                      取消
+                      {t('common.cancel')}
                     </button>
                   </Dialog.Close>
                   <button
@@ -588,10 +658,10 @@ export function AiSketchImportModal({
                       <Check className="w-4 h-4" />
                     )}
                     {mode === 'workspace'
-                      ? '创建可编辑流程图'
+                      ? t('ai.createDoc')
                       : insertMode === 'replace' && hasExistingNodes
-                        ? '替换画布内容'
-                        : '还原到画布'}
+                        ? t('ai.replaceCanvas')
+                        : t('ai.apply')}
                   </button>
                 </div>
               </div>

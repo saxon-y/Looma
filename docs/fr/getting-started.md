@@ -1,0 +1,30 @@
+# Démarrage
+
+## Ouvrir le site
+
+Après le déploiement, la racine du site affiche la page de présentation. Choisissez **Commencer** pour vous connecter. Un utilisateur déjà connecté peut ouvrir l’espace directement.
+
+En développement local, l’adresse par défaut est [http://localhost:3000](http://localhost:3000). L’espace se trouve à `/app`.
+
+## Connexion
+
+Looma prend en charge :
+
+- l’inscription ou la connexion par code e-mail à usage unique
+- la connexion e-mail + mot de passe une fois le mot de passe défini
+- l’autorisation Gmail après configuration de Google OAuth
+
+Si SMTP n’est pas configuré en local, l’API renvoie un code de développement.
+
+## Créer le premier schéma
+
+1. Ouvrez l’espace
+2. Choisissez **Nouvel organigramme vide**, **Créer depuis le modèle**, ou **Import de croquis**
+3. Sur le canevas, choisissez une forme dans la barre de gauche, puis cliquez ou faites glisser pour la créer
+
+L’espace propose aussi la recherche par titre et quatre vues : tous les documents, créés par moi, partagés avec moi, et corbeille.
+
+## Ensuite
+
+- Lire [Dessiner un organigramme](drawing.md)
+- [Partager](sharing.md) le document avec l’équipe pour relecture

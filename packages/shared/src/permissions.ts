@@ -38,14 +38,20 @@ export function resolveDocumentRole(
 
   const tokenMatches = Boolean(shareToken && shareToken === doc.linkToken);
   if (tokenMatches && doc.linkPermission !== 'none') {
-    const canUseLink = actor?.type === 'user' || doc.allowGuest;
+    const isRegistered = actor?.type === 'user';
+    const canUseLink = isRegistered || doc.allowGuest;
 
     if (canUseLink) {
-      const linkRole: EffectiveRole = doc.linkPermission;
+      // Guests and anonymous visitors can open a share link, but only as viewers.
+      const linkRole: EffectiveRole = isRegistered ? doc.linkPermission : 'viewer';
       if (ROLE_WEIGHT[linkRole] > ROLE_WEIGHT[effective]) {
         effective = linkRole;
       }
     }
+  }
+
+  if (actor?.type !== 'user' && effective !== 'none') {
+    return 'viewer';
   }
 
   return effective;

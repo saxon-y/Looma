@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { AI_MODEL_PROVIDERS } from './ai-models.js';
 
 export const guestSessionSchema = z.object({
-  nickname: z.string().trim().min(1, '请输入昵称').max(32, '昵称最多 32 个字符'),
+  nickname: z.string().trim().min(1, 'NICKNAME_REQUIRED').max(32, 'NICKNAME_TOO_LONG'),
 });
 
 export const createDocumentSchema = z.object({
@@ -27,7 +28,7 @@ export const updateShareSchema = z.object({
 });
 
 export const upsertMemberSchema = z.object({
-  email: z.string().trim().email('请输入有效邮箱'),
+  email: z.string().trim().email('EMAIL_INVALID'),
   role: z.enum(['viewer', 'commenter', 'editor']),
 });
 
@@ -36,17 +37,17 @@ export const createCommentThreadSchema = z.object({
   targetNodeId: z.string().max(64).nullable().optional(),
   anchorX: z.number().finite(),
   anchorY: z.number().finite(),
-  content: z.string().trim().min(1, '评论内容不能为空').max(2000),
+  content: z.string().trim().min(1, 'COMMENT_REQUIRED').max(2000),
   mentions: z.array(z.string().max(64)).max(20).optional().default([]),
 });
 
 export const createCommentMessageSchema = z.object({
-  content: z.string().trim().min(1, '回复内容不能为空').max(2000),
+  content: z.string().trim().min(1, 'REPLY_REQUIRED').max(2000),
   mentions: z.array(z.string().max(64)).max(20).optional().default([]),
 });
 
 export const updateCommentMessageSchema = z.object({
-  content: z.string().trim().min(1, '评论内容不能为空').max(2000),
+  content: z.string().trim().min(1, 'COMMENT_REQUIRED').max(2000),
   mentions: z.array(z.string().max(64)).max(20).optional(),
 });
 
@@ -55,7 +56,7 @@ export const updateThreadStatusSchema = z.object({
 });
 
 export const createSnapshotSchema = z.object({
-  label: z.string().trim().min(1, '请输入版本备注').max(120),
+  label: z.string().trim().min(1, 'VERSION_LABEL_REQUIRED').max(120),
 });
 
 const flowNodeStyleSchema = z.object({
@@ -103,14 +104,24 @@ export const diagramJsonSchema = z.object({
   edges: z.array(flowEdgeSchema).max(4000),
 });
 
+export const aiModelWriteSchema = z.object({
+  name: z.string().trim().min(1, 'AI_MODEL_NAME_REQUIRED').max(80),
+  provider: z.enum(AI_MODEL_PROVIDERS),
+  apiBaseUrl: z.string().trim().min(8, 'AI_MODEL_URL_REQUIRED').max(500),
+  modelId: z.string().trim().min(1, 'AI_MODEL_ID_REQUIRED').max(120),
+  apiKey: z.string().trim().max(512).optional(),
+});
+
+export const aiModelPatchSchema = aiModelWriteSchema.partial();
+
 export const sketchToFlowchartRequestSchema = z.object({
   imageDataUrl: z
     .string()
-    .min(32, '请先上传有效的图片')
-    .max(6_000_000, '图片体积过大，请压缩后再试')
+    .min(32, 'IMAGE_REQUIRED')
+    .max(6_000_000, 'IMAGE_TOO_LARGE')
     .refine(
       (v) => /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(v),
-      '仅支持 PNG、JPEG 或 WebP 格式的图片',
+      'IMAGE_TYPE_INVALID',
     ),
   docId: z.string().uuid().optional(),
   shareToken: z.string().max(64).nullable().optional(),

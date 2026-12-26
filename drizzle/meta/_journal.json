@@ -8,6 +8,20 @@
       "when": 1798191429656,
       "tag": "0000_clammy_wallflower",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1798264870018,
+      "tag": "0001_sloppy_sandman",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1798281375202,
+      "tag": "0002_puzzling_spacker_dave",
+      "breakpoints": true
     }
   ]
 }

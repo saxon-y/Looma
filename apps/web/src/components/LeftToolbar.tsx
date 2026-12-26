@@ -7,6 +7,7 @@ import {
   MoveUpRight,
   Type,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { hasMinRole, type FlowNodeType } from '@looma/shared';
 import { useEditorStore, type ActiveTool } from '../stores/useEditorStore';
 
@@ -100,19 +101,19 @@ function ShapeIcon({ type }: { type: FlowNodeType }) {
 
 const SHAPE_TOOLS: Array<{
   id: FlowNodeType;
-  label: string;
   shortcut?: string;
 }> = [
-  { id: 'startEnd', label: '开始 / 结束', shortcut: 'O' },
-  { id: 'process', label: '处理步骤', shortcut: 'R' },
-  { id: 'decision', label: '条件判断', shortcut: 'D' },
-  { id: 'io', label: '数据输入输出' },
-  { id: 'subprocess', label: '子流程' },
-  { id: 'text', label: '自由文本', shortcut: 'T' },
-  { id: 'frame', label: '分组容器', shortcut: 'F' },
+  { id: 'startEnd', shortcut: 'O' },
+  { id: 'process', shortcut: 'R' },
+  { id: 'decision', shortcut: 'D' },
+  { id: 'io' },
+  { id: 'subprocess' },
+  { id: 'text', shortcut: 'T' },
+  { id: 'frame', shortcut: 'F' },
 ];
 
 export function LeftToolbar() {
+  const { t } = useTranslation();
   const myRole = useEditorStore((s) => s.myRole);
   const activeTool = useEditorStore((s) => s.activeTool);
   const setActiveTool = useEditorStore((s) => s.setActiveTool);
@@ -129,28 +130,28 @@ export function LeftToolbar() {
   }> = [
     {
       id: 'select',
-      label: '选择与框选',
+      label: t('toolbar.select'),
       shortcut: 'V',
       icon: <MousePointer2 className="w-[17px] h-[17px]" />,
       enabled: true,
     },
     {
       id: 'pan',
-      label: '抓手平移（或按住空格）',
+      label: t('toolbar.pan'),
       shortcut: 'H',
       icon: <Hand className="w-[17px] h-[17px]" />,
       enabled: true,
     },
     {
       id: 'connector',
-      label: '连线模式',
+      label: t('toolbar.connector'),
       shortcut: 'L',
       icon: <MoveUpRight className="w-[17px] h-[17px]" />,
       enabled: canEdit,
     },
     {
       id: 'comment',
-      label: '添加评论',
+      label: t('toolbar.comment'),
       shortcut: 'C',
       icon: <MessageSquarePlus className="w-[17px] h-[17px]" />,
       enabled: canComment,
@@ -231,7 +232,7 @@ export function LeftToolbar() {
                       sideOffset={10}
                       className="bg-[#1F2937] text-white text-[11.5px] px-2 py-1 rounded shadow-sm z-50"
                     >
-                      {shape.label}（点选或拖入）
+                      {t('toolbar.shapeHint', { label: t(`toolbar.${shape.id}`) })}
                       {shape.shortcut && (
                         <span className="text-[#9CA3AF] ml-1">
                           {shape.shortcut}

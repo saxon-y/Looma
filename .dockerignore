@@ -1,0 +1,16 @@
+.git
+.gitignore
+.DS_Store
+.env
+.env.*
+!.env.example
+**/.DS_Store
+**/node_modules
+**/dist
+coverage
+*.log
+README.md
+architecture.md
+requirements.md
+LICENSE
+apps/server/tests

@@ -6,15 +6,32 @@ import {
   type RawVlmFlowchart,
 } from '@looma/shared';
 import { createApp } from '../src/app.js';
+import { registerByEmail, sessionCookie } from './auth-helper.js';
 import {
   extractJsonFromLlmText,
   recognizeSketchToFlowchart,
-  SKETCH_VLM_MODEL,
   SketchVisionError,
+  type SketchModelTarget,
 } from '../src/services/sketch-vision.js';
 
 const TINY_PNG_DATA_URL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+const TEST_PRIMARY: SketchModelTarget = {
+  provider: 'gemini',
+  apiBaseUrl: 'https://mock-gemini.local',
+  apiKey: 'mock-secret-key',
+  modelId: 'gemini-3.8-flash',
+};
+
+const TEST_BACKUP: SketchModelTarget = {
+  provider: 'deepseek',
+  apiBaseUrl: 'https://mock-deepseek.local',
+  apiKey: 'backup-secret-key',
+  modelId: 'deepseek-flash',
+};
+
+const TEST_MODELS = { primary: TEST_PRIMARY, backup: null };
 
 describe('AI Sketch Geometry Normalizer (packages/shared)', () => {
   it('scales normalized 0..1000 graph, separates overlapping nodes, wraps frames with relative child coordinates, and chooses smart handles', () => {
@@ -171,32 +188,20 @@ describe('AI Sketch Geometry Normalizer (packages/shared)', () => {
 });
 
 describe('Server VLM Sketch Vision Service (mocked fetch)', () => {
-  const prevUrl = process.env.MANUS_API_URL;
-  const prevKey = process.env.MANUS_API_KEY;
-
-  beforeAll(() => {
-    process.env.MANUS_API_URL = 'https://mock-forge.local';
-    process.env.MANUS_API_KEY = 'mock-secret-key';
-  });
-
-  afterAll(() => {
-    if (prevUrl === undefined) delete process.env.MANUS_API_URL;
-    else process.env.MANUS_API_URL = prevUrl;
-    if (prevKey === undefined) delete process.env.MANUS_API_KEY;
-    else process.env.MANUS_API_KEY = prevKey;
-  });
 
   it('extracts JSON from markdown fences and prose safely', () => {
     const fenced = '好的，识别结果如下：\n```json\n{"title":"测试","nodes":[]}\n```';
     expect(extractJsonFromLlmText(fenced)).toEqual({ title: '测试', nodes: [] });
   });
 
-  it('sends max_tokens (not max_completion_tokens) to gemini-3.8-flash and normalizes structured output', async () => {
-    const mockFetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+  it('sends max_tokens (not max_completion_tokens) to the configured model and normalizes structured output', async () => {
+    const mockFetch = vi.fn(async (url: unknown, init?: RequestInit) => {
+      expect(String(url)).toBe('https://mock-gemini.local/chat/completions');
       const sent = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
-      expect(sent.model).toBe(SKETCH_VLM_MODEL);
+      expect(sent.model).toBe(TEST_PRIMARY.modelId);
       expect(sent.max_tokens).toBe(8192);
       expect(sent.max_completion_tokens).toBeUndefined();
+      expect(sent.reasoning_effort).toBe('low');
       expect(sent.response_format).toBeDefined();
 
       return new Response(
@@ -254,9 +259,10 @@ describe('Server VLM Sketch Vision Service (mocked fetch)', () => {
     const out = await recognizeSketchToFlowchart(
       { imageDataUrl: TINY_PNG_DATA_URL, hint: '中文订单流' },
       mockFetch,
+      TEST_MODELS,
     );
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(out.model).toBe(SKETCH_VLM_MODEL);
+    expect(out.model).toBe(TEST_PRIMARY.modelId);
     expect(out.nodes.length).toBe(2);
     expect(out.edges.length).toBe(1);
     expect(out.edges[0].label).toBe('提交');
@@ -293,6 +299,7 @@ describe('Server VLM Sketch Vision Service (mocked fetch)', () => {
     const out = await recognizeSketchToFlowchart(
       { imageDataUrl: TINY_PNG_DATA_URL },
       mockFetch,
+      TEST_MODELS,
     );
     expect(callCount).toBe(2);
     expect(out.title).toBe('降级解析成功');
@@ -308,7 +315,11 @@ describe('Server VLM Sketch Vision Service (mocked fetch)', () => {
     ) as unknown as typeof fetch;
 
     await expect(
-      recognizeSketchToFlowchart({ imageDataUrl: TINY_PNG_DATA_URL }, blockedFetch),
+      recognizeSketchToFlowchart(
+        { imageDataUrl: TINY_PNG_DATA_URL },
+        blockedFetch,
+        TEST_MODELS,
+      ),
     ).rejects.toMatchObject({ status: 403, code: 'AI_ACCOUNT_BLOCKED' });
     expect(blockedFetch).toHaveBeenCalledTimes(1);
 
@@ -320,15 +331,68 @@ describe('Server VLM Sketch Vision Service (mocked fetch)', () => {
     ) as unknown as typeof fetch;
 
     await expect(
-      recognizeSketchToFlowchart({ imageDataUrl: TINY_PNG_DATA_URL }, quotaFetch),
+      recognizeSketchToFlowchart(
+        { imageDataUrl: TINY_PNG_DATA_URL },
+        quotaFetch,
+        TEST_MODELS,
+      ),
     ).rejects.toBeInstanceOf(SketchVisionError);
     expect(quotaFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to the backup model when the primary model fails', async () => {
+    const mockFetch = vi.fn(async (url: unknown) => {
+      if (String(url).includes('mock-gemini.local')) {
+        return new Response(
+          JSON.stringify({ error: { message: 'upstream down' } }),
+          { status: 503 },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  title: '备用模型识别',
+                  summary: 'ok',
+                  nodes: [
+                    {
+                      id: 'n1',
+                      type: 'process',
+                      text: '备用节点',
+                      x: 200,
+                      y: 200,
+                      width: 150,
+                      height: 60,
+                      color: 'white',
+                      parentFrameId: null,
+                    },
+                  ],
+                  edges: [],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+
+    const out = await recognizeSketchToFlowchart(
+      { imageDataUrl: TINY_PNG_DATA_URL },
+      mockFetch,
+      { primary: TEST_PRIMARY, backup: TEST_BACKUP },
+    );
+    expect(out.model).toBe(TEST_BACKUP.modelId);
+    expect(out.title).toBe('备用模型识别');
+    expect(mockFetch.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 });
 
 describe('AI Sketch Route Auth & Seeded Document Creation (isolated DB)', () => {
   let app: FastifyInstance;
-  let ownerToken = '';
+  let ownerCookie = '';
   let viewerToken = '';
   let docId = '';
   let linkToken = '';
@@ -341,12 +405,8 @@ describe('AI Sketch Route Auth & Seeded Document Creation (isolated DB)', () => 
     });
     await app.ready();
 
-    const r1 = await app.inject({
-      method: 'POST',
-      url: '/api/auth/guest',
-      payload: { nickname: '识图测试主' },
-    });
-    ownerToken = r1.json().data.token;
+    const owner = await registerByEmail(app, `sketch-owner-${Date.now()}@example.com`);
+    ownerCookie = owner.cookie;
 
     const r2 = await app.inject({
       method: 'POST',
@@ -358,7 +418,7 @@ describe('AI Sketch Route Auth & Seeded Document Creation (isolated DB)', () => 
     const created = await app.inject({
       method: 'POST',
       url: '/api/documents',
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
       payload: { title: '目标画布', template: 'blank' },
     });
     docId = created.json().data.id;
@@ -367,7 +427,7 @@ describe('AI Sketch Route Auth & Seeded Document Creation (isolated DB)', () => 
     await app.inject({
       method: 'PATCH',
       url: `/api/documents/${docId}/share`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
       payload: { linkPermission: 'viewer', allowGuest: true },
     });
   });
@@ -387,7 +447,7 @@ describe('AI Sketch Route Auth & Seeded Document Creation (isolated DB)', () => 
     const badImg = await app.inject({
       method: 'POST',
       url: '/api/ai/sketch-to-flowchart',
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
       payload: { imageDataUrl: 'https://example.com/not-data-url.png' },
     });
     expect(badImg.statusCode).toBe(400);
@@ -403,6 +463,15 @@ describe('AI Sketch Route Auth & Seeded Document Creation (isolated DB)', () => 
       },
     });
     expect(viewerBlocked.statusCode).toBe(403);
+
+    const unconfigured = await app.inject({
+      method: 'POST',
+      url: '/api/ai/sketch-to-flowchart',
+      cookies: sessionCookie(ownerCookie),
+      payload: { imageDataUrl: TINY_PNG_DATA_URL },
+    });
+    expect(unconfigured.statusCode).toBe(503);
+    expect(unconfigured.json().error.code).toBe('AI_NOT_CONFIGURED');
   });
 
   it('creates a new document seeded with AI-normalized initialDiagram and generates SVG thumbnail', async () => {
@@ -419,7 +488,7 @@ describe('AI Sketch Route Auth & Seeded Document Creation (isolated DB)', () => 
     const res = await app.inject({
       method: 'POST',
       url: '/api/documents',
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
       payload: {
         title: normalized.title,
         initialDiagram: {
@@ -434,7 +503,7 @@ describe('AI Sketch Route Auth & Seeded Document Creation (isolated DB)', () => 
     const detail = await app.inject({
       method: 'GET',
       url: `/api/documents/${newId}`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
     });
     expect(detail.statusCode).toBe(200);
     expect(detail.json().data.title).toBe('白板草图新建文档');

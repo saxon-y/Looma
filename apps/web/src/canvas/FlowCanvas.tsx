@@ -33,6 +33,7 @@ import {
   type FlowNodeType,
   type HandlePosition,
 } from '@looma/shared';
+import { useTranslation } from 'react-i18next';
 import type { YjsDocumentApi } from '../collab/useYjsDocument';
 import { useEditorStore, type AlignmentGuide } from '../stores/useEditorStore';
 import { FLOW_EDGE_TYPES, type CustomFlowEdgeData } from './edges/FlowEdge';
@@ -111,6 +112,7 @@ function sameIdSet(a: string[], b: string[]): boolean {
 
 export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
   function FlowCanvas({ docId, shareToken, yjs, members, onNeedGuestName }, ref) {
+    const { t } = useTranslation();
     const reactFlow = useReactFlow();
     const myRole = useEditorStore((s) => s.myRole);
     const activeTool = useEditorStore((s) => s.activeTool);
@@ -325,9 +327,9 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
     useEffect(() => {
       if (followingClientId !== null && !followedPeer) {
         setFollowingClientId(null);
-        showToast('跟随对象已离开文档');
+        showToast(t('canvas.followLeft'));
       }
-    }, [followingClientId, followedPeer, setFollowingClientId, showToast]);
+    }, [followingClientId, followedPeer, setFollowingClientId, showToast, t]);
 
     useEffect(() => {
       if (followedPeer?.viewport) {
@@ -353,7 +355,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
         focusThread: (thread) => {
           const pos = computeThreadPinPosition(thread, nodeMapRef.current);
           if (pos.orphaned) {
-            showToast('该评论关联的节点已被删除，无法在画布定位');
+            showToast(t('canvas.commentOrphaned'));
             return;
           }
           void reactFlow.setCenter(pos.x, pos.y, { zoom: 1.15, duration: 360 });
@@ -614,7 +616,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
         const curTool = useEditorStore.getState().activeTool;
         if (curTool === 'comment') {
           if (!canCommentRef.current) {
-            showToast('当前权限为仅查看，无法发表评论');
+            showToast(t('canvas.viewOnlyComment'));
             return;
           }
           setPendingCommentAnchor({
@@ -649,6 +651,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
         setEditingEdgeId,
         setPendingCommentAnchor,
         showToast,
+        t,
       ],
     );
 
@@ -658,13 +661,13 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
         if (useEditorStore.getState().activeTool === 'comment') {
           e.stopPropagation();
           if (!canCommentRef.current) {
-            showToast('当前权限为仅查看，无法发表评论');
+            showToast(t('canvas.viewOnlyComment'));
             return;
           }
           stableAddCommentOnNode(node.id);
         }
       },
-      [stableAddCommentOnNode, showToast],
+      [stableAddCommentOnNode, showToast, t],
     );
 
     // Drag & Drop shape from LeftToolbar
@@ -966,10 +969,10 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="text-center px-6 py-4 rounded-xl bg-white/80 border border-[#E5E7EB]/80 backdrop-blur-xs">
               <p className="text-[14px] font-medium text-[#374151]">
-                从左侧拖入或点选图元开始绘制流程图
+                {t('canvas.emptyTitle')}
               </p>
               <p className="text-[12px] text-[#9CA3AF] mt-1">
-                快捷键：R 流程矩形 · D 判断菱形 · O 起止胶囊 · C 发表评论
+                {t('canvas.emptyHint')}
               </p>
             </div>
           </div>
@@ -993,7 +996,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
                     }}
                     className="w-full px-3 py-1.5 text-left hover:bg-[#F3F4F6]"
                   >
-                    添加节点评论
+                    {t('canvas.addNodeComment')}
                   </button>
                 )}
                 {canEdit && (
@@ -1007,7 +1010,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
                       }}
                       className="w-full px-3 py-1.5 text-left hover:bg-[#F3F4F6]"
                     >
-                      复制节点 (⌘D)
+                      {t('canvas.duplicate')}
                     </button>
                     <button
                       type="button"
@@ -1017,7 +1020,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
                       }}
                       className="w-full px-3 py-1.5 text-left hover:bg-[#F3F4F6]"
                     >
-                      置于顶层
+                      {t('canvas.bringFront')}
                     </button>
                     <button
                       type="button"
@@ -1027,7 +1030,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
                       }}
                       className="w-full px-3 py-1.5 text-left hover:bg-[#F3F4F6]"
                     >
-                      置于底层
+                      {t('canvas.sendBack')}
                     </button>
                     {selectedNodeIds.length >= 2 && (
                       <button
@@ -1038,7 +1041,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
                         }}
                         className="w-full px-3 py-1.5 text-left hover:bg-[#F3F4F6]"
                       >
-                        编组 / 取消编组 (⌘G)
+                        {t('canvas.group')}
                       </button>
                     )}
                     <div className="my-1 border-t border-[#F3F4F6]" />
@@ -1054,7 +1057,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
                       }}
                       className="w-full px-3 py-1.5 text-left text-[#DC2626] hover:bg-[#FEF2F2]"
                     >
-                      删除选中
+                      {t('canvas.delete')}
                     </button>
                   </>
                 )}
@@ -1075,7 +1078,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
                     }}
                     className="w-full px-3 py-1.5 text-left hover:bg-[#F3F4F6]"
                   >
-                    在此添加评论
+                    {t('canvas.addCanvasComment')}
                   </button>
                 )}
                 <button
@@ -1090,7 +1093,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
                   }}
                   className="w-full px-3 py-1.5 text-left hover:bg-[#F3F4F6]"
                 >
-                  自适应居中视图
+                  {t('canvas.fitView')}
                 </button>
               </>
             )}

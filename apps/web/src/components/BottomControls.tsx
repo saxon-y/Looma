@@ -8,6 +8,7 @@ import {
   Redo2,
   Undo2,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { hasMinRole } from '@looma/shared';
 import { useEditorStore } from '../stores/useEditorStore';
 
@@ -28,6 +29,7 @@ export function BottomControls({
   onResetZoom,
   onFitView,
 }: BottomControlsProps) {
+  const { t } = useTranslation();
   const myRole = useEditorStore((s) => s.myRole);
   const canUndo = useEditorStore((s) => s.canUndo);
   const canRedo = useEditorStore((s) => s.canRedo);
@@ -47,7 +49,7 @@ export function BottomControls({
             type="button"
             disabled={!canUndo}
             onClick={onUndo}
-            title="撤销 (⌘Z)"
+            title={t('controls.undo')}
             className="w-7 h-7 rounded flex items-center justify-center hover:bg-[#F3F4F6] disabled:opacity-35"
           >
             <Undo2 className="w-3.5 h-3.5" />
@@ -56,7 +58,7 @@ export function BottomControls({
             type="button"
             disabled={!canRedo}
             onClick={onRedo}
-            title="重做 (⌘⇧Z)"
+            title={t('controls.redo')}
             className="w-7 h-7 rounded flex items-center justify-center hover:bg-[#F3F4F6] disabled:opacity-35"
           >
             <Redo2 className="w-3.5 h-3.5" />
@@ -68,7 +70,7 @@ export function BottomControls({
       <button
         type="button"
         onClick={onZoomOut}
-        title="缩小 (⌘-)"
+        title={t('controls.zoomOut')}
         className="w-7 h-7 rounded flex items-center justify-center hover:bg-[#F3F4F6]"
       >
         <Minus className="w-3.5 h-3.5" />
@@ -76,7 +78,7 @@ export function BottomControls({
       <button
         type="button"
         onClick={onResetZoom}
-        title="重置为 100%"
+        title={t('controls.resetZoom')}
         className="px-1.5 h-7 rounded text-[12px] font-medium tabular-nums hover:bg-[#F3F4F6] min-w-[44px]"
       >
         {Math.round(zoom * 100)}%
@@ -84,7 +86,7 @@ export function BottomControls({
       <button
         type="button"
         onClick={onZoomIn}
-        title="放大 (⌘+)"
+        title={t('controls.zoomIn')}
         className="w-7 h-7 rounded flex items-center justify-center hover:bg-[#F3F4F6]"
       >
         <Plus className="w-3.5 h-3.5" />
@@ -92,7 +94,7 @@ export function BottomControls({
       <button
         type="button"
         onClick={onFitView}
-        title="自适应居中 (⌘0)"
+        title={t('controls.fit')}
         className="w-7 h-7 rounded flex items-center justify-center hover:bg-[#F3F4F6]"
       >
         <Maximize2 className="w-3.5 h-3.5" />
@@ -103,7 +105,7 @@ export function BottomControls({
       <button
         type="button"
         onClick={toggleGridVisible}
-        title={gridVisible ? '隐藏网格点阵' : '显示网格点阵'}
+        title={gridVisible ? t('controls.hideGrid') : t('controls.showGrid')}
         className={`w-7 h-7 rounded flex items-center justify-center ${
           gridVisible
             ? 'bg-[#EFF6FF] text-[#2563EB]'
@@ -117,7 +119,7 @@ export function BottomControls({
         <button
           type="button"
           onClick={toggleSnapToGrid}
-          title={snapToGrid ? '关闭网格吸附' : '开启网格吸附'}
+          title={snapToGrid ? t('controls.snapOff') : t('controls.snapOn')}
           className={`w-7 h-7 rounded flex items-center justify-center ${
             snapToGrid
               ? 'bg-[#EFF6FF] text-[#2563EB]'

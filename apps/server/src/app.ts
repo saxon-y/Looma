@@ -10,8 +10,10 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { WebSocketServer } from 'ws';
 import { getHocuspocus } from './collab/hocuspocus.js';
 import { checkDbHealth } from './db/index.js';
+import { checkRedisHealth, getCacheRedis, isRedisConfigured } from './redis/client.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerAiRoutes } from './routes/ai.js';
+import { registerSettingsRoutes } from './routes/settings.js';
 import { registerCommentRoutes } from './routes/comments.js';
 import { registerDocumentRoutes } from './routes/documents.js';
 import { registerVersionRoutes } from './routes/versions.js';
@@ -43,17 +45,25 @@ export async function createApp(
     origin: true,
     credentials: true,
   });
+  const redis = getCacheRedis();
   await app.register(rateLimit, {
     max: 300,
     timeWindow: '1 minute',
+    ...(redis ? { redis } : {}),
+    allowList: (req) => {
+      const url = req.url || '';
+      return url === '/api/health' || url.startsWith('/api/health?');
+    },
   });
 
   // Unauthenticated health probe for container readiness
   app.get('/api/health', async () => {
     const dbOk = await checkDbHealth();
+    const redisOk = await checkRedisHealth();
     return {
       ok: true,
       db: dbOk ? 'connected' : 'degraded',
+      redis: isRedisConfigured() ? (redisOk ? 'connected' : 'degraded') : 'disabled',
       ts: new Date().toISOString(),
     };
   });
@@ -67,14 +77,19 @@ export async function createApp(
     }
     return {
       routes: [
-        { path: '/', title: 'Looma 工作台' },
-        { path: '/doc/:id', title: '流程图画布编辑' },
+        { path: '/', title: 'Looma' },
+        { path: '/app', title: 'Looma 工作台' },
+        { path: '/settings', title: 'Looma 设置' },
+        { path: '/settings/:section', title: 'Looma 设置' },
+        { path: '/docs', title: 'Looma Docs' },
+        { path: '/canvas/:id', title: '流程图画布编辑' },
       ],
     };
   });
 
   await registerAuthRoutes(app);
   await registerAiRoutes(app);
+  await registerSettingsRoutes(app);
   await registerDocumentRoutes(app);
   await registerCommentRoutes(app);
   await registerVersionRoutes(app);

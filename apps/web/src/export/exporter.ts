@@ -6,6 +6,7 @@ import {
   type FlowEdgeModel,
   type FlowNodeModel,
 } from '@looma/shared';
+import i18n from '../i18n';
 
 function createBrowserTextMeasurer() {
   const canvas = document.createElement('canvas');
@@ -86,7 +87,7 @@ export async function exportDiagramAsPng(
     const pngBlob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/png'),
     );
-    if (!pngBlob) throw new Error('Failed to encode PNG');
+    if (!pngBlob) throw new Error(i18n.t('export.failed'));
     triggerDownload(pngBlob, `${sanitizeFileName(title)}@${scale}x.png`);
   } finally {
     URL.revokeObjectURL(svgUrl);
@@ -115,7 +116,9 @@ export function parseImportedDiagramJson(rawText: string): DiagramJsonPayload {
   const result = diagramJsonSchema.safeParse(parsed);
   if (!result.success) {
     throw new Error(
-      `JSON 格式校验失败：${result.error.issues[0]?.message || '结构不匹配'}`,
+      i18n.t('export.jsonInvalid', {
+        reason: result.error.issues[0]?.message || i18n.t('export.jsonMismatch'),
+      }),
     );
   }
   return result.data;

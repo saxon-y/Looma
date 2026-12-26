@@ -7,6 +7,8 @@ import {
   type FlowEdgeModel,
   type FlowNodeModel,
 } from '@looma/shared';
+import { useTranslation } from 'react-i18next';
+import { translateCaughtError } from '../i18n/errors';
 import {
   exportDiagramAsJson,
   exportDiagramAsPng,
@@ -36,6 +38,7 @@ export function ExportModal({
   selectedNodeIds,
   onImport,
 }: ExportModalProps) {
+  const { t } = useTranslation();
   const showToast = useEditorStore((s) => s.showToast);
   const [format, setFormat] = useState<'png' | 'svg' | 'json'>('png');
   const [scale, setScale] = useState<1 | 2>(2);
@@ -81,10 +84,10 @@ export function ExportModal({
           padding: 36,
         });
       }
-      showToast(`已导出 ${format.toUpperCase()} 文件`);
+      showToast(t('export.exported', { format: format.toUpperCase() }));
       onOpenChange(false);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : '导出失败');
+      showToast(translateCaughtError(err, 'export.failed'));
     } finally {
       setExporting(false);
     }
@@ -98,10 +101,15 @@ export function ExportModal({
       const raw = await file.text();
       const parsed = parseImportedDiagramJson(raw);
       onImport(parsed.nodes, parsed.edges);
-      showToast(`已导入 ${parsed.nodes.length} 个节点与 ${parsed.edges.length} 条连线`);
+      showToast(
+        t('export.imported', {
+          nodes: parsed.nodes.length,
+          edges: parsed.edges.length,
+        }),
+      );
       onOpenChange(false);
     } catch (err) {
-      setImportErr(err instanceof Error ? err.message : '无法解析 JSON 文件');
+      setImportErr(translateCaughtError(err, 'export.parseFailed'));
     } finally {
       if (fileRef.current) fileRef.current.value = '';
     }
@@ -114,7 +122,7 @@ export function ExportModal({
         <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92vw] max-w-[420px] bg-white border border-[#E5E7EB] rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.12)] p-5 z-50">
           <div className="flex items-center justify-between mb-4">
             <Dialog.Title className="text-[15px] font-semibold text-[#111827]">
-              导出与导入流程图
+              {t('export.title')}
             </Dialog.Title>
             <Dialog.Close asChild>
               <button
@@ -129,14 +137,14 @@ export function ExportModal({
           <div className="space-y-4 text-[12.5px]">
             <div>
               <div className="text-[12px] font-medium text-[#4B5563] mb-1.5">
-                导出格式
+                {t('export.format')}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
-                    { id: 'png', label: 'PNG 图片', sub: '高清光栅图' },
-                    { id: 'svg', label: 'SVG 矢量', sub: '无损可缩放' },
-                    { id: 'json', label: 'JSON 备份', sub: '可无损重导' },
+                    { id: 'png', label: t('export.png'), sub: t('export.pngHint') },
+                    { id: 'svg', label: t('export.svg'), sub: t('export.svgHint') },
+                    { id: 'json', label: t('export.json'), sub: t('export.jsonHint') },
                   ] as const
                 ).map((item) => (
                   <button
@@ -161,7 +169,7 @@ export function ExportModal({
             {format === 'png' && (
               <div>
                 <div className="text-[12px] font-medium text-[#4B5563] mb-1.5">
-                  分辨率倍率
+                  {t('export.scale')}
                 </div>
                 <div className="flex gap-2">
                   {([1, 2] as const).map((s) => (
@@ -175,7 +183,7 @@ export function ExportModal({
                           : 'border-[#E5E7EB] text-[#4B5563]'
                       }`}
                     >
-                      {s}x {s === 2 ? '高清' : '标准'}
+                      {s}x {s === 2 ? t('export.scaleHd') : t('export.scaleStd')}
                     </button>
                   ))}
                 </div>
@@ -185,13 +193,13 @@ export function ExportModal({
             {format !== 'json' && (
               <div>
                 <div className="text-[12px] font-medium text-[#4B5563] mb-1.5">
-                  画布背景
+                  {t('export.background')}
                 </div>
                 <div className="flex gap-2">
                   {(
                     [
-                      { id: 'white', label: '纯白背景' },
-                      { id: 'transparent', label: '透明背景' },
+                      { id: 'white', label: t('export.white') },
+                      { id: 'transparent', label: t('export.transparent') },
                     ] as const
                   ).map((bg) => (
                     <button
@@ -213,7 +221,7 @@ export function ExportModal({
 
             <div>
               <div className="text-[12px] font-medium text-[#4B5563] mb-1.5">
-                导出范围
+                {t('export.scope')}
               </div>
               <div className="flex gap-2">
                 <button
@@ -225,7 +233,7 @@ export function ExportModal({
                       : 'border-[#E5E7EB] text-[#4B5563]'
                   }`}
                 >
-                  全部内容 ({nodes.length})
+                  {t('export.all', { count: nodes.length })}
                 </button>
                 <button
                   type="button"
@@ -237,7 +245,7 @@ export function ExportModal({
                       : 'border-[#E5E7EB] text-[#4B5563]'
                   }`}
                 >
-                  仅选中 ({selectedNodeIds.length})
+                  {t('export.selection', { count: selectedNodeIds.length })}
                 </button>
               </div>
             </div>
@@ -249,7 +257,7 @@ export function ExportModal({
               className="w-full h-9 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-medium flex items-center justify-center gap-1.5 disabled:opacity-40 transition"
             >
               <Download className="w-4 h-4" />
-              {exporting ? '正在生成…' : `下载 ${format.toUpperCase()}`}
+              {exporting ? t('export.generating') : t('export.download', { format: format.toUpperCase() })}
             </button>
 
             {canEdit && (
@@ -267,7 +275,7 @@ export function ExportModal({
                   className="w-full h-8 rounded-md border border-dashed border-[#CBD5E1] hover:border-[#2563EB] text-[#4B5563] hover:text-[#2563EB] flex items-center justify-center gap-1.5 transition"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  导入 .looma.json 合并到当前画布
+                  {t('export.import')}
                 </button>
                 {importErr && (
                   <p className="mt-1.5 text-[11.5px] text-[#DC2626]">

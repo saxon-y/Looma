@@ -1,5 +1,8 @@
 import type {
   Actor,
+  AiModelDTO,
+  AiModelProvider,
+  AiStatusDTO,
   CommentMessageDTO,
   CommentThreadDTO,
   DocumentDetailDTO,
@@ -11,6 +14,7 @@ import type {
   NormalizedSketchResult,
   VersionSnapshotDTO,
 } from '@looma/shared';
+import { currentLocale } from '../i18n';
 
 const GUEST_TOKEN_KEY = 'looma_guest_token';
 
@@ -53,6 +57,9 @@ async function request<T>(
   if (guestToken && !headers.has('authorization')) {
     headers.set('authorization', `Bearer ${guestToken}`);
   }
+  if (!headers.has('accept-language')) {
+    headers.set('accept-language', currentLocale());
+  }
 
   const res = await fetch(url, {
     ...init,
@@ -69,7 +76,7 @@ async function request<T>(
     throw new ApiError(
       res.status,
       json.error?.code || 'REQUEST_FAILED',
-      json.error?.message || `请求失败 (${res.status})`,
+      json.error?.message || `REQUEST_FAILED`,
     );
   }
   return json.data as T;
@@ -83,7 +90,36 @@ function withShareToken(path: string, shareToken?: string | null): string {
 
 export const api = {
   getMe: () =>
-    request<{ actor: Actor | null; oauthConfigured: boolean }>('/api/auth/me'),
+    request<{
+      actor: Actor | null;
+      googleConfigured: boolean;
+      googleClientId: string | null;
+    }>('/api/auth/me'),
+
+  issueCaptcha: () =>
+    request<{ id: string; image: string }>('/api/auth/captcha', { method: 'POST' }),
+
+  sendEmailCode: (body: { email: string; captchaId: string; captchaCode: string }) =>
+    request<{ sent: boolean; devCode?: string }>('/api/auth/email-code', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  login: (
+    body:
+      | { mode: 'otp'; email: string; code: string; password?: string }
+      | {
+          mode: 'password';
+          email: string;
+          password: string;
+          captchaId?: string;
+          captchaCode: string;
+        },
+  ) =>
+    request<{ actor: Actor }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
 
   loginGuest: (nickname: string) =>
     request<{ actor: Actor; token: string }>('/api/auth/guest', {
@@ -120,14 +156,65 @@ export const api = {
     },
     signal?: AbortSignal,
   ) =>
-    request<NormalizedSketchResult & { model: string }>(
-      '/api/ai/sketch-to-flowchart',
-      {
-        method: 'POST',
-        body: JSON.stringify(body),
-        signal,
-      },
-    ),
+    request<
+      | (NormalizedSketchResult & { model: string })
+      | { jobId: string; status: 'queued' | 'active' }
+    >('/api/ai/sketch-to-flowchart', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      signal,
+    }),
+
+  getAiStatus: () => request<AiStatusDTO>('/api/ai/status'),
+
+  listAiModels: () => request<AiModelDTO[]>('/api/settings/ai-models'),
+
+  createAiModel: (body: {
+    name: string;
+    provider: AiModelProvider;
+    apiBaseUrl: string;
+    modelId: string;
+    apiKey: string;
+  }) =>
+    request<AiModelDTO>('/api/settings/ai-models', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  updateAiModel: (
+    id: string,
+    body: {
+      name?: string;
+      provider?: AiModelProvider;
+      apiBaseUrl?: string;
+      modelId?: string;
+      apiKey?: string;
+    },
+  ) =>
+    request<AiModelDTO>(`/api/settings/ai-models/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+
+  deleteAiModel: (id: string) =>
+    request<{ ok: boolean }>(`/api/settings/ai-models/${id}`, { method: 'DELETE' }),
+
+  enableAiModel: (id: string) =>
+    request<AiModelDTO>(`/api/settings/ai-models/${id}/enable`, { method: 'POST' }),
+
+  disableAiModel: (id: string) =>
+    request<AiModelDTO>(`/api/settings/ai-models/${id}/disable`, { method: 'POST' }),
+
+  setPrimaryAiModel: (id: string) =>
+    request<AiModelDTO>(`/api/settings/ai-models/${id}/primary`, { method: 'POST' }),
+
+  getSketchJob: (jobId: string, signal?: AbortSignal) =>
+    request<{
+      jobId: string;
+      status: 'queued' | 'active' | 'completed' | 'failed' | 'missing';
+      result?: NormalizedSketchResult & { model: string };
+      error?: { code: string; message: string };
+    }>(`/api/ai/jobs/${encodeURIComponent(jobId)}`, { signal }),
 
   getDocument: (id: string, shareToken?: string | null) =>
     request<DocumentDetailDTO>(withShareToken(`/api/documents/${id}`, shareToken)),

@@ -1,0 +1,42 @@
+# Local development
+
+## Requirements
+
+- Node.js 22+
+- pnpm 11 (the repo declares `pnpm@11.25.0`)
+- MySQL 8 or a compatible database
+
+```bash
+corepack enable
+corepack prepare pnpm@11.25.0 --activate
+pnpm install
+cp .env.example .env
+```
+
+Fill in at least `DATABASE_URL`, then run:
+
+```bash
+pnpm db:migrate
+pnpm dev
+```
+
+Development and production both listen on port `3000`. HTTP API, WebSocket (`/ws`), and the frontend share one entry.
+
+## Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm dev` | Start the development server |
+| `pnpm build` | Build shared, web, and server |
+| `pnpm start` | Start the built services in production mode |
+| `pnpm typecheck` | Type-check the whole repo |
+| `pnpm test` | Run Vitest tests |
+
+## Docs and languages
+
+- Product UI copy: `apps/web/src/i18n/locales/`
+- Marketing and docs locales: default language has no prefix; other languages use `/en`, `/ja`, and `/fr`
+- Product docs source: `docs/{locale}/`
+- Engineering specs: `requirements.md`, `architecture.md`, `i18n.md`, `ai-settings.md`
+
+To add a language, register it in `packages/shared/src/locale-registry.ts`, then add UI JSON, system strings, marketing copy, and `docs/{locale}/`.

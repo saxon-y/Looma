@@ -11,6 +11,7 @@ import {
   type FlowNodeModel,
   type HandlePosition,
 } from '@looma/shared';
+import { useTranslation } from 'react-i18next';
 import { useEditorStore } from '../../stores/useEditorStore';
 
 export interface CustomFlowNodeData extends Record<string, unknown> {
@@ -42,6 +43,7 @@ const QUICK_EXTEND_POS: Record<HandlePosition, string> = {
 };
 
 function BaseFlowNodeInner({ id, data, selected }: NodeProps) {
+  const { t } = useTranslation();
   const { model, onTextChange, onResizeEnd, onQuickExtend } =
     data as CustomFlowNodeData;
 
@@ -282,7 +284,7 @@ function BaseFlowNodeInner({ id, data, selected }: NodeProps) {
             />
           ) : (
             <span className="text-[12px] font-medium text-[#64748B]">
-              {model.text || '阶段分组'}
+              {model.text || t('canvas.frameFallback')}
             </span>
           )}
         </div>
@@ -357,7 +359,7 @@ function BaseFlowNodeInner({ id, data, selected }: NodeProps) {
           <button
             key={`ext-${h.id}`}
             type="button"
-            title="一键延伸并连接下游节点"
+            title={t('canvas.quickExtend')}
             onClick={(e) => {
               e.stopPropagation();
               onQuickExtend(id, h.id);

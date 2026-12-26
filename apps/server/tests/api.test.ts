@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { createApp } from '../src/app.js';
+import { registerByEmail, sessionCookie } from './auth-helper.js';
 
 describe('Looma Backend API Integration (isolated DB)', () => {
   let app: FastifyInstance;
-  let ownerToken = '';
+  let ownerCookie = '';
   let viewerToken = '';
   let docId = '';
   let linkToken = '';
@@ -36,23 +37,18 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     expect(Array.isArray(manifest.json().routes)).toBe(true);
   });
 
-  it('authenticates guest actors and returns identity on /api/auth/me', async () => {
-    const res1 = await app.inject({
-      method: 'POST',
-      url: '/api/auth/guest',
-      payload: { nickname: '架构师甲' },
-    });
-    expect(res1.statusCode).toBe(200);
-    ownerToken = res1.json().data.token;
-    expect(ownerToken).toBeTruthy();
+  it('registers an email account and authenticates guest collaborators', async () => {
+    const owner = await registerByEmail(app, `owner-${Date.now()}@example.com`);
+    ownerCookie = owner.cookie;
 
     const me = await app.inject({
       method: 'GET',
       url: '/api/auth/me',
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
     });
     expect(me.statusCode).toBe(200);
-    expect(me.json().data.actor.name).toBe('架构师甲');
+    expect(me.json().data.actor.type).toBe('user');
+    expect(me.json().data.actor.email).toContain('@example.com');
 
     const res2 = await app.inject({
       method: 'POST',
@@ -67,7 +63,7 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const created = await app.inject({
       method: 'POST',
       url: '/api/documents',
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
       payload: { title: '订单审批流程', template: 'registration-demo' },
     });
     expect(created.statusCode).toBe(201);
@@ -77,7 +73,7 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const detail = await app.inject({
       method: 'GET',
       url: `/api/documents/${docId}`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
     });
     expect(detail.statusCode).toBe(200);
     expect(detail.json().data.myRole).toBe('owner');
@@ -86,7 +82,7 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const renamed = await app.inject({
       method: 'PATCH',
       url: `/api/documents/${docId}`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
       payload: { title: '订单审批流程 v2' },
     });
     expect(renamed.statusCode).toBe(200);
@@ -95,7 +91,7 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const list = await app.inject({
       method: 'GET',
       url: '/api/documents?tab=mine&q=审批',
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
     });
     expect(list.statusCode).toBe(200);
     expect(list.json().data.length).toBe(1);
@@ -114,7 +110,7 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const updatedShare = await app.inject({
       method: 'PATCH',
       url: `/api/documents/${docId}/share`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
       payload: { linkPermission: 'viewer', allowGuest: true },
     });
     expect(updatedShare.statusCode).toBe(200);
@@ -141,22 +137,51 @@ describe('Looma Backend API Integration (isolated DB)', () => {
       },
     });
     expect(commentDenied.statusCode).toBe(403);
-  });
 
-  it('supports full comment thread lifecycle (create, reply, edit, resolve, reopen, delete)', async () => {
-    // Upgrade share link to commenter
+    // Even if the link is upgraded, guests stay view-only
     await app.inject({
       method: 'PATCH',
       url: `/api/documents/${docId}/share`,
-      headers: { authorization: `Bearer ${ownerToken}` },
-      payload: { linkPermission: 'commenter', allowGuest: true },
+      cookies: sessionCookie(ownerCookie),
+      payload: { linkPermission: 'editor', allowGuest: true },
     });
+    const guestStillViewer = await app.inject({
+      method: 'GET',
+      url: `/api/documents/${docId}?shareToken=${linkToken}`,
+      headers: { authorization: `Bearer ${viewerToken}` },
+    });
+    expect(guestStillViewer.statusCode).toBe(200);
+    expect(guestStillViewer.json().data.myRole).toBe('viewer');
+    const guestEditDenied = await app.inject({
+      method: 'POST',
+      url: `/api/documents/${docId}/comments?shareToken=${linkToken}`,
+      headers: { authorization: `Bearer ${viewerToken}` },
+      payload: {
+        anchorType: 'canvas',
+        anchorX: 120,
+        anchorY: 120,
+        content: '访客不应评论',
+      },
+    });
+    expect(guestEditDenied.statusCode).toBe(403);
+  });
+
+  it('supports full comment thread lifecycle (create, reply, edit, resolve, reopen, delete)', async () => {
+    const commenterEmail = `commenter-${Date.now()}@example.com`;
+    const commenter = await registerByEmail(app, commenterEmail);
+    const invited = await app.inject({
+      method: 'POST',
+      url: `/api/documents/${docId}/members`,
+      cookies: sessionCookie(ownerCookie),
+      payload: { email: commenterEmail, role: 'commenter' },
+    });
+    expect(invited.statusCode).toBe(200);
 
     // Reviewer creates comment thread #1
     const c1 = await app.inject({
       method: 'POST',
-      url: `/api/documents/${docId}/comments?shareToken=${linkToken}`,
-      headers: { authorization: `Bearer ${viewerToken}` },
+      url: `/api/documents/${docId}/comments`,
+      cookies: sessionCookie(commenter.cookie),
       payload: {
         anchorType: 'canvas',
         anchorX: 200,
@@ -172,7 +197,7 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const r1 = await app.inject({
       method: 'POST',
       url: `/api/comments/${thread.id}/messages`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
       payload: { content: '收到，马上补充' },
     });
     expect(r1.statusCode).toBe(201);
@@ -182,7 +207,7 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const editRes = await app.inject({
       method: 'PATCH',
       url: `/api/comments/messages/${replyMsg.id}`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
       payload: { content: '收到，已补充完毕' },
     });
     expect(editRes.statusCode).toBe(200);
@@ -192,7 +217,7 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const resolved = await app.inject({
       method: 'PATCH',
       url: `/api/comments/${thread.id}/status`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
       payload: { status: 'resolved' },
     });
     expect(resolved.statusCode).toBe(200);
@@ -204,7 +229,7 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const del1 = await app.inject({
       method: 'DELETE',
       url: `/api/comments/messages/${firstMsgId}`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
     });
     expect(del1.statusCode).toBe(200);
     expect(del1.json().data.threadRemoved).toBe(false);
@@ -212,7 +237,7 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const del2 = await app.inject({
       method: 'DELETE',
       url: `/api/comments/messages/${replyMsg.id}`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
     });
     expect(del2.statusCode).toBe(200);
     expect(del2.json().data.threadRemoved).toBe(true);
@@ -222,7 +247,7 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const snap = await app.inject({
       method: 'POST',
       url: `/api/documents/${docId}/versions`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
       payload: { label: '评审前定稿 v1.0' },
     });
     expect(snap.statusCode).toBe(201);
@@ -231,7 +256,7 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const preview = await app.inject({
       method: 'GET',
       url: `/api/documents/${docId}/versions/${verId}/preview`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
     });
     expect(preview.statusCode).toBe(200);
     expect(preview.json().data.previewSvg).toContain('<svg ');
@@ -240,7 +265,7 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const restore = await app.inject({
       method: 'POST',
       url: `/api/documents/${docId}/versions/${verId}/restore`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
     });
     expect(restore.statusCode).toBe(200);
     expect(restore.json().data.ok).toBe(true);
@@ -250,33 +275,33 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     const trash = await app.inject({
       method: 'DELETE',
       url: `/api/documents/${docId}`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
     });
     expect(trash.statusCode).toBe(200);
 
     const trashList = await app.inject({
       method: 'GET',
       url: '/api/documents?tab=trash',
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
     });
     expect(trashList.json().data.some((d: { id: string }) => d.id === docId)).toBe(true);
 
     const restore = await app.inject({
       method: 'POST',
       url: `/api/documents/${docId}/restore`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
     });
     expect(restore.statusCode).toBe(200);
 
     await app.inject({
       method: 'DELETE',
       url: `/api/documents/${docId}`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
     });
     const perm = await app.inject({
       method: 'DELETE',
       url: `/api/documents/${docId}/permanent`,
-      headers: { authorization: `Bearer ${ownerToken}` },
+      cookies: sessionCookie(ownerCookie),
     });
     expect(perm.statusCode).toBe(200);
   });

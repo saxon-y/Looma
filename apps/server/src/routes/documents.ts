@@ -14,8 +14,12 @@ import {
   type EffectiveRole,
   type LinkPermission,
   type MemberRole,
+  duplicateDocumentTitle,
+  systemString,
+  untitledDocumentTitle,
 } from '@looma/shared';
 import { resolveActor } from '../auth/index.js';
+import { localeFromRequest } from '../i18n/locale.js';
 import {
   createDemoDiagramState,
   createDiagramState,
@@ -45,7 +49,11 @@ async function purgeExpiredTrash(): Promise<void> {
     .where(and(isNotNull(documents.deletedAt), sql`${documents.deletedAt} < ${cutoff}`));
 }
 
-async function seedWelcomeDocumentIfFirstTime(userId: string, userName: string): Promise<void> {
+async function seedWelcomeDocumentIfFirstTime(
+  userId: string,
+  userName: string,
+  locale: ReturnType<typeof localeFromRequest>,
+): Promise<void> {
   const db = getDb();
   const existing = await db
     .select({ id: documents.id })
@@ -56,10 +64,10 @@ async function seedWelcomeDocumentIfFirstTime(userId: string, userName: string):
   if (existing.length > 0) return;
 
   const docId = crypto.randomUUID();
-  const { crdtState, thumbnailSvg } = createDemoDiagramState();
+  const { crdtState, thumbnailSvg } = createDemoDiagramState(locale);
   await db.insert(documents).values({
     id: docId,
-    title: '用户注册与审核流程图（示例）',
+    title: systemString(locale, 'demoWelcomeTitle'),
     ownerId: userId,
     linkToken: nanoid(16),
     linkPermission: 'editor',
@@ -86,7 +94,7 @@ async function seedWelcomeDocumentIfFirstTime(userId: string, userName: string):
     authorId: userId,
     authorName: userName,
     authorColor: '#2563EB',
-    content: '老用户误点注册时，建议保留已填手机号并直接带入登录页。',
+    content: systemString(locale, 'demoWelcomeComment'),
     mentions: [],
   });
 }
@@ -95,14 +103,18 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
   // List workspace documents
   app.get('/api/documents', async (req, reply) => {
     const actor = await resolveActor(req);
-    if (!actor) {
+    if (!actor || actor.type !== 'user') {
       return reply.code(401).send({
         error: { code: 'AUTH_REQUIRED', message: '请先登录以查看个人工作台' },
       });
     }
 
     await purgeExpiredTrash().catch(() => {});
-    await seedWelcomeDocumentIfFirstTime(actor.id, actor.name).catch(() => {});
+    await seedWelcomeDocumentIfFirstTime(
+      actor.id,
+      actor.name,
+      localeFromRequest(req),
+    ).catch(() => {});
 
     const query = req.query as { tab?: string; q?: string };
     const tab = query.tab || 'all';
@@ -207,7 +219,9 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
         id: d.id,
         title: d.title,
         ownerId: d.ownerId,
-        ownerName: ownerNameMap.get(d.ownerId) ?? '协作成员',
+        ownerName:
+          ownerNameMap.get(d.ownerId) ??
+          systemString(localeFromRequest(req), 'collaborator'),
         linkToken: d.linkToken,
         linkPermission: d.linkPermission as LinkPermission,
         allowGuest: d.allowGuest,
@@ -226,7 +240,7 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
   // Create document
   app.post('/api/documents', async (req, reply) => {
     const actor = await resolveActor(req);
-    if (!actor) {
+    if (!actor || actor.type !== 'user') {
       return reply.code(401).send({
         error: { code: 'AUTH_REQUIRED', message: '请先登录后再新建流程图' },
       });
@@ -242,6 +256,7 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
     const db = getDb();
     const id = crypto.randomUUID();
     const linkToken = nanoid(16);
+    const locale = localeFromRequest(req);
     const isDemo = parsed.data.template === 'registration-demo';
     const seeded = parsed.data.initialDiagram
       ? createDiagramState(
@@ -249,12 +264,16 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
           parsed.data.initialDiagram.edges,
         )
       : isDemo
-        ? createDemoDiagramState()
+        ? createDemoDiagramState(locale)
         : null;
 
     await db.insert(documents).values({
       id,
-      title: parsed.data.title || (isDemo ? '用户注册与审核流程图' : '未命名流程图'),
+      title:
+        parsed.data.title ||
+        (isDemo
+          ? systemString(locale, 'demoDocTitle')
+          : untitledDocumentTitle(locale)),
       ownerId: actor.id,
       linkToken,
       linkPermission: 'none',
@@ -318,7 +337,7 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
       id: access.doc.id,
       title: access.doc.title,
       ownerId: access.doc.ownerId,
-      ownerName: owner?.name ?? '文档所有者',
+      ownerName: owner?.name ?? systemString(localeFromRequest(req), 'docOwner'),
       linkToken: access.role === 'owner' ? access.doc.linkToken : shareToken || '',
       linkPermission: access.doc.linkPermission as LinkPermission,
       allowGuest: access.doc.allowGuest,
@@ -387,7 +406,7 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
     const { id } = req.params as { id: string };
     const { shareToken } = req.query as { shareToken?: string };
     const actor = await resolveActor(req);
-    if (!actor) {
+    if (!actor || actor.type !== 'user') {
       return reply.code(401).send({
         error: { code: 'AUTH_REQUIRED', message: '请先登录后再复制文档' },
       });
@@ -404,7 +423,7 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
     const db = getDb();
     await db.insert(documents).values({
       id: newId,
-      title: `${access.doc.title}（副本）`.slice(0, 120),
+      title: duplicateDocumentTitle(access.doc.title, localeFromRequest(req)),
       ownerId: actor.id,
       linkToken: nanoid(16),
       linkPermission: 'none',
@@ -598,7 +617,7 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
 
     const db = getDb();
     const targetUser = await db.query.users.findFirst({
-      where: eq(users.email, parsed.data.email),
+      where: eq(users.email, parsed.data.email.trim().toLowerCase()),
     });
     if (!targetUser) {
       return reply.code(404).send({

@@ -1,10 +1,16 @@
 import {
   normalizeVlmFlowchart,
   rawVlmFlowchartSchema,
+  type AiModelProvider,
+  type AppLocale,
   type NormalizedSketchResult,
+  DEFAULT_LOCALE,
 } from '@looma/shared';
-
-export const SKETCH_VLM_MODEL = 'gemini-3.8-flash';
+import { outboundFetch } from '../net/outbound-proxy.js';
+import {
+  loadActiveAiModels,
+  type AiModelSecret,
+} from './ai-models.js';
 
 export class SketchVisionError extends Error {
   status: number;
@@ -21,6 +27,7 @@ export interface SketchRecognitionInput {
   imageDataUrl: string;
   hint?: string;
   detailLevel?: 'auto' | 'high';
+  locale?: AppLocale;
 }
 
 export interface SketchRecognitionOutput extends NormalizedSketchResult {
@@ -146,22 +153,19 @@ const VLM_JSON_SCHEMA = {
   additionalProperties: false,
 } as const;
 
-function resolvePlatformApiConfig(): { baseUrl: string; apiKey: string } {
-  const baseUrl = (
-    process.env.MANUS_API_URL ||
-    process.env.BUILT_IN_FORGE_API_URL ||
-    ''
-  ).replace(/\/+$/, '');
-  const apiKey =
-    process.env.MANUS_API_KEY || process.env.BUILT_IN_FORGE_API_KEY || '';
-  if (!baseUrl || !apiKey) {
-    throw new SketchVisionError(
-      503,
-      'AI_NOT_CONFIGURED',
-      '当前运行环境尚未配置多模态视觉模型服务',
-    );
-  }
-  return { baseUrl, apiKey };
+export interface SketchModelTarget {
+  provider: AiModelProvider;
+  apiBaseUrl: string;
+  apiKey: string;
+  modelId: string;
+}
+
+function chatCompletionsUrl(apiBaseUrl: string): string {
+  return `${apiBaseUrl.replace(/\/+$/, '')}/chat/completions`;
+}
+
+function shouldFallback(error: SketchVisionError): boolean {
+  return error.code !== 'NO_FLOWCHART_DETECTED' && error.code !== 'IMAGE_TOO_LARGE';
 }
 
 export function extractJsonFromLlmText(rawText: string): unknown {
@@ -238,8 +242,7 @@ function classifyUpstreamError(
 
 async function callVisionCompletion(
   params: {
-    baseUrl: string;
-    apiKey: string;
+    target: SketchModelTarget;
     imageDataUrl: string;
     hint?: string;
     detailLevel: 'auto' | 'high';
@@ -260,9 +263,8 @@ async function callVisionCompletion(
   }
 
   const requestBody: Record<string, unknown> = {
-    model: SKETCH_VLM_MODEL,
+    model: params.target.modelId,
     max_tokens: 8192,
-    reasoning: { effort: 'low' },
     messages: [
       { role: 'system', content: VLM_SYSTEM_PROMPT },
       {
@@ -281,18 +283,26 @@ async function callVisionCompletion(
     ],
   };
 
-  if (params.useJsonSchema) {
-    requestBody.response_format = {
-      type: 'json_schema',
-      json_schema: {
-        name: 'looma_sketch_flowchart',
-        strict: true,
-        schema: VLM_JSON_SCHEMA,
-      },
-    };
+  if (params.target.provider === 'gemini') {
+    requestBody.reasoning_effort = 'low';
   }
 
-  const endpoint = `${params.baseUrl}/v1/chat/completions`;
+  if (params.useJsonSchema) {
+    if (params.target.provider === 'deepseek') {
+      requestBody.response_format = { type: 'json_object' };
+    } else {
+      requestBody.response_format = {
+        type: 'json_schema',
+        json_schema: {
+          name: 'looma_sketch_flowchart',
+          strict: true,
+          schema: VLM_JSON_SCHEMA,
+        },
+      };
+    }
+  }
+
+  const endpoint = chatCompletionsUrl(params.target.apiBaseUrl);
   let lastError: SketchVisionError | null = null;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -303,7 +313,7 @@ async function callVisionCompletion(
       const res = await fetchImpl(endpoint, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${params.apiKey}`,
+          Authorization: `Bearer ${params.target.apiKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(requestBody),
@@ -366,29 +376,16 @@ async function callVisionCompletion(
   );
 }
 
-export async function recognizeSketchToFlowchart(
+async function recognizeWithModel(
   input: SketchRecognitionInput,
-  fetchImpl: typeof fetch = fetch,
+  target: SketchModelTarget,
+  fetchImpl: typeof fetch,
 ): Promise<SketchRecognitionOutput> {
-  // Check decoded binary size <= 4 MiB
-  const base64Part = input.imageDataUrl.split(',')[1] ?? '';
-  const estimatedBytes = Math.floor((base64Part.length * 3) / 4);
-  if (estimatedBytes > 4 * 1024 * 1024) {
-    throw new SketchVisionError(
-      400,
-      'IMAGE_TOO_LARGE',
-      '图片解码体积超过 4MB，请裁切或压缩后再上传',
-    );
-  }
-
-  const { baseUrl, apiKey } = resolvePlatformApiConfig();
   const detailLevel = input.detailLevel ?? 'high';
 
-  // Primary call with strict JSON Schema
   let rawContent = await callVisionCompletion(
     {
-      baseUrl,
-      apiKey,
+      target,
       imageDataUrl: input.imageDataUrl,
       hint: input.hint,
       detailLevel,
@@ -397,12 +394,10 @@ export async function recognizeSketchToFlowchart(
     fetchImpl,
   );
 
-  // Per llm.md recovery sequence: if content is empty, retry once without response_format
   if (!rawContent) {
     rawContent = await callVisionCompletion(
       {
-        baseUrl,
-        apiKey,
+        target,
         imageDataUrl: input.imageDataUrl,
         hint: input.hint,
         detailLevel,
@@ -440,7 +435,10 @@ export async function recognizeSketchToFlowchart(
     );
   }
 
-  const normalized = normalizeVlmFlowchart(validated.data);
+  const normalized = normalizeVlmFlowchart(
+    validated.data,
+    input.locale ?? DEFAULT_LOCALE,
+  );
   if (normalized.nodes.length === 0) {
     throw new SketchVisionError(
       422,
@@ -452,6 +450,62 @@ export async function recognizeSketchToFlowchart(
 
   return {
     ...normalized,
-    model: SKETCH_VLM_MODEL,
+    model: target.modelId,
   };
+}
+
+function toTarget(model: AiModelSecret | SketchModelTarget): SketchModelTarget {
+  return {
+    provider: model.provider,
+    apiBaseUrl: model.apiBaseUrl,
+    apiKey: model.apiKey,
+    modelId: model.modelId,
+  };
+}
+
+export async function recognizeSketchToFlowchart(
+  input: SketchRecognitionInput,
+  fetchImpl: typeof fetch = outboundFetch as typeof fetch,
+  models?: { primary: SketchModelTarget | null; backup: SketchModelTarget | null },
+): Promise<SketchRecognitionOutput> {
+  const base64Part = input.imageDataUrl.split(',')[1] ?? '';
+  const estimatedBytes = Math.floor((base64Part.length * 3) / 4);
+  if (estimatedBytes > 4 * 1024 * 1024) {
+    throw new SketchVisionError(
+      400,
+      'IMAGE_TOO_LARGE',
+      '图片解码体积超过 4MB，请裁切或压缩后再上传',
+    );
+  }
+
+  const active = models ?? (await loadActiveAiModels());
+  const primary = active.primary ? toTarget(active.primary) : null;
+  const backup = active.backup ? toTarget(active.backup) : null;
+  if (!primary) {
+    throw new SketchVisionError(
+      503,
+      'AI_NOT_CONFIGURED',
+      '尚未配置可用的识图模型，请先在设置中添加并启用模型',
+    );
+  }
+
+  try {
+    return await recognizeWithModel(input, primary, fetchImpl);
+  } catch (err) {
+    if (!(err instanceof SketchVisionError) || !backup || !shouldFallback(err)) {
+      throw err;
+    }
+    try {
+      return await recognizeWithModel(input, backup, fetchImpl);
+    } catch (backupErr) {
+      if (backupErr instanceof SketchVisionError) {
+        throw backupErr;
+      }
+      throw new SketchVisionError(
+        502,
+        'AI_RECOGNITION_FAILED',
+        '主要模型与备用模型均识别失败，请稍后重试',
+      );
+    }
+  }
 }

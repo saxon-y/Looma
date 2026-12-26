@@ -1,16 +1,16 @@
-import crypto from 'node:crypto';
 import '@fastify/cookie';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { eq } from 'drizzle-orm';
 import { SignJWT, jwtVerify } from 'jose';
 import { nanoid } from 'nanoid';
 import { pickColorForKey, type Actor } from '@looma/shared';
 import { getDb } from '../db/index.js';
 import { users } from '../db/schema.js';
+import { resolveSessionActor, revokeSession, SESSION_TTL_SEC } from './account.js';
 
-export const MANUS_SESSION_COOKIE = 'webdev_app_session';
+export const USER_SESSION_COOKIE = 'looma_session';
 export const GUEST_SESSION_COOKIE = 'looma_guest_session';
 export const OAUTH_NONCE_COOKIE = 'looma_oauth_nonce';
+export const OAUTH_RETURN_COOKIE = 'looma_oauth_return';
 
 function getJwtSecretBytes(): Uint8Array {
   const secret = process.env.MANUS_JWT_SECRET || 'local-dev-looma-secret-change-in-prod';
@@ -62,172 +62,11 @@ export function parseCookieHeader(cookieHeader?: string): Record<string, string>
   return out;
 }
 
-interface ManusJwtPayload {
-  openId?: string;
-  appId?: string;
-  name?: string;
-  email?: string;
-}
-
 interface GuestJwtPayload {
   kind?: string;
   guestId?: string;
   name?: string;
   color?: string;
-}
-
-async function fetchManusUserWithJwt(jwtToken: string): Promise<{
-  openId: string;
-  name: string;
-  email: string | null;
-  teamRole: string | null;
-} | null> {
-  const apiUrl = process.env.MANUS_OAUTH_API_URL;
-  const projectId = process.env.MANUS_PROJECT_ID;
-  if (!apiUrl || !projectId) return null;
-
-  try {
-    const res = await fetch(
-      `${apiUrl}/webdev.v1.WebDevAuthPublicService/GetUserInfoWithJwt`,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ jwtToken, projectId }),
-        signal: AbortSignal.timeout(5000),
-      },
-    );
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      openId?: string;
-      name?: string;
-      email?: string;
-      teamRole?: string | null;
-    };
-    if (!data.openId) return null;
-    return {
-      openId: data.openId,
-      name: data.name || '协作成员',
-      email: data.email || null,
-      teamRole: data.teamRole && data.teamRole.trim() ? data.teamRole.trim() : null,
-    };
-  } catch {
-    return null;
-  }
-}
-
-export async function upsertManusUser(profile: {
-  openId: string;
-  name: string;
-  email?: string | null;
-  teamRole?: string | null;
-}): Promise<Actor> {
-  const db = getDb();
-  const existing = await db.query.users.findFirst({
-    where: eq(users.openId, profile.openId),
-  });
-
-  if (existing) {
-    return {
-      type: 'user',
-      id: existing.id,
-      name: existing.name,
-      email: existing.email,
-      color: existing.avatarColor,
-    };
-  }
-
-  const id = crypto.randomUUID();
-  const color = pickColorForKey(profile.openId);
-  try {
-    await db.insert(users).values({
-      id,
-      openId: profile.openId,
-      name: profile.name.slice(0, 64) || '协作成员',
-      email: profile.email ?? null,
-      avatarColor: color,
-      teamRole: profile.teamRole ?? null,
-    });
-    return {
-      type: 'user',
-      id,
-      name: profile.name.slice(0, 64) || '协作成员',
-      email: profile.email ?? null,
-      color,
-    };
-  } catch {
-    const retry = await db.query.users.findFirst({
-      where: eq(users.openId, profile.openId),
-    });
-    if (retry) {
-      return {
-        type: 'user',
-        id: retry.id,
-        name: retry.name,
-        email: retry.email,
-        color: retry.avatarColor,
-      };
-    }
-    throw new Error('Failed to sync authenticated user');
-  }
-}
-
-export async function verifyManusSessionToken(token: string): Promise<Actor | null> {
-  try {
-    const { payload } = await jwtVerify<ManusJwtPayload>(token, getJwtSecretBytes(), {
-      algorithms: ['HS256'],
-    });
-    const projectId = process.env.MANUS_PROJECT_ID;
-    if (projectId && payload.appId && payload.appId !== projectId) {
-      return null;
-    }
-    if (!payload.openId) return null;
-
-    const db = getDb();
-    const existing = await db.query.users.findFirst({
-      where: eq(users.openId, payload.openId),
-    });
-    if (existing) {
-      return {
-        type: 'user',
-        id: existing.id,
-        name: existing.name,
-        email: existing.email,
-        color: existing.avatarColor,
-      };
-    }
-
-    // First-time gateway/Preview JWT sync
-    const remote = await fetchManusUserWithJwt(token);
-    if (remote && remote.openId === payload.openId) {
-      return upsertManusUser(remote);
-    }
-
-    return upsertManusUser({
-      openId: payload.openId,
-      name: payload.name || process.env.OWNER_NAME || '协作成员',
-      email: payload.email ?? null,
-      teamRole: null,
-    });
-  } catch {
-    return null;
-  }
-}
-
-export async function signManusSessionToken(profile: {
-  openId: string;
-  name: string;
-  email?: string | null;
-}): Promise<string> {
-  return new SignJWT({
-    openId: profile.openId,
-    appId: process.env.MANUS_PROJECT_ID || 'looma',
-    name: profile.name,
-    email: profile.email ?? undefined,
-  })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime('30d')
-    .sign(getJwtSecretBytes());
 }
 
 export async function signGuestToken(nickname: string): Promise<{
@@ -238,7 +77,6 @@ export async function signGuestToken(nickname: string): Promise<{
   const color = pickColorForKey(guestId);
   const cleanName = nickname.trim().slice(0, 32);
 
-  // Persist lightweight guest identity row so documents.owner_id FK succeeds seamlessly
   const db = getDb();
   await db
     .insert(users)
@@ -300,13 +138,11 @@ export async function resolveActorFromRaw(
 ): Promise<Actor | null> {
   const cookies = parseCookieHeader(cookieHeader);
 
-  // 1. Prefer Manus OAuth user session cookie
-  if (cookies[MANUS_SESSION_COOKIE]) {
-    const userActor = await verifyManusSessionToken(cookies[MANUS_SESSION_COOKIE]);
+  if (cookies[USER_SESSION_COOKIE]) {
+    const userActor = await resolveSessionActor(cookies[USER_SESSION_COOKIE]);
     if (userActor) return userActor;
   }
 
-  // 2. Check Authorization Bearer or explicit WS token (guest or user)
   const bearer =
     explicitToken ||
     (authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : undefined);
@@ -314,11 +150,10 @@ export async function resolveActorFromRaw(
   if (bearer) {
     const asGuest = await verifyGuestToken(bearer);
     if (asGuest) return asGuest;
-    const asUser = await verifyManusSessionToken(bearer);
+    const asUser = await resolveSessionActor(bearer);
     if (asUser) return asUser;
   }
 
-  // 3. Fallback to guest session cookie
   if (cookies[GUEST_SESSION_COOKIE]) {
     const guestActor = await verifyGuestToken(cookies[GUEST_SESSION_COOKIE]);
     if (guestActor) return guestActor;
@@ -328,10 +163,7 @@ export async function resolveActorFromRaw(
 }
 
 export async function resolveActor(req: FastifyRequest): Promise<Actor | null> {
-  return resolveActorFromRaw(
-    req.headers.cookie,
-    req.headers.authorization,
-  );
+  return resolveActorFromRaw(req.headers.cookie, req.headers.authorization);
 }
 
 export function setGuestCookie(
@@ -346,14 +178,31 @@ export function setGuestCookie(
   );
 }
 
-export function setManusSessionCookie(
+export function setUserSessionCookie(
   req: FastifyRequest,
   reply: FastifyReply,
   token: string,
 ): void {
   reply.setCookie(
-    MANUS_SESSION_COOKIE,
+    USER_SESSION_COOKIE,
     token,
-    getCrossSiteCookieOptions(req, 60 * 60 * 24 * 30),
+    getCrossSiteCookieOptions(req, SESSION_TTL_SEC),
   );
+}
+
+export async function clearAuthCookies(
+  req: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const cookies = parseCookieHeader(req.headers.cookie);
+  await revokeSession(cookies[USER_SESSION_COOKIE]);
+  const opts = getCrossSiteCookieOptions(req, 0);
+  reply.clearCookie(USER_SESSION_COOKIE, opts);
+  reply.clearCookie(GUEST_SESSION_COOKIE, opts);
+}
+
+export function safeReturnPath(value: unknown): string {
+  if (typeof value !== 'string') return '/app';
+  if (!value.startsWith('/') || value.startsWith('//')) return '/app';
+  return value;
 }

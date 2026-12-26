@@ -9,6 +9,10 @@ import {
   type Actor,
   type EffectiveRole,
   type RoomStatelessEvent,
+  autoSnapshotLabel,
+  systemString,
+  DEFAULT_LOCALE,
+  type AppLocale,
 } from '@looma/shared';
 import { resolveActorFromRaw } from '../auth/index.js';
 import { getDb } from '../db/index.js';
@@ -42,20 +46,14 @@ async function maybeCreateAutoSnapshot(
   lastSnapshotByDoc.set(docId, now);
 
   const db = getDb();
-  const timeStr = new Date(now).toLocaleTimeString('zh-CN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-
   await db.insert(versionSnapshots).values({
     id: crypto.randomUUID(),
     docId,
-    label: `自动快照 ${timeStr}`,
+    label: autoSnapshotLabel(DEFAULT_LOCALE, new Date(now)),
     isAuto: true,
     crdtState: stateBuffer,
     createdBy: actor?.id ?? null,
-    createdByName: actor?.name ?? '系统自动保存',
+    createdByName: actor?.name ?? systemString(DEFAULT_LOCALE, 'systemAutoSave'),
   });
 
   // Prune auto snapshots exceeding retention cap
@@ -263,6 +261,7 @@ export async function restoreVersionToLiveRoom(
   docId: string,
   targetCrdtState: Buffer,
   actor: Actor,
+  locale: AppLocale = DEFAULT_LOCALE,
 ): Promise<void> {
   const db = getDb();
 
@@ -272,7 +271,7 @@ export async function restoreVersionToLiveRoom(
     await db.insert(versionSnapshots).values({
       id: crypto.randomUUID(),
       docId,
-      label: '恢复前自动备份',
+      label: systemString(locale, 'restoreBackup'),
       isAuto: false,
       crdtState: currentBlob,
       createdBy: actor.id,

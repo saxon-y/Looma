@@ -8,6 +8,7 @@ import {
   type EdgeProps,
 } from '@xyflow/react';
 import { hasMinRole, type ArrowType, type FlowEdgeModel } from '@looma/shared';
+import { useTranslation } from 'react-i18next';
 import { useEditorStore } from '../../stores/useEditorStore';
 
 export interface CustomFlowEdgeData extends Record<string, unknown> {
@@ -22,6 +23,7 @@ function markerId(arrow: ArrowType, stroke: string): string | undefined {
 }
 
 function FlowEdgeInner(props: EdgeProps) {
+  const { t } = useTranslation();
   const {
     id,
     sourceX,
@@ -123,7 +125,7 @@ function FlowEdgeInner(props: EdgeProps) {
                 ref={inputRef}
                 type="text"
                 value={model.label}
-                placeholder="分支条件"
+                placeholder={t('canvas.branchPlaceholder')}
                 onChange={(e) => onLabelChange(id, e.target.value)}
                 onBlur={() => setEditingEdgeId(null)}
                 onKeyDown={(e) => {

@@ -8,6 +8,8 @@ import {
   type DocumentMemberDTO,
   type FlowNodeModel,
 } from '@looma/shared';
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { api } from '../lib/api';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useCommentStore } from '../stores/useCommentStore';
@@ -140,7 +142,7 @@ export function computeThreadPinPosition(
       x: rect.x + rect.width - 4,
       y: rect.y - 4,
       orphaned: false,
-      nodeLabel: rect.text || '未命名节点',
+      nodeLabel: rect.text || i18n.t('canvas.unnamedNode'),
     };
   }
   return {
@@ -250,6 +252,7 @@ export function CommentPinsLayer(props: {
   members: DocumentMemberDTO[];
   onNeedGuestName: () => void;
 }) {
+  const { t } = useTranslation();
   const { docId, shareToken, nodes, members, onNeedGuestName } = props;
   const threads = useCommentStore((s) => s.threads);
   const upsertThread = useCommentStore((s) => s.upsertThread);
@@ -334,7 +337,7 @@ export function CommentPinsLayer(props: {
                       onClick={(e) => e.stopPropagation()}
                       className="nodrag nopan w-6 h-6 rounded-full text-white text-[11px] font-semibold flex items-center justify-center border-2 border-white shadow-sm hover:scale-110 transition cursor-pointer"
                       style={{ background: pinBg }}
-                      title={`#${thread.seqNo} ${thread.messages[0]?.content.slice(0, 30) || '评论'}`}
+                      title={`#${thread.seqNo} ${thread.messages[0]?.content.slice(0, 30) || t('comments.fallback')}`}
                     >
                       {thread.seqNo}
                     </button>
@@ -358,7 +361,9 @@ export function CommentPinsLayer(props: {
                           }`}
                         >
                           #{thread.seqNo}{' '}
-                          {pos.nodeLabel ? `节点：${pos.nodeLabel}` : '画布区域'}
+                          {pos.nodeLabel
+                            ? t('comments.nodePrefix', { label: pos.nodeLabel })
+                            : t('comments.canvasArea')}
                         </span>
                         <div className="flex items-center gap-1 shrink-0">
                           {canComment && (
@@ -381,12 +386,12 @@ export function CommentPinsLayer(props: {
                                   res.resolvedAt,
                                 );
                                 setActiveThreadId(null);
-                                showToast(`评论 #${thread.seqNo} 已标记解决`);
+                                showToast(t('comments.markedResolved', { seq: thread.seqNo }));
                               }}
                               className="text-[11px] px-1.5 py-0.5 rounded border border-[#A7F3D0] bg-[#ECFDF5] text-[#059669] hover:bg-[#D1FAE5] flex items-center gap-0.5"
                             >
                               <Check className="w-3 h-3" />
-                              解决
+                              {t('comments.resolve')}
                             </button>
                           )}
                           <button
@@ -418,7 +423,7 @@ export function CommentPinsLayer(props: {
                                   </span>
                                   {m.editedAt && (
                                     <span className="text-[10px] text-[#9CA3AF]">
-                                      已编辑
+                                      {t('comments.edited')}
                                     </span>
                                   )}
                                 </div>
@@ -497,7 +502,7 @@ export function CommentPinsLayer(props: {
 
                       {canComment ? (
                         <CommentInputWithMentions
-                          placeholder="回复评论，输入 @ 提及成员…"
+                          placeholder={t('comments.replyPlaceholder')}
                           candidates={mentionCandidates}
                           onSubmit={async (content, mentions) => {
                             if (!actor) {
@@ -514,7 +519,7 @@ export function CommentPinsLayer(props: {
                         />
                       ) : (
                         <p className="text-[11px] text-[#9CA3AF] text-center py-1">
-                          当前为仅查看权限
+                          {t('comments.viewOnly')}
                         </p>
                       )}
                     </Popover.Content>
@@ -557,8 +562,8 @@ export function CommentPinsLayer(props: {
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[12px] font-medium text-[#1F2937]">
                       {pendingAnchor.anchorType === 'node'
-                        ? '添加节点评论'
-                        : '添加画布评论'}
+                        ? t('comments.addNode')
+                        : t('comments.addCanvas')}
                     </span>
                     <button
                       type="button"
@@ -570,7 +575,7 @@ export function CommentPinsLayer(props: {
                   </div>
                   <CommentInputWithMentions
                     autoFocus
-                    placeholder="写下你的评审建议，输入 @ 提及成员…"
+                    placeholder={t('comments.composePlaceholder')}
                     candidates={mentionCandidates}
                     onSubmit={async (content, mentions) => {
                       if (!actor) {
@@ -593,7 +598,7 @@ export function CommentPinsLayer(props: {
                       setPendingAnchor(null);
                       setActiveThreadId(created.id);
                       setActiveTool('select');
-                      showToast(`已添加评论 #${created.seqNo}`);
+                      showToast(t('comments.added', { seq: created.seqNo }));
                     }}
                   />
                 </Popover.Content>
