@@ -8,7 +8,9 @@
     "marketingTitle": "Looma — リアルタイム共同キャンバス",
     "docsTitle": "Looma ドキュメント",
     "notFoundTitle": "ページが見つかりません",
-    "settingsTitle": "設定"
+    "settingsTitle": "設定",
+    "orgTitle": "組織管理",
+    "inviteTitle": "組織への招待"
   },
   "language": {
     "label": "言語"
@@ -625,6 +627,7 @@
       "index": "概要",
       "gettingStarted": "はじめに",
       "workspace": "ワークスペース",
+      "billing": "プランと利用枠",
       "drawing": "キャンバスの描き方",
       "styles": "スタイルと整列",
       "library": "図形ライブラリ",
@@ -636,6 +639,7 @@
       "sketchAi": "AI 作図",
       "selfHost": "セルフホスト",
       "development": "ローカル開発",
+      "contributing": "コントリビューション",
       "faq": "よくある質問"
     },
     "missingTitle": "ドキュメントが見つかりません",
@@ -699,7 +703,19 @@
     "AI_MODEL_URL_INVALID": "API URL は http:// または https:// で始めてください",
     "AI_MODEL_NAME_REQUIRED": "表示名を入力してください",
     "AI_MODEL_ID_REQUIRED": "モデル ID を入力してください",
-    "AI_MODEL_NOT_ENABLED": "主系統にする前に、このモデルを有効化してください"
+    "AI_MODEL_NOT_ENABLED": "主系統にする前に、このモデルを有効化してください",
+    "ORG_NAME_REQUIRED": "組織名を入力してください",
+    "ORG_NAME_TOO_LONG": "組織名は最大 80 文字です",
+    "ORG_NOT_FOUND": "組織が見つからないか、停止しています",
+    "ORG_FORBIDDEN": "この組織を操作する権限がありません",
+    "ORG_CREATE_FAILED": "組織を作成できませんでした",
+    "ORG_ALREADY_MEMBER": "このユーザーはすでにメンバーです",
+    "ORG_SEAT_LIMIT": "組織の席数上限に達しています",
+    "ORG_INVITE_NOT_FOUND": "招待が見つからないか、期限切れです",
+    "ORG_INVITE_EMAIL_MISMATCH": "招待されたメールでログインしてから承認してください",
+    "ORG_MEMBER_NOT_FOUND": "メンバーが見つかりません",
+    "ORG_OWNER_LOCKED": "組織オーナーは変更または削除できません",
+    "QUOTA_EXHAUSTED": "このスペースの利用枠を使い切りました"
   },
   "settings": {
     "title": "設定",
@@ -739,5 +755,51 @@
     "delete": "削除",
     "loadFailed": "モデル設定を読み込めませんでした",
     "saveFailed": "モデル設定を保存できませんでした"
+  },
+  "org": {
+    "personalSpace": "個人スペース",
+    "create": "組織を作成",
+    "namePlaceholder": "組織名",
+    "createFailed": "組織を作成できませんでした",
+    "manage": "組織を管理",
+    "manageHint": "個人アカウントを招待すると、メンバーは組織スペースに入れます。組織の利用量はその組織の枠に記録します。規則はドキュメントの「プランと利用枠」を見てください。",
+    "backToSpace": "組織スペースに戻る",
+    "workspaceHeading": "組織のフローチャート",
+    "workspaceSubtitle": "ここのドキュメントは現在の組織に属し、利用量は組織の枠に記録されます。",
+    "tabMembers": "メンバー",
+    "tabUsage": "利用量",
+    "inviteTitle": "メンバーを招待",
+    "inviteHint": "登録済み、またはこれから登録するメールを入力します。招待を承認すると席を 1 つ使います。",
+    "inviteEmail": "メンバーのメール",
+    "sendInvite": "招待を送る",
+    "invited": "招待を作成しました",
+    "inviteFailed": "招待できませんでした",
+    "inviteLink": "招待リンク",
+    "pendingInvites": "未承認の招待",
+    "revokeInvite": "取り消す",
+    "roleMember": "メンバー",
+    "roleAdmin": "管理者",
+    "makeAdmin": "管理者にする",
+    "makeMember": "メンバーにする",
+    "removeMember": "削除",
+    "usageHint": "現在は利用量だけを記録し、プランの上限はまだ書き込んでいません。基本の上限はドキュメントの「プランと利用枠」を見てください。",
+    "seats": "席数",
+    "unlimited": "上限なし",
+    "loadFailed": "組織情報を読み込めませんでした",
+    "acceptTitle": "組織に参加",
+    "acceptHint": "{{org}} への招待です。{{email}} でログインして承認してください。",
+    "accept": "招待を承認",
+    "alreadyAccepted": "招待は承認済みです",
+    "acceptFailed": "招待を承認できませんでした",
+    "inviteInvalid": "招待が無効か期限切れです",
+    "role": {
+      "owner": "オーナー",
+      "admin": "管理者",
+      "member": "メンバー"
+    },
+    "metric": {
+      "documents": "ドキュメント数",
+      "ai_generations": "AI 作図回数"
+    }
   }
 }

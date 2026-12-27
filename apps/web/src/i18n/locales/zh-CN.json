@@ -8,7 +8,9 @@
     "marketingTitle": "Looma — 多人实时协同画布",
     "docsTitle": "Looma 文档",
     "notFoundTitle": "页面不存在",
-    "settingsTitle": "设置"
+    "settingsTitle": "设置",
+    "orgTitle": "企业管理",
+    "inviteTitle": "企业邀请"
   },
   "language": {
     "label": "语言"
@@ -625,6 +627,7 @@
       "index": "概览",
       "gettingStarted": "快速开始",
       "workspace": "工作台",
+      "billing": "套餐与配额",
       "drawing": "绘制画布",
       "styles": "样式与排版",
       "library": "图形库",
@@ -636,6 +639,7 @@
       "sketchAi": "AI 建图",
       "selfHost": "自托管部署",
       "development": "本地开发",
+      "contributing": "参与贡献",
       "faq": "常见问题"
     },
     "missingTitle": "文档不存在",
@@ -699,7 +703,19 @@
     "AI_MODEL_URL_INVALID": "接口地址必须以 http:// 或 https:// 开头",
     "AI_MODEL_NAME_REQUIRED": "请填写显示名称",
     "AI_MODEL_ID_REQUIRED": "请填写模型 ID",
-    "AI_MODEL_NOT_ENABLED": "请先启用该模型，再设为主要"
+    "AI_MODEL_NOT_ENABLED": "请先启用该模型，再设为主要",
+    "ORG_NAME_REQUIRED": "请填写企业名称",
+    "ORG_NAME_TOO_LONG": "企业名称最多 80 个字符",
+    "ORG_NOT_FOUND": "企业不存在或已停用",
+    "ORG_FORBIDDEN": "没有该企业的操作权限",
+    "ORG_CREATE_FAILED": "创建企业失败",
+    "ORG_ALREADY_MEMBER": "该用户已是企业成员",
+    "ORG_SEAT_LIMIT": "企业席位已满",
+    "ORG_INVITE_NOT_FOUND": "邀请不存在或已失效",
+    "ORG_INVITE_EMAIL_MISMATCH": "请使用被邀请的邮箱登录后再接受邀请",
+    "ORG_MEMBER_NOT_FOUND": "成员不存在",
+    "ORG_OWNER_LOCKED": "不能修改或移除企业所有者",
+    "QUOTA_EXHAUSTED": "当前空间配额已用尽"
   },
   "settings": {
     "title": "设置",
@@ -739,5 +755,51 @@
     "delete": "删除",
     "loadFailed": "加载模型配置失败",
     "saveFailed": "保存模型配置失败"
+  },
+  "org": {
+    "personalSpace": "个人空间",
+    "create": "创建企业",
+    "namePlaceholder": "企业名称",
+    "createFailed": "创建企业失败",
+    "manage": "管理企业",
+    "manageHint": "邀请个人账号加入后，成员可以进入企业空间。企业用量记入该企业配额，规则见文档「套餐与配额」。",
+    "backToSpace": "返回企业空间",
+    "workspaceHeading": "企业流程图",
+    "workspaceSubtitle": "这里的文档属于当前企业空间，用量记入企业配额。",
+    "tabMembers": "成员",
+    "tabUsage": "用量",
+    "inviteTitle": "邀请成员",
+    "inviteHint": "输入对方已注册或即将注册的邮箱。接受邀请后，对方会占用一个席位。",
+    "inviteEmail": "成员邮箱",
+    "sendInvite": "发送邀请",
+    "invited": "邀请已创建",
+    "inviteFailed": "邀请失败",
+    "inviteLink": "邀请链接",
+    "pendingInvites": "待接受邀请",
+    "revokeInvite": "撤销",
+    "roleMember": "成员",
+    "roleAdmin": "管理员",
+    "makeAdmin": "设为管理员",
+    "makeMember": "设为成员",
+    "removeMember": "移除",
+    "usageHint": "当前只记录用量，尚未按套餐写入上限。基础额度见文档「套餐与配额」。",
+    "seats": "席位",
+    "unlimited": "未设上限",
+    "loadFailed": "加载企业信息失败",
+    "acceptTitle": "加入企业",
+    "acceptHint": "你被邀请加入 {{org}}，请使用 {{email}} 登录后接受。",
+    "accept": "接受邀请",
+    "alreadyAccepted": "邀请已接受",
+    "acceptFailed": "接受邀请失败",
+    "inviteInvalid": "邀请无效或已过期",
+    "role": {
+      "owner": "所有者",
+      "admin": "管理员",
+      "member": "成员"
+    },
+    "metric": {
+      "documents": "文档数",
+      "ai_generations": "AI 建图次数"
+    }
   }
 }

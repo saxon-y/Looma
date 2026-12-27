@@ -15,6 +15,15 @@ import { isQueueEnabled } from '../redis/client.js';
 import { getDocumentAccess } from '../services/permissions.js';
 import { isAiConfigured } from '../services/ai-models.js';
 import {
+  BillingError,
+  recordAiGenerationUsage,
+} from '../services/billing.js';
+import { resolveWorkspaceForActor } from '../services/organizations.js';
+import { documents } from '../db/schema.js';
+import { getDb } from '../db/index.js';
+import { eq } from 'drizzle-orm';
+import type { WorkspaceRef } from '@looma/shared';
+import {
   canGenerateTextWithoutModel,
   generateFlowchartFromText,
   recognizeSketchToFlowchart,
@@ -51,6 +60,36 @@ async function assertDocEditor(
     return false;
   }
   return true;
+}
+
+async function resolveAiWorkspace(
+  actor: Actor,
+  input: {
+    docId?: string;
+    workspaceType?: string;
+    workspaceId?: string;
+  },
+): Promise<WorkspaceRef> {
+  if (input.docId) {
+    const db = getDb();
+    const doc = await db.query.documents.findFirst({
+      where: eq(documents.id, input.docId),
+    });
+    if (doc) {
+      return {
+        type: doc.workspaceType === 'organization' ? 'organization' : 'personal',
+        id: doc.workspaceId || doc.ownerId,
+      };
+    }
+  }
+  if (actor.type !== 'user') {
+    return { type: 'personal', id: actor.id };
+  }
+  return resolveWorkspaceForActor(
+    actor.id,
+    input.workspaceType,
+    input.workspaceId,
+  );
 }
 
 async function sendVisionError(
@@ -126,6 +165,18 @@ export async function registerAiRoutes(
     );
     if (!allowed) return;
 
+    let workspace: WorkspaceRef;
+    try {
+      workspace = await resolveAiWorkspace(actor, parsed.data);
+    } catch (err) {
+      if (err instanceof BillingError) {
+        return reply.code(err.status).send({
+          error: { code: err.code, message: err.message },
+        });
+      }
+      throw err;
+    }
+
     const locale = localeFromRequest(req);
     const skipQueue =
       parsed.data.source === 'text' && canGenerateTextWithoutModel(parsed.data.content);
@@ -142,6 +193,8 @@ export async function registerAiRoutes(
           detailLevel:
             parsed.data.source === 'image' ? parsed.data.detailLevel : undefined,
           locale,
+          workspaceType: workspace.type,
+          workspaceId: workspace.id,
         });
         return reply.code(202).send({
           data: { jobId, status: 'queued' },
@@ -171,6 +224,11 @@ export async function registerAiRoutes(
               hint: parsed.data.hint,
               locale,
             });
+      await recordAiGenerationUsage({
+        actorUserId: actor.id,
+        actorType: actor.type,
+        workspace,
+      }).catch(() => {});
       return reply.code(200).send({ data: result });
     } catch (err) {
       return sendVisionError(req, reply, err, 'AI 建图服务出现异常，请稍后重试');
@@ -203,6 +261,18 @@ export async function registerAiRoutes(
     const allowed = await assertDocEditor(docId, actor, shareToken, reply);
     if (!allowed) return;
 
+    let workspace: WorkspaceRef;
+    try {
+      workspace = await resolveAiWorkspace(actor, parsed.data);
+    } catch (err) {
+      if (err instanceof BillingError) {
+        return reply.code(err.status).send({
+          error: { code: err.code, message: err.message },
+        });
+      }
+      throw err;
+    }
+
     if (isQueueEnabled() && !options.recognizeSketch) {
       try {
         const jobId = await enqueueSketchJob({
@@ -212,6 +282,8 @@ export async function registerAiRoutes(
           hint,
           detailLevel,
           locale: localeFromRequest(req),
+          workspaceType: workspace.type,
+          workspaceId: workspace.id,
         });
         return reply.code(202).send({
           data: { jobId, status: 'queued' },
@@ -234,6 +306,11 @@ export async function registerAiRoutes(
         detailLevel,
         locale: localeFromRequest(req),
       });
+      await recordAiGenerationUsage({
+        actorUserId: actor.id,
+        actorType: actor.type,
+        workspace,
+      }).catch(() => {});
       return reply.code(200).send({ data: result });
     } catch (err) {
       return sendVisionError(req, reply, err, 'AI 识图服务出现异常，请稍后重试');

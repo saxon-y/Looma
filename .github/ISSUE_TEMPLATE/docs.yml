@@ -1,0 +1,25 @@
+name: 文档或翻译
+description: 报告文档错误、缺页或翻译问题
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: 页面
+      description: 文档路径或线上地址，例如 docs/zh-CN/workspace.md 或 /docs/workspace
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题
+      description: 缺了什么、哪里不准确，或哪种语言不同步？
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: 建议改法
+    validations:
+      required: false

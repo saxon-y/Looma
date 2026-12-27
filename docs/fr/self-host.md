@@ -26,9 +26,25 @@ En production, définissez des valeurs fortes pour `MANUS_JWT_SECRET`, `AUTH_PEP
 
 Le port hôte peut être changé avec `LOOMA_PORT`. Les modèles de schéma se configurent après connexion dans **Réglages → Modèles IA**, pas via des variables d’environnement.
 
+Un site auto-hébergé n’active pas le paiement en ligne par défaut, et n’applique pas les plafonds de documents ou d’IA du site hébergé. Voir [Offres et quotas](billing.md) pour le découpage des offres.
+
+## Utiliser une image publiée
+
+Après la publication d’une version, GitHub construit l’image applicative. Tant que la première publication n’est pas terminée, continuez avec la construction locale ci-dessus.
+
+```bash
+docker pull ghcr.io/saxon-y/looma:0.0.1
+docker run --rm -p 3000:3000 \
+  -e DATABASE_URL='mysql://user:password@host:3306/looma' \
+  -e MANUS_JWT_SECRET='replace-with-a-long-random-secret' \
+  ghcr.io/saxon-y/looma:0.0.1
+```
+
+Une publication stable met aussi à jour `ghcr.io/saxon-y/looma:latest`. Remplacez l’étiquette par la version voulue.
+
 ## Image de l’application seule
 
-Si la base est fournie séparément :
+Si la base est fournie séparément, vous pouvez aussi construire l’image en local :
 
 ```bash
 docker build -t looma .

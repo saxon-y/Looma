@@ -8,7 +8,9 @@
     "marketingTitle": "Looma — Canevas collaboratif en temps réel",
     "docsTitle": "Documentation Looma",
     "notFoundTitle": "Page introuvable",
-    "settingsTitle": "Réglages"
+    "settingsTitle": "Réglages",
+    "orgTitle": "Organisation",
+    "inviteTitle": "Invitation à l’organisation"
   },
   "language": {
     "label": "Langue"
@@ -625,6 +627,7 @@
       "index": "Aperçu",
       "gettingStarted": "Démarrage",
       "workspace": "Espace de travail",
+      "billing": "Offres et quotas",
       "drawing": "Dessiner sur le canevas",
       "styles": "Styles et mise en page",
       "library": "Bibliothèque de formes",
@@ -636,6 +639,7 @@
       "sketchAi": "Schéma IA",
       "selfHost": "Auto-hébergement",
       "development": "Développement local",
+      "contributing": "Contribuer",
       "faq": "FAQ"
     },
     "missingTitle": "Document introuvable",
@@ -699,7 +703,19 @@
     "AI_MODEL_URL_INVALID": "L’URL doit commencer par http:// ou https://",
     "AI_MODEL_NAME_REQUIRED": "Saisissez un nom affiché",
     "AI_MODEL_ID_REQUIRED": "Saisissez un ID de modèle",
-    "AI_MODEL_NOT_ENABLED": "Activez ce modèle avant de le définir comme principal"
+    "AI_MODEL_NOT_ENABLED": "Activez ce modèle avant de le définir comme principal",
+    "ORG_NAME_REQUIRED": "Saisissez un nom d’organisation",
+    "ORG_NAME_TOO_LONG": "Le nom d’organisation peut contenir au plus 80 caractères",
+    "ORG_NOT_FOUND": "Organisation introuvable ou désactivée",
+    "ORG_FORBIDDEN": "Vous n’avez pas l’autorisation dans cette organisation",
+    "ORG_CREATE_FAILED": "Impossible de créer l’organisation",
+    "ORG_ALREADY_MEMBER": "Cet utilisateur est déjà membre",
+    "ORG_SEAT_LIMIT": "Plus de sièges disponibles dans cette organisation",
+    "ORG_INVITE_NOT_FOUND": "Invitation introuvable ou expirée",
+    "ORG_INVITE_EMAIL_MISMATCH": "Connectez-vous avec l’e-mail invité pour accepter",
+    "ORG_MEMBER_NOT_FOUND": "Membre introuvable",
+    "ORG_OWNER_LOCKED": "Le propriétaire de l’organisation ne peut pas être modifié ni retiré",
+    "QUOTA_EXHAUSTED": "Le quota de cet espace est épuisé"
   },
   "settings": {
     "title": "Réglages",
@@ -739,5 +755,51 @@
     "delete": "Supprimer",
     "loadFailed": "Impossible de charger les modèles",
     "saveFailed": "Impossible d’enregistrer les modèles"
+  },
+  "org": {
+    "personalSpace": "Espace personnel",
+    "create": "Créer une organisation",
+    "namePlaceholder": "Nom de l’organisation",
+    "createFailed": "Impossible de créer l’organisation",
+    "manage": "Gérer l’organisation",
+    "manageHint": "Invitez des comptes personnels. Les membres pourront ensuite ouvrir l’espace de l’organisation. L’usage de l’organisation est débité sur son quota. Voir Offres et quotas dans la documentation.",
+    "backToSpace": "Retour à l’espace organisation",
+    "workspaceHeading": "Organigrammes de l’organisation",
+    "workspaceSubtitle": "Les documents ici appartiennent à cette organisation, et l’usage est imputé à son quota.",
+    "tabMembers": "Membres",
+    "tabUsage": "Usage",
+    "inviteTitle": "Inviter des membres",
+    "inviteHint": "Saisissez un e-mail déjà inscrit ou qui s’inscrira. Accepter l’invitation utilise un siège.",
+    "inviteEmail": "E-mail du membre",
+    "sendInvite": "Envoyer l’invitation",
+    "invited": "Invitation créée",
+    "inviteFailed": "Impossible d’envoyer l’invitation",
+    "inviteLink": "Lien d’invitation",
+    "pendingInvites": "Invitations en attente",
+    "revokeInvite": "Révoquer",
+    "roleMember": "Membre",
+    "roleAdmin": "Admin",
+    "makeAdmin": "Nommer admin",
+    "makeMember": "Nommer membre",
+    "removeMember": "Retirer",
+    "usageHint": "L’usage est enregistré. Les plafonds d’offre ne sont pas encore écrits. Voir Offres et quotas dans la documentation pour la base.",
+    "seats": "Sièges",
+    "unlimited": "Pas de limite",
+    "loadFailed": "Impossible de charger l’organisation",
+    "acceptTitle": "Rejoindre l’organisation",
+    "acceptHint": "Vous êtes invité à rejoindre {{org}}. Connectez-vous avec {{email}} pour accepter.",
+    "accept": "Accepter l’invitation",
+    "alreadyAccepted": "Invitation déjà acceptée",
+    "acceptFailed": "Impossible d’accepter l’invitation",
+    "inviteInvalid": "Cette invitation est invalide ou expirée",
+    "role": {
+      "owner": "Propriétaire",
+      "admin": "Admin",
+      "member": "Membre"
+    },
+    "metric": {
+      "documents": "Documents",
+      "ai_generations": "Schémas IA"
+    }
   }
 }

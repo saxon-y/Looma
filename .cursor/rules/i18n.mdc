@@ -1,0 +1,16 @@
+---
+description: Four-locale UI strings, docs, and untranslated user content
+alwaysApply: true
+---
+
+# 多语言
+
+当前语言只有 `zh-CN`、`en`、`ja`、`fr`。语言清单只维护 `packages/shared/src/locale-registry.ts`。
+
+- 界面文案写入 `apps/web/src/i18n/locales/{zh-CN,en,ja,fr}.json`，四份一起改。
+- 系统落库文案、节点默认文字走 `packages/shared/src/locale.ts`。
+- API 返回稳定 `code`，前端用 `errors.{code}` 翻译。`message` 可留中文兜底。
+- 用户写入的节点文字、评论、标题保持原文，不随界面语言改写。
+- 新增语言：先登记注册表，再补 JSON、`locale.ts`、官网文案和 `docs/{locale}/`。
+
+完整规格见 `i18n.md`。

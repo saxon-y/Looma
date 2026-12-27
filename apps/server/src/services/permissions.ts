@@ -8,6 +8,7 @@ import {
 } from '@looma/shared';
 import { getDb } from '../db/index.js';
 import { documentMembers, documents, type DocumentRow } from '../db/schema.js';
+import { getActiveMembership } from './organizations.js';
 
 export async function getMemberRole(
   docId: string,
@@ -37,7 +38,7 @@ export async function getDocumentAccess(
   const memberRole =
     actor?.type === 'user' ? await getMemberRole(doc.id, actor.id) : null;
 
-  const role = resolveDocumentRole(
+  let role = resolveDocumentRole(
     {
       ownerId: doc.ownerId,
       linkToken: doc.linkToken,
@@ -49,6 +50,16 @@ export async function getDocumentAccess(
     memberRole,
     shareToken,
   );
+
+  if (
+    role === 'none' &&
+    actor?.type === 'user' &&
+    !doc.deletedAt &&
+    doc.workspaceType === 'organization'
+  ) {
+    const membership = await getActiveMembership(doc.workspaceId, actor.id);
+    if (membership) role = 'viewer';
+  }
 
   return { doc, role };
 }

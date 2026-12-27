@@ -2,6 +2,7 @@ export const DOC_SLUGS = [
   'index',
   'getting-started',
   'workspace',
+  'billing',
   'drawing',
   'styles',
   'library',
@@ -13,6 +14,7 @@ export const DOC_SLUGS = [
   'sketch-ai',
   'self-host',
   'development',
+  'contributing',
   'faq',
 ] as const;
 
@@ -26,6 +28,7 @@ export const DOC_NAV_KEYS: Record<DocSlug, string> = {
   index: 'docs.nav.index',
   'getting-started': 'docs.nav.gettingStarted',
   workspace: 'docs.nav.workspace',
+  billing: 'docs.nav.billing',
   drawing: 'docs.nav.drawing',
   styles: 'docs.nav.styles',
   library: 'docs.nav.library',
@@ -37,6 +40,7 @@ export const DOC_NAV_KEYS: Record<DocSlug, string> = {
   'sketch-ai': 'docs.nav.sketchAi',
   'self-host': 'docs.nav.selfHost',
   development: 'docs.nav.development',
+  contributing: 'docs.nav.contributing',
   faq: 'docs.nav.faq',
 };
 
@@ -48,7 +52,7 @@ export const DOC_NAV_GROUPS: Array<{
   {
     id: 'start',
     labelKey: 'docs.group.start',
-    slugs: ['index', 'getting-started', 'workspace'],
+    slugs: ['index', 'getting-started', 'workspace', 'billing'],
   },
   {
     id: 'draw',
@@ -68,7 +72,7 @@ export const DOC_NAV_GROUPS: Array<{
   {
     id: 'ops',
     labelKey: 'docs.group.ops',
-    slugs: ['self-host', 'development', 'faq'],
+    slugs: ['self-host', 'development', 'contributing', 'faq'],
   },
 ];
 

@@ -6,6 +6,7 @@ Looma est un canevas web de collaboration en temps réel. Les équipes produit, 
 
 - [Démarrage](getting-started.md) : créer un compte, ouvrir l’espace, faire le premier schéma
 - [Espace de travail](workspace.md) : recherche, renommage, copie, corbeille et modèle d’exemple
+- [Offres et quotas](billing.md) : Personnel gratuit, Personnel Pro, Entreprise, et facturation par espace
 - [Dessiner sur le canevas](drawing.md) : outils, formes, liaisons, insertions et commandes du canevas
 - [Styles et mise en page](styles.md) : palettes, remplissages, polices, alignement et style courant
 - [Bibliothèque de formes](library.md) : formes publiques et groupes enregistrés
@@ -23,7 +24,8 @@ Looma est un canevas web de collaboration en temps réel. Les équipes produit, 
 
 - [Auto-hébergement](self-host.md) : Docker Compose et variables d’environnement
 - [Développement local](development.md) : installation, lancement et tests
-- [FAQ](faq.md) : accès invité, configuration IA, export et langue
+- [Contribuer](contributing.md) : signaler un problème, envoyer un changement, synchroniser la documentation
+- [FAQ](faq.md) : accès invité, configuration IA, export, langue et offres
 
 ## Périmètre
 

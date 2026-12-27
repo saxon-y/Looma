@@ -22,6 +22,8 @@ Before writing to the canvas, you can compare the original material with the vec
 
 On the canvas you can append to the current diagram or replace it. The whole batch can be undone in one step. From the workspace, generation can create a new document directly.
 
+A generation that calls a model counts against the current workspace AI quota. Local parsing of valid Mermaid does not. See [Plans and quotas](billing.md).
+
 ## Configuration
 
 AI diagram uses the models configured in Settings → AI models. Image recognition needs multimodal support; text generation only needs text. Image recognition and ordinary text generation stay unavailable until at least one model is enabled. Valid Mermaid text can still be parsed without a configured model. You can enable one primary model and one backup; if the primary model fails or times out, the server retries with the backup.

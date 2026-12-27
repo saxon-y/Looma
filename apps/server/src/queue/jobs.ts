@@ -15,6 +15,8 @@ export interface SketchJobData {
   hint?: string;
   detailLevel?: 'auto' | 'high';
   locale?: AppLocale;
+  workspaceType?: 'personal' | 'organization';
+  workspaceId?: string;
 }
 
 export type SketchJobResult = SketchRecognitionOutput;

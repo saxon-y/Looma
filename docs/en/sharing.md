@@ -20,6 +20,8 @@ Even if a link is set to comment or edit, guests and signed-out visitors can onl
 
 The owner can invite members by account and set each role. If the owner tightens access, connections that no longer qualify are downgraded immediately.
 
+Active members of an organization can view documents in that organization space by default. People invited to a single document do not take an organization seat. See [Plans and quotas](billing.md) for seats and usage.
+
 ## Share URL
 
 Share links keep the form `/canvas/:id?shareToken=...`. Interface language is not written into that path, so teammates can open the same document in different languages.

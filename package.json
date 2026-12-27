@@ -1,6 +1,6 @@
 {
   "name": "looma",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Looma — 多人实时协同流程图与评论评审画布",
   "packageManager": "pnpm@11.25.0",
@@ -10,6 +10,7 @@
     "build": "pnpm --filter @looma/shared build && pnpm --filter @looma/web build && pnpm --filter @looma/server build",
     "start": "NODE_ENV=production node apps/server/dist/index.js",
     "typecheck": "pnpm --filter @looma/shared typecheck && pnpm --filter @looma/web typecheck && pnpm --filter @looma/server typecheck",
+    "check:compliance": "node scripts/check-compliance.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "pnpm --filter @looma/server db:migrate",
     "test": "vitest run apps/server/tests"

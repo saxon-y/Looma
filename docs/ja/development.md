@@ -31,6 +31,7 @@ pnpm dev
 | `pnpm start` | ビルド済みサービスを本番モードで起動 |
 | `pnpm typecheck` | リポジトリ全体の TypeScript 検査 |
 | `pnpm test` | Vitest テストを実行 |
+| `pnpm check:compliance` | 4 言語の文言、文書ページ、移行ファイルが揃っているか確認 |
 
 ## ドキュメントと多言語
 
@@ -38,5 +39,8 @@ pnpm dev
 - 紹介ページとドキュメントの言語：既定言語は接頭辞なし。ほかの言語は `/en`、`/ja`、`/fr`
 - 製品ドキュメントのソース：`docs/{locale}/`
 - エンジニアリング仕様：`requirements.md`、`architecture.md`、`i18n.md`、`ai-settings.md`
+- Agent 規則と skill：`AGENTS.md`、`.cursor/rules/`、`.cursor/skills/`
 
 言語を追加するときは、先に `packages/shared/src/locale-registry.ts` へ登録し、UI JSON、システム文言、紹介ページ文言、`docs/{locale}/` を揃えます。ドキュメントページを増やすときは `apps/web/src/docs/catalog.ts` も更新します。
+
+変更を出す前に [コントリビューション](contributing.md) を読んでください。

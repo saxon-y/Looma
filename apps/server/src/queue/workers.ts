@@ -1,6 +1,7 @@
 import { Worker } from 'bullmq';
 import { sendMail } from '../auth/mail.js';
 import { getQueueRedis } from '../redis/client.js';
+import { recordAiGenerationUsage } from '../services/billing.js';
 import {
   generateFlowchartFromText,
   recognizeSketchToFlowchart,
@@ -33,19 +34,35 @@ export function startQueueWorkers(): void {
     'sketch',
     async (job) => {
       try {
-        if (job.data.source === 'text') {
-          return await generateFlowchartFromText({
-            content: job.data.content ?? '',
-            hint: job.data.hint,
-            locale: job.data.locale,
-          });
-        }
-        return await recognizeSketchToFlowchart({
-          imageDataUrl: job.data.imageDataUrl ?? '',
-          hint: job.data.hint,
-          detailLevel: job.data.detailLevel,
-          locale: job.data.locale,
-        });
+        const result =
+          job.data.source === 'text'
+            ? await generateFlowchartFromText({
+                content: job.data.content ?? '',
+                hint: job.data.hint,
+                locale: job.data.locale,
+              })
+            : await recognizeSketchToFlowchart({
+                imageDataUrl: job.data.imageDataUrl ?? '',
+                hint: job.data.hint,
+                detailLevel: job.data.detailLevel,
+                locale: job.data.locale,
+              });
+        await recordAiGenerationUsage({
+          actorUserId: job.data.actorId,
+          actorType: job.data.actorId.startsWith('guest:') ? 'guest' : 'user',
+          workspace: {
+            type:
+              job.data.workspaceType === 'organization'
+                ? 'organization'
+                : 'personal',
+            id:
+              job.data.workspaceType === 'organization' && job.data.workspaceId
+                ? job.data.workspaceId
+                : job.data.actorId,
+          },
+          refId: job.id,
+        }).catch(() => {});
+        return result;
       } catch (err) {
         if (err instanceof SketchVisionError) {
           const wrapped = new Error(

@@ -24,7 +24,7 @@ Si SMTP n’est pas configuré en local, l’API renvoie un code de développeme
 
 Raccourcis utiles : `R` rectangle de processus, `D` décision, `O` début/fin, `T` texte, `L` liaison, `C` commentaire. La liste complète est dans [Raccourcis clavier](shortcuts.md).
 
-L’espace propose aussi la recherche par titre et quatre vues : tous les documents, créés par moi, partagés avec moi, et corbeille. Voir [Espace de travail](workspace.md).
+L’espace propose aussi la recherche par titre et quatre vues : tous les documents, créés par moi, partagés avec moi, et corbeille. Voir [Espace de travail](workspace.md). Les règles d’offre pour l’espace personnel et l’espace d’organisation sont dans [Offres et quotas](billing.md).
 
 ## Ensuite
 

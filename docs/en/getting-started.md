@@ -24,7 +24,7 @@ If SMTP is not configured locally, the API returns a development code for debugg
 
 Useful shortcuts: `R` process rectangle, `D` decision, `O` start/end, `T` text, `L` connector, `C` comment. The full list is in [Keyboard shortcuts](shortcuts.md).
 
-The workspace also supports title search and four views: all documents, created by me, shared with me, and trash. See [Workspace](workspace.md).
+The workspace also supports title search and four views: all documents, created by me, shared with me, and trash. See [Workspace](workspace.md). Plan rules for personal and organization spaces are in [Plans and quotas](billing.md).
 
 ## Next
 

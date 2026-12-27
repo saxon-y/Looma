@@ -1,0 +1,16 @@
+---
+description: Personal and organization workspaces, plans, seats, and quota accounting
+globs: apps/server/src/{services,routes,db,queue}/**/*.{ts,js},apps/web/src/{pages,components,lib}/**/*.{ts,tsx},packages/shared/src/{billing,schemas,site-path,types}.ts,docs/**/billing.md,requirements.md
+alwaysApply: false
+---
+
+# 空间与套餐
+
+- 登录身份始终是个人 `User`。不要为个人用户自动创建空组织。
+- 个人免费 / 专业版挂在用户上，只作用于个人空间 `/app`。
+- 企业版挂在 `Organization` 上，只作用于 `/app/o/:orgId`。
+- 文档和 AI 用量记到当前空间所属主体。加入企业不升级个人空间；个人专业版不提供企业席位。
+- 席位与配额分开。按文档邀请的外部协作者不占企业席位。
+- 企业成员对组织文档默认仅查看；文档级分享仍独立。
+- 当前实现记账，`limit = null` 表示尚未写入上限。在线支付和超额拦截未上线前，不要把文档里的基线额度写成已经生效。
+- 策略正文见 `docs/zh-CN/billing.md`。改套餐数字时同步四语文档和 `requirements.md`。

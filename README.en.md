@@ -6,6 +6,8 @@ Looma is a web canvas for real-time collaboration. Product, engineering, QA, and
 
 Repository: [saxon-y/Looma](https://github.com/saxon-y/Looma)
 
+[![Release](https://img.shields.io/github/v/release/saxon-y/Looma?display_name=tag)](https://github.com/saxon-y/Looma/releases)
+
 The introduction page is `/`, and the workspace is `/app`. Product docs live in [`docs/en`](./docs/en/index.md) and are also available at `/en/docs` after deployment.
 
 ## Features
@@ -18,7 +20,7 @@ The introduction page is `/`, and the workspace is `/app`. Product docs live in 
 - **Export and versions**: SVG / PNG / PDF / PPTX / `.looma.json` import and export, automatic snapshots, and named versions
 - **AI diagram**: upload a sketch or screenshot, or paste Markdown / Mermaid / a text description, to generate an editable vector flowchart
 
-See [requirements.md](./requirements.md) for product scope and [architecture.md](./architecture.md) for architecture and visual rules. User docs are in [docs/en](./docs/en/index.md).
+See [requirements.md](./requirements.md) for product scope and [architecture.md](./architecture.md) for architecture and visual rules. User docs are in [docs/en](./docs/en/index.md). To contribute, read [CONTRIBUTING.en.md](./CONTRIBUTING.en.md).
 
 ## Stack
 
@@ -45,6 +47,8 @@ looma/
 ├── architecture.md
 ├── requirements.md
 ├── i18n.md
+├── AGENTS.md                # Agent rules and skills entry
+├── CONTRIBUTING.md          # Contributor guide
 ├── Dockerfile
 ├── docker-compose.yml
 └── package.json
@@ -125,6 +129,7 @@ Sketch models are configured in Settings → AI models after sign-in. They are n
 | `pnpm start` | Start the built services in production mode |
 | `pnpm typecheck` | Type-check the whole repo |
 | `pnpm test` | Run Vitest tests |
+| `pnpm check:compliance` | Check that locale strings, docs pages, and migrations are complete |
 | `pnpm db:generate` | Generate migrations from the schema |
 | `pnpm db:migrate` | Apply database migrations |
 
@@ -160,6 +165,12 @@ pnpm db:migrate
 pnpm start
 ```
 
+After a version is published, you can pull the image built by GitHub. Until the first release finishes, keep building locally.
+
+```bash
+docker pull ghcr.io/saxon-y/looma:0.0.1
+```
+
 Build only the app image and connect to an external database:
 
 ```bash
@@ -172,4 +183,4 @@ docker run --rm -p 3000:3000 \
 
 ## License
 
-This project is open source under the [MIT License](./LICENSE).
+This project is open source under the [MIT License](./LICENSE). See [CONTRIBUTING.en.md](./CONTRIBUTING.en.md) to contribute.

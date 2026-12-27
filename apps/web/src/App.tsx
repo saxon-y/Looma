@@ -8,8 +8,11 @@ import {
   canvasPath,
   docsPathForSlug,
   docsSlugFromPath,
+  inviteTokenFromPath,
   isDocsPath,
   isProductPath,
+  organizationIdFromPath,
+  orgWorkspaceIdFromPath,
   parseSitePath,
   withSiteLocale,
   type AppLocale,
@@ -21,6 +24,7 @@ import { EditorPage } from './pages/EditorPage';
 import { LoginPage } from './pages/LoginPage';
 import { MarketingPage } from './pages/MarketingPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { InviteAcceptPage, OrganizationPage } from './pages/OrganizationPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { WorkspacePage } from './pages/WorkspacePage';
 import { useAuthStore } from './stores/useAuthStore';
@@ -62,15 +66,19 @@ export function App() {
         ? 'app.loginTitle'
         : path === '/register'
           ? 'app.registerTitle'
-          : path === WORKSPACE_PATH
+          : path === WORKSPACE_PATH || orgWorkspaceIdFromPath(path)
             ? 'app.workspaceTitle'
-            : isSettingsPath(path)
-              ? 'app.settingsTitle'
-              : isDocsPath(path)
-              ? 'app.docsTitle'
-              : path === '/'
-                ? 'app.marketingTitle'
-                : 'app.notFoundTitle';
+            : organizationIdFromPath(path)
+              ? 'app.orgTitle'
+              : inviteTokenFromPath(path)
+                ? 'app.inviteTitle'
+                : isSettingsPath(path)
+                  ? 'app.settingsTitle'
+                  : isDocsPath(path)
+                    ? 'app.docsTitle'
+                    : path === '/'
+                      ? 'app.marketingTitle'
+                      : 'app.notFoundTitle';
     document.title = t(titleKey);
   }, [parsed.pathname, i18n.language, t]);
 
@@ -91,6 +99,18 @@ export function App() {
   }
   if (parsed.pathname === WORKSPACE_PATH) {
     return <WorkspacePage />;
+  }
+  const orgWorkspaceId = orgWorkspaceIdFromPath(parsed.pathname);
+  if (orgWorkspaceId) {
+    return <WorkspacePage orgId={orgWorkspaceId} />;
+  }
+  const organizationId = organizationIdFromPath(parsed.pathname);
+  if (organizationId) {
+    return <OrganizationPage orgId={organizationId} />;
+  }
+  const inviteToken = inviteTokenFromPath(parsed.pathname);
+  if (inviteToken) {
+    return <InviteAcceptPage token={inviteToken} />;
   }
   if (isSettingsPath(parsed.pathname)) {
     return <SettingsPage />;

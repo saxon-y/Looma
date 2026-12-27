@@ -26,9 +26,25 @@ docker compose down
 
 ホスト側ポートは `LOOMA_PORT` で変えられます。作図モデルはログイン後の「設定 → AI モデル」で登録し、環境変数では接続しません。
 
+セルフホストでは既定でオンライン決済を有効にせず、ホスト型の文書数や AI 回数でも止めません。プランの分け方は [プランと利用枠](billing.md) を見てください。
+
+## 公開済みイメージを使う
+
+バージョンを公開すると、GitHub がアプリイメージをビルドします。最初の公開が終わるまでは、上のローカルビルドを使ってください。
+
+```bash
+docker pull ghcr.io/saxon-y/looma:0.0.1
+docker run --rm -p 3000:3000 \
+  -e DATABASE_URL='mysql://user:password@host:3306/looma' \
+  -e MANUS_JWT_SECRET='replace-with-a-long-random-secret' \
+  ghcr.io/saxon-y/looma:0.0.1
+```
+
+正式公開では `ghcr.io/saxon-y/looma:latest` も更新されます。タグは使うバージョンに合わせてください。
+
 ## アプリイメージだけを使う
 
-データベースを別に用意する場合：
+データベースを別に用意する場合は、手元でビルドすることもできます。
 
 ```bash
 docker build -t looma .

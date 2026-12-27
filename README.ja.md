@@ -6,6 +6,8 @@ Looma は、プロダクト、開発、テスト、運用チーム向けの、�
 
 リポジトリ：[saxon-y/Looma](https://github.com/saxon-y/Looma)
 
+[![Release](https://img.shields.io/github/v/release/saxon-y/Looma?display_name=tag)](https://github.com/saxon-y/Looma/releases)
+
 紹介ページは `/`、ワークスペースは `/app` です。製品ドキュメントは [`docs/ja`](./docs/ja/index.md) にあり、デプロイ後は `/ja/docs` でも開けます。
 
 ## 機能概要
@@ -18,7 +20,7 @@ Looma は、プロダクト、開発、テスト、運用チーム向けの、�
 - **書き出しとバージョン**：SVG / PNG / PDF / PPTX / `.looma.json` の読み込みと書き出し、自動スナップショット、名前付きバージョン
 - **AI 作図**：スケッチやスクリーンショットをアップロードするか、Markdown / Mermaid / 文章を貼り付けて、編集可能なベクターフローチャートを生成
 
-製品範囲は [requirements.md](./requirements.md)、構成と見た目の規範は [architecture.md](./architecture.md) を参照してください。利用者向け文書は [docs/ja](./docs/ja/index.md) です。
+製品範囲は [requirements.md](./requirements.md)、構成と見た目の規範は [architecture.md](./architecture.md) を参照してください。利用者向け文書は [docs/ja](./docs/ja/index.md) です。参加方法は [CONTRIBUTING.ja.md](./CONTRIBUTING.ja.md) を見てください。
 
 ## 技術スタック
 
@@ -45,6 +47,8 @@ looma/
 ├── architecture.md
 ├── requirements.md
 ├── i18n.md
+├── AGENTS.md                # Agent 規則と skill の入口
+├── CONTRIBUTING.md          # 貢献者向け案内
 ├── Dockerfile
 ├── docker-compose.yml
 └── package.json
@@ -125,6 +129,7 @@ pnpm dev
 | `pnpm start` | ビルド済みサービスを本番モードで起動 |
 | `pnpm typecheck` | リポジトリ全体の TypeScript 検査 |
 | `pnpm test` | Vitest テストを実行 |
+| `pnpm check:compliance` | 4 言語の文言、文書ページ、移行ファイルが揃っているか確認 |
 | `pnpm db:generate` | schema から移行を生成 |
 | `pnpm db:migrate` | データベース移行を適用 |
 
@@ -160,6 +165,12 @@ pnpm db:migrate
 pnpm start
 ```
 
+バージョン公開後は、GitHub がビルドしたイメージを取得できます。最初の公開が終わるまでは、ローカルビルドを使ってください。
+
+```bash
+docker pull ghcr.io/saxon-y/looma:0.0.1
+```
+
 アプリイメージだけをビルドし、外部データベースへ接続する場合：
 
 ```bash
@@ -172,4 +183,4 @@ docker run --rm -p 3000:3000 \
 
 ## ライセンス
 
-このプロジェクトは [MIT License](./LICENSE) で公開しています。
+このプロジェクトは [MIT License](./LICENSE) で公開しています。参加方法は [CONTRIBUTING.ja.md](./CONTRIBUTING.ja.md) を見てください。

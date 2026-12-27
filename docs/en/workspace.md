@@ -1,6 +1,8 @@
 # Workspace
 
-After signing in, open `/app` to reach the workspace. Guests cannot enter a personal workspace; they can only view a document through a share link.
+After signing in, open `/app` to reach the personal space. The top bar can switch to an organization space you have joined, at `/app/o/:orgId`. Guests cannot enter a workspace; they can only view a document through a share link.
+
+Documents and AI usage in the personal space charge the personal plan. Documents and AI usage in an organization space charge that organization. See [Plans and quotas](billing.md).
 
 ## Views and search
 
@@ -28,3 +30,5 @@ The card menu can rename, duplicate, or move a document to trash. Items in trash
 ## Settings
 
 Open **Settings** from the workspace to configure the models used by AI diagram. Image recognition and ordinary text generation stay unavailable until at least one model is enabled. Valid Mermaid text can still be parsed without a configured model.
+
+An organization space can also open **Manage organization** to invite members and review seats and usage.

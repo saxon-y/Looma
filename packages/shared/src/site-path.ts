@@ -5,6 +5,9 @@ import {
 } from './locale-registry.js';
 
 export const WORKSPACE_PATH = '/app';
+export const ORG_WORKSPACE_PATH_PREFIX = '/app/o';
+export const ORGANIZATION_PATH_PREFIX = '/orgs';
+export const INVITE_PATH_PREFIX = '/invites';
 export const DOCS_PATH = '/docs';
 export const CANVAS_PATH_PREFIX = '/canvas';
 export const SETTINGS_PATH = '/settings';
@@ -57,6 +60,9 @@ export function parseSitePath(pathname: string): ParsedSitePath {
 export function isProductPath(pathname: string): boolean {
   return (
     pathname === WORKSPACE_PATH ||
+    pathname.startsWith(`${ORG_WORKSPACE_PATH_PREFIX}/`) ||
+    pathname.startsWith(`${ORGANIZATION_PATH_PREFIX}/`) ||
+    pathname.startsWith(`${INVITE_PATH_PREFIX}/`) ||
     pathname === '/login' ||
     pathname === '/register' ||
     pathname === SETTINGS_PATH ||
@@ -64,6 +70,33 @@ export function isProductPath(pathname: string): boolean {
     pathname.startsWith(`${CANVAS_PATH_PREFIX}/`) ||
     pathname.startsWith('/doc/')
   );
+}
+
+export function orgWorkspacePath(orgId: string): string {
+  return `${ORG_WORKSPACE_PATH_PREFIX}/${encodeURIComponent(orgId)}`;
+}
+
+export function orgWorkspaceIdFromPath(pathname: string): string | null {
+  const match = pathname.match(/^\/app\/o\/([^/]+)$/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+export function organizationPath(orgId: string): string {
+  return `${ORGANIZATION_PATH_PREFIX}/${encodeURIComponent(orgId)}`;
+}
+
+export function organizationIdFromPath(pathname: string): string | null {
+  const match = pathname.match(/^\/orgs\/([^/]+)$/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+export function invitePath(token: string): string {
+  return `${INVITE_PATH_PREFIX}/${encodeURIComponent(token)}`;
+}
+
+export function inviteTokenFromPath(pathname: string): string | null {
+  const match = pathname.match(/^\/invites\/([^/]+)$/);
+  return match ? decodeURIComponent(match[1]) : null;
 }
 
 export function canvasPath(docId: string): string {

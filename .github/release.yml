@@ -1,0 +1,17 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+  categories:
+    - title: 新增
+      labels:
+        - enhancement
+    - title: 修复
+      labels:
+        - bug
+    - title: 文档
+      labels:
+        - documentation
+    - title: 变更
+      labels:
+        - "*"

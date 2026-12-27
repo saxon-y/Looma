@@ -31,6 +31,7 @@ Le développement et la production écoutent tous deux le port `3000`. L’API H
 | `pnpm start` | Démarrer les services construits en mode production |
 | `pnpm typecheck` | Vérifier TypeScript sur tout le dépôt |
 | `pnpm test` | Lancer les tests Vitest |
+| `pnpm check:compliance` | Vérifier que textes, pages de documentation et migrations sont complets |
 
 ## Documentation et langues
 
@@ -38,5 +39,8 @@ Le développement et la production écoutent tous deux le port `3000`. L’API H
 - Langues de la présentation et de la documentation : la langue par défaut n’a pas de préfixe ; les autres utilisent `/en`, `/ja` et `/fr`
 - Sources de la documentation produit : `docs/{locale}/`
 - Spécifications d’ingénierie : `requirements.md`, `architecture.md`, `i18n.md`, `ai-settings.md`
+- Règles et skills agent : `AGENTS.md`, `.cursor/rules/`, `.cursor/skills/`
 
 Pour ajouter une langue, enregistrez-la dans `packages/shared/src/locale-registry.ts`, puis ajoutez le JSON d’interface, les chaînes système, les textes de présentation et `docs/{locale}/`. Quand vous ajoutez une page de documentation, mettez aussi à jour `apps/web/src/docs/catalog.ts`.
+
+Lisez [Contribuer](contributing.md) avant d’envoyer un changement.

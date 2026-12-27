@@ -1,0 +1,14 @@
+---
+description: Looma repo layout, shared package build, and verification
+alwaysApply: true
+---
+
+# 项目约定
+
+- 包：`apps/web`、`apps/server`、`packages/shared`。共享类型、Zod、路径、套餐 DTO 放 `packages/shared`。
+- `@looma/shared` 的运行时入口是 `packages/shared/dist`。改 `packages/shared/src` 后先执行 `pnpm --filter @looma/shared build`，再跑测试或依赖新导出的服务。
+- 新 HTTP 路由在 `apps/server/src/app.ts` 注册。新页面路径同步 `apps/web/src/App.tsx`、`packages/shared/src/site-path.ts`、`apps/web/public/manus-routes.json`，以及 `app.ts` 里的 fallback 清单。
+- Schema 变更写 `apps/server/src/db/schema.ts`，用 `pnpm db:generate` 生成 `drizzle/` 迁移，不要手改已提交的旧迁移。
+- 产品应用路径不带语言前缀：`/app`、`/login`、`/canvas/:id?shareToken=`。官网和文档才用 `/en`、`/ja`、`/fr`。
+- 界面改动要在浏览器里走通主路径。后端改动跑 `pnpm typecheck`；涉及接口或库表时再跑 `pnpm test`。
+- 不要提交，除非用户明确要求。

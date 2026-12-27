@@ -1,0 +1,18 @@
+---
+description: Product docs live in four locales and must be registered in the docs catalog
+globs: docs/**/*.md,apps/web/src/docs/**/*,apps/web/src/i18n/locales/*.json
+alwaysApply: false
+---
+
+# 产品文档
+
+使用者文档源文件是 `docs/{locale}/{slug}.md`，由 `/docs` 和 `/docs/:slug` 提供。
+
+新增或改名一页时同时改：
+
+1. `docs/zh-CN`、`docs/en`、`docs/ja`、`docs/fr` 四份正文
+2. `apps/web/src/docs/catalog.ts` 的 `DOC_SLUGS`、`DOC_NAV_KEYS`、`DOC_NAV_GROUPS`
+3. 四语 JSON 的 `docs.nav.*`
+4. 各语言 `docs/*/index.md` 的目录链接
+
+文档语气与现有页面一致：短句、可执行、不写未上线能力为已完成。套餐数字以 `docs/zh-CN/billing.md` 为准。

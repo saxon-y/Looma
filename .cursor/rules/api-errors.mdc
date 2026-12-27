@@ -1,0 +1,14 @@
+---
+description: API errors use stable codes and four-locale frontend translations
+globs: apps/server/src/routes/**/*.ts,apps/web/src/i18n/**/*,apps/web/src/lib/api.ts
+alwaysApply: false
+---
+
+# 接口错误
+
+接口失败返回 `{ error: { code, message } }`。
+
+- `code` 用稳定英文大写，例如 `ORG_NOT_FOUND`。
+- `message` 保留中文兜底。
+- 新 `code` 必须补四语 `errors.{code}`。
+- 前端用 `translateCaughtError`，不要把后端 `message` 直接铺到界面。

@@ -8,6 +8,8 @@ export const guestSessionSchema = z.object({
 export const createDocumentSchema = z.object({
   title: z.string().trim().min(1).max(120).optional(),
   template: z.enum(['blank', 'registration-demo']).optional(),
+  workspaceType: z.enum(['personal', 'organization']).optional(),
+  workspaceId: z.string().trim().min(1).max(36).optional(),
   initialDiagram: z
     .object({
       nodes: z.array(z.lazy(() => flowNodeSchema)).max(500),
@@ -154,6 +156,23 @@ export const aiModelWriteSchema = z.object({
 
 export const aiModelPatchSchema = aiModelWriteSchema.partial();
 
+export const createOrganizationSchema = z.object({
+  name: z.string().trim().min(1, 'ORG_NAME_REQUIRED').max(80, 'ORG_NAME_TOO_LONG'),
+});
+
+export const updateOrganizationSchema = z.object({
+  name: z.string().trim().min(1, 'ORG_NAME_REQUIRED').max(80, 'ORG_NAME_TOO_LONG'),
+});
+
+export const createOrganizationInviteSchema = z.object({
+  email: z.string().trim().email('EMAIL_INVALID'),
+  role: z.enum(['admin', 'member']).optional().default('member'),
+});
+
+export const updateOrganizationMemberSchema = z.object({
+  role: z.enum(['admin', 'member']),
+});
+
 const imageDataUrlSchema = z
   .string()
   .min(32, 'IMAGE_REQUIRED')
@@ -167,6 +186,8 @@ export const sketchToFlowchartRequestSchema = z.object({
   imageDataUrl: imageDataUrlSchema,
   docId: z.string().uuid().optional(),
   shareToken: z.string().max(64).nullable().optional(),
+  workspaceType: z.enum(['personal', 'organization']).optional(),
+  workspaceId: z.string().trim().min(1).max(36).optional(),
   hint: z.string().trim().max(240).optional(),
   detailLevel: z.enum(['auto', 'high']).optional().default('high'),
 });
@@ -180,6 +201,8 @@ export const generateFlowchartRequestSchema = z.discriminatedUnion('source', [
     imageDataUrl: imageDataUrlSchema,
     docId: z.string().uuid().optional(),
     shareToken: z.string().max(64).nullable().optional(),
+    workspaceType: z.enum(['personal', 'organization']).optional(),
+    workspaceId: z.string().trim().min(1).max(36).optional(),
     hint: z.string().trim().max(240).optional(),
     detailLevel: z.enum(['auto', 'high']).optional().default('high'),
   }),
@@ -192,6 +215,8 @@ export const generateFlowchartRequestSchema = z.discriminatedUnion('source', [
       .max(TEXT_FLOWCHART_MAX_CHARS, 'TEXT_TOO_LONG'),
     docId: z.string().uuid().optional(),
     shareToken: z.string().max(64).nullable().optional(),
+    workspaceType: z.enum(['personal', 'organization']).optional(),
+    workspaceId: z.string().trim().min(1).max(36).optional(),
     hint: z.string().trim().max(240).optional(),
   }),
 ]);

@@ -34,6 +34,8 @@ interface AiSketchImportModalProps {
   mode: 'editor' | 'workspace';
   docId?: string;
   shareToken?: string | null;
+  workspaceType?: 'personal' | 'organization';
+  workspaceId?: string;
   hasExistingNodes?: boolean;
   onApply: (payload: {
     title: string;
@@ -172,6 +174,8 @@ export function AiSketchImportModal({
   mode,
   docId,
   shareToken,
+  workspaceType,
+  workspaceId,
   hasExistingNodes = false,
   onApply,
 }: AiSketchImportModalProps) {
@@ -290,6 +294,8 @@ export function AiSketchImportModal({
               imageDataUrl: prepared!.dataUrl,
               docId,
               shareToken,
+              workspaceType,
+              workspaceId,
               hint: hint.trim() || undefined,
               detailLevel: 'high',
             }
@@ -298,6 +304,8 @@ export function AiSketchImportModal({
               content: trimmedText,
               docId,
               shareToken,
+              workspaceType,
+              workspaceId,
               hint: hint.trim() || undefined,
             },
         controller.signal,

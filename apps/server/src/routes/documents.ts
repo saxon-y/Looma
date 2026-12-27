@@ -14,7 +14,9 @@ import {
   type EffectiveRole,
   type LinkPermission,
   type MemberRole,
+  type WorkspaceRef,
   duplicateDocumentTitle,
+  isOrganizationAdmin,
   systemString,
   untitledDocumentTitle,
 } from '@looma/shared';
@@ -38,6 +40,16 @@ import {
   users,
 } from '../db/schema.js';
 import { getDocumentAccess } from '../services/permissions.js';
+import {
+  BillingError,
+  assertQuotaAvailable,
+  billingSubjectForWorkspace,
+  recordQuotaUsage,
+} from '../services/billing.js';
+import {
+  getActiveMembership,
+  resolveWorkspaceForActor,
+} from '../services/organizations.js';
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -58,7 +70,13 @@ async function seedWelcomeDocumentIfFirstTime(
   const existing = await db
     .select({ id: documents.id })
     .from(documents)
-    .where(eq(documents.ownerId, userId))
+    .where(
+      and(
+        eq(documents.ownerId, userId),
+        eq(documents.workspaceType, 'personal'),
+        eq(documents.workspaceId, userId),
+      ),
+    )
     .limit(1);
 
   if (existing.length > 0) return;
@@ -69,6 +87,8 @@ async function seedWelcomeDocumentIfFirstTime(
     id: docId,
     title: systemString(locale, 'demoWelcomeTitle'),
     ownerId: userId,
+    workspaceType: 'personal',
+    workspaceId: userId,
     linkToken: nanoid(16),
     linkPermission: 'editor',
     allowGuest: true,
@@ -116,10 +136,43 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
       localeFromRequest(req),
     ).catch(() => {});
 
-    const query = req.query as { tab?: string; q?: string };
+    const query = req.query as {
+      tab?: string;
+      q?: string;
+      workspaceType?: string;
+      workspaceId?: string;
+    };
     const tab = query.tab || 'all';
     const keyword = (query.q || '').trim().toLowerCase();
+    let workspace: WorkspaceRef;
+    try {
+      workspace = await resolveWorkspaceForActor(
+        actor.id,
+        query.workspaceType,
+        query.workspaceId,
+      );
+    } catch (err) {
+      if (err instanceof BillingError) {
+        return reply.code(err.status).send({
+          error: { code: err.code, message: err.message },
+        });
+      }
+      throw err;
+    }
     const db = getDb();
+    const workspaceFilter = and(
+      eq(documents.workspaceType, workspace.type),
+      eq(documents.workspaceId, workspace.id),
+    );
+    const membership =
+      workspace.type === 'organization'
+        ? await getActiveMembership(workspace.id, actor.id)
+        : null;
+    const canManageOrgTrash = isOrganizationAdmin(
+      membership?.role === 'owner' || membership?.role === 'admin'
+        ? membership.role
+        : null,
+    );
 
     const memberRows = await db
       .select({ docId: documentMembers.docId, role: documentMembers.role })
@@ -136,14 +189,24 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
         .select()
         .from(documents)
         .where(
-          and(eq(documents.ownerId, actor.id), isNotNull(documents.deletedAt)),
+          and(
+            workspaceFilter,
+            isNotNull(documents.deletedAt),
+            canManageOrgTrash ? undefined : eq(documents.ownerId, actor.id),
+          ),
         )
         .orderBy(desc(documents.deletedAt));
     } else if (tab === 'owned' || tab === 'mine') {
       docRows = await db
         .select()
         .from(documents)
-        .where(and(eq(documents.ownerId, actor.id), isNull(documents.deletedAt)))
+        .where(
+          and(
+            workspaceFilter,
+            eq(documents.ownerId, actor.id),
+            isNull(documents.deletedAt),
+          ),
+        )
         .orderBy(desc(documents.updatedAt));
     } else if (tab === 'shared') {
       if (sharedDocIds.length > 0) {
@@ -152,17 +215,30 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
           .from(documents)
           .where(
             and(
+              workspaceFilter,
               inArray(documents.id, sharedDocIds),
               isNull(documents.deletedAt),
             ),
           )
           .orderBy(desc(documents.updatedAt));
       }
+    } else if (workspace.type === 'organization') {
+      docRows = await db
+        .select()
+        .from(documents)
+        .where(and(workspaceFilter, isNull(documents.deletedAt)))
+        .orderBy(desc(documents.updatedAt));
     } else {
       const owned = await db
         .select()
         .from(documents)
-        .where(and(eq(documents.ownerId, actor.id), isNull(documents.deletedAt)));
+        .where(
+          and(
+            workspaceFilter,
+            eq(documents.ownerId, actor.id),
+            isNull(documents.deletedAt),
+          ),
+        );
       const shared =
         sharedDocIds.length > 0
           ? await db
@@ -170,6 +246,7 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
               .from(documents)
               .where(
                 and(
+                  workspaceFilter,
                   inArray(documents.id, sharedDocIds),
                   isNull(documents.deletedAt),
                 ),
@@ -222,6 +299,9 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
         ownerName:
           ownerNameMap.get(d.ownerId) ??
           systemString(localeFromRequest(req), 'collaborator'),
+        workspaceType:
+          d.workspaceType === 'organization' ? 'organization' : 'personal',
+        workspaceId: d.workspaceId || d.ownerId,
         linkToken: d.linkToken,
         linkPermission: d.linkPermission as LinkPermission,
         allowGuest: d.allowGuest,
@@ -253,6 +333,24 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
       });
     }
 
+    let workspace: WorkspaceRef;
+    try {
+      workspace = await resolveWorkspaceForActor(
+        actor.id,
+        parsed.data.workspaceType,
+        parsed.data.workspaceId,
+      );
+      const subject = billingSubjectForWorkspace(actor.id, workspace);
+      await assertQuotaAvailable(subject.subjectType, subject.subjectId, 'documents');
+    } catch (err) {
+      if (err instanceof BillingError) {
+        return reply.code(err.status).send({
+          error: { code: err.code, message: err.message },
+        });
+      }
+      throw err;
+    }
+
     const db = getDb();
     const id = crypto.randomUUID();
     const linkToken = nanoid(16);
@@ -275,12 +373,21 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
           ? systemString(locale, 'demoDocTitle')
           : untitledDocumentTitle(locale)),
       ownerId: actor.id,
+      workspaceType: workspace.type,
+      workspaceId: workspace.id,
       linkToken,
       linkPermission: 'none',
       allowGuest: true,
       crdtState: seeded?.crdtState ?? null,
       thumbnailSvg: seeded?.thumbnailSvg ?? null,
     });
+    await recordQuotaUsage({
+      actorUserId: actor.id,
+      workspace,
+      metric: 'documents',
+      refType: 'document',
+      refId: id,
+    }).catch(() => {});
 
     return reply.code(201).send({
       data: { id, linkToken },
@@ -338,6 +445,9 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
       title: access.doc.title,
       ownerId: access.doc.ownerId,
       ownerName: owner?.name ?? systemString(localeFromRequest(req), 'docOwner'),
+      workspaceType:
+        access.doc.workspaceType === 'organization' ? 'organization' : 'personal',
+      workspaceId: access.doc.workspaceId || access.doc.ownerId,
       linkToken: access.role === 'owner' ? access.doc.linkToken : shareToken || '',
       linkPermission: access.doc.linkPermission as LinkPermission,
       allowGuest: access.doc.allowGuest,
@@ -421,16 +531,40 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
     const liveState = await getLiveOrStoredCrdtState(id);
     const newId = crypto.randomUUID();
     const db = getDb();
+    let workspace: WorkspaceRef = {
+      type: 'personal',
+      id: actor.id,
+    };
+    if (access.doc.workspaceType === 'organization') {
+      const membership = await getActiveMembership(
+        access.doc.workspaceId,
+        actor.id,
+      );
+      if (membership) {
+        workspace = { type: 'organization', id: access.doc.workspaceId };
+      }
+    } else if (access.doc.ownerId === actor.id) {
+      workspace = { type: 'personal', id: actor.id };
+    }
     await db.insert(documents).values({
       id: newId,
       title: duplicateDocumentTitle(access.doc.title, localeFromRequest(req)),
       ownerId: actor.id,
+      workspaceType: workspace.type,
+      workspaceId: workspace.id,
       linkToken: nanoid(16),
       linkPermission: 'none',
       allowGuest: true,
       crdtState: liveState,
       thumbnailSvg: access.doc.thumbnailSvg,
     });
+    await recordQuotaUsage({
+      actorUserId: actor.id,
+      workspace,
+      metric: 'documents',
+      refType: 'document',
+      refId: newId,
+    }).catch(() => {});
 
     return reply.code(201).send({ data: { id: newId } });
   });
@@ -445,7 +579,14 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
         error: { code: 'NOT_FOUND', message: '文档不存在' },
       });
     }
-    if (access.role !== 'owner') {
+    const orgAdmin =
+      access.doc.workspaceType === 'organization' && actor?.type === 'user'
+        ? isOrganizationAdmin(
+            (await getActiveMembership(access.doc.workspaceId, actor.id))
+              ?.role as 'owner' | 'admin' | 'member' | undefined,
+          )
+        : false;
+    if (access.role !== 'owner' && !orgAdmin) {
       return reply.code(403).send({
         error: { code: 'FORBIDDEN', message: '仅文档所有者可移入回收站' },
       });
@@ -473,7 +614,17 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
     const doc = await db.query.documents.findFirst({
       where: eq(documents.id, id),
     });
-    if (!doc || doc.ownerId !== actor.id) {
+    const orgAdmin =
+      doc?.workspaceType === 'organization'
+        ? isOrganizationAdmin(
+            (await getActiveMembership(doc.workspaceId, actor.id))?.role as
+              | 'owner'
+              | 'admin'
+              | 'member'
+              | undefined,
+          )
+        : false;
+    if (!doc || (doc.ownerId !== actor.id && !orgAdmin)) {
       return reply.code(403).send({
         error: { code: 'FORBIDDEN', message: '无权恢复该文档' },
       });
@@ -498,7 +649,17 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
     const doc = await db.query.documents.findFirst({
       where: eq(documents.id, id),
     });
-    if (!doc || doc.ownerId !== actor.id) {
+    const orgAdmin =
+      doc?.workspaceType === 'organization'
+        ? isOrganizationAdmin(
+            (await getActiveMembership(doc.workspaceId, actor.id))?.role as
+              | 'owner'
+              | 'admin'
+              | 'member'
+              | undefined,
+          )
+        : false;
+    if (!doc || (doc.ownerId !== actor.id && !orgAdmin)) {
       return reply.code(403).send({
         error: { code: 'FORBIDDEN', message: '无权永久删除该文档' },
       });

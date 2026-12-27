@@ -1,0 +1,14 @@
+---
+description: Looma visual language is plain, low-noise, and canvas-first
+globs: apps/web/**/*.{tsx,css}
+alwaysApply: false
+---
+
+# 视觉
+
+沿用 `architecture.md`：暖白底 `#FAFAFA`、白底浮层、`1px` `#E5E7EB` 描边、主文字 `#1F2937`、强调色 `#2563EB`。辅助面板默认收起。
+
+- 不要引入大面积渐变、重阴影、胶囊 Tab、高饱和装饰。
+- Tab 菜单用 `UnderlineTabs`，见 `ui-tabs.mdc`。
+- 主按钮、图标工具、带说明的选项卡可以继续用按钮。
+- 用户可见文案走 i18n，不要在组件里写死中文。

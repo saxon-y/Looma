@@ -6,6 +6,8 @@ Looma 是一款 Web 端多人实时协同画布，面向产品、研发、测试
 
 仓库地址：[saxon-y/Looma](https://github.com/saxon-y/Looma)
 
+[![Release](https://img.shields.io/github/v/release/saxon-y/Looma?display_name=tag)](https://github.com/saxon-y/Looma/releases)
+
 站点介绍页在 `/`，工作台在 `/app`。产品文档见 [`docs/zh-CN`](./docs/zh-CN/index.md)，部署后也可打开 `/docs`。
 
 ## 功能概览
@@ -18,7 +20,7 @@ Looma 是一款 Web 端多人实时协同画布，面向产品、研发、测试
 - **导出与版本**：SVG / PNG / PDF / PPTX / `.looma.json` 导入导出，自动快照与手动命名版本
 - **AI 建图**：上传草图或截图，或粘贴 Markdown / Mermaid / 文字描述，生成可编辑矢量流程图
 
-更完整的产品边界见 [requirements.md](./requirements.md)，架构与视觉规范见 [architecture.md](./architecture.md)。使用者文档见 [docs/zh-CN](./docs/zh-CN/index.md)。
+更完整的产品边界见 [requirements.md](./requirements.md)，架构与视觉规范见 [architecture.md](./architecture.md)。使用者文档见 [docs/zh-CN](./docs/zh-CN/index.md)。参与改进见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 
 ## 技术栈
 
@@ -45,6 +47,8 @@ looma/
 ├── architecture.md
 ├── requirements.md
 ├── i18n.md
+├── AGENTS.md                # Agent 规则与 skill 入口
+├── CONTRIBUTING.md          # 贡献者参与说明
 ├── Dockerfile
 ├── docker-compose.yml
 └── package.json
@@ -125,6 +129,7 @@ pnpm dev
 | `pnpm start` | 以生产模式启动已构建服务 |
 | `pnpm typecheck` | 全仓 TypeScript 检查 |
 | `pnpm test` | 运行 Vitest 测试 |
+| `pnpm check:compliance` | 检查四语文案、文档页和迁移文件是否齐全 |
 | `pnpm db:generate` | 根据 schema 生成迁移 |
 | `pnpm db:migrate` | 应用数据库迁移 |
 
@@ -160,6 +165,12 @@ pnpm db:migrate
 pnpm start
 ```
 
+版本发布后，可拉取 GitHub 构建的镜像。第一次发布完成前，请继续本地构建。
+
+```bash
+docker pull ghcr.io/saxon-y/looma:0.0.1
+```
+
 仅构建应用镜像、连接外部数据库时：
 
 ```bash
@@ -172,4 +183,4 @@ docker run --rm -p 3000:3000 \
 
 ## 许可证
 
-本项目基于 [MIT License](./LICENSE) 开源。
+本项目基于 [MIT License](./LICENSE) 开源。参与方式见 [CONTRIBUTING.md](./CONTRIBUTING.md)。

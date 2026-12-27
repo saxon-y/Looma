@@ -26,9 +26,25 @@ docker compose down
 
 宿主机端口可通过 `LOOMA_PORT` 调整。识图模型在登录后的「设置 → AI 模型」中配置，不通过环境变量接入。
 
+自行部署默认不启用在线支付，也不按托管站点的套餐额度拦截文档数或 AI 次数。套餐划分见 [套餐与配额](billing.md)。
+
+## 使用已发布镜像
+
+版本发布后，GitHub 会构建应用镜像。第一次发布完成前，请继续用上面的本地构建。
+
+```bash
+docker pull ghcr.io/saxon-y/looma:0.0.1
+docker run --rm -p 3000:3000 \
+  -e DATABASE_URL='mysql://user:password@host:3306/looma' \
+  -e MANUS_JWT_SECRET='replace-with-a-long-random-secret' \
+  ghcr.io/saxon-y/looma:0.0.1
+```
+
+正式发布还会更新 `ghcr.io/saxon-y/looma:latest`。把标签换成实际版本即可。
+
 ## 仅构建应用镜像
 
-若数据库由外部提供：
+若数据库由外部提供，也可以在本机构建：
 
 ```bash
 docker build -t looma .

@@ -1,6 +1,8 @@
 # Espace de travail
 
-Après connexion, ouvrez `/app` pour atteindre l’espace. Un invité ne peut pas entrer dans un espace personnel ; il peut seulement consulter un document via un lien de partage.
+Après connexion, ouvrez `/app` pour atteindre l’espace personnel. La barre du haut peut passer à un espace d’organisation déjà rejoint, à `/app/o/:orgId`. Un invité ne peut pas entrer dans un espace ; il peut seulement consulter un document via un lien de partage.
+
+Les documents et l’usage IA de l’espace personnel débitent l’offre personnelle. Les documents et l’usage IA d’un espace d’organisation débitent cette organisation. Voir [Offres et quotas](billing.md).
 
 ## Vues et recherche
 
@@ -28,3 +30,5 @@ Le menu de la carte permet de renommer, dupliquer, ou déplacer vers la corbeill
 ## Réglages
 
 Ouvrez **Réglages** depuis l’espace pour configurer les modèles utilisés par le schéma IA. La reconnaissance d’image et la génération de texte ordinaire restent indisponibles tant qu’aucun modèle n’est activé. Un texte Mermaid valide peut encore être analysé sans modèle configuré.
+
+Un espace d’organisation peut aussi ouvrir **Gérer l’organisation** pour inviter des membres et consulter les sièges et l’usage.

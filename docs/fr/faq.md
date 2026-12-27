@@ -20,6 +20,18 @@ Non. La bibliothèque personnelle reste dans ce navigateur. Les formes publiques
 
 Non. Chaque collaborateur peut utiliser une langue d’interface différente. Le texte des nœuds, les commentaires et les titres restent dans la langue d’origine de l’auteur.
 
+## Rejoindre une organisation passe-t-il mon espace personnel en Pro ?
+
+Non. Une offre personnelle s’applique seulement à l’espace personnel. Une offre d’organisation s’applique seulement à cet espace d’organisation. Voir [Offres et quotas](billing.md).
+
+## Un collègue invité sur un seul document prend-il un siège d’organisation ?
+
+Non. Les sièges comptent seulement les membres d’organisation qui ont accepté une invitation. Une personne invitée sur un seul document ne prend pas de siège, et l’usage reste sur l’espace propriétaire du document.
+
+## Les plafonds d’offre sont-ils déjà appliqués ?
+
+Pas encore. Le produit enregistre le nombre de documents et les lancements de schéma IA. Les plafonds numériques ne sont pas encore écrits, et le paiement en ligne n’est pas branché. Voir [Offres et quotas](billing.md) pour la base.
+
 ## Comment héberger Looma moi-même ?
 
-Utilisez Docker Compose dans le dépôt pour démarrer ensemble l’application, MySQL et Redis. Voir [Auto-hébergement](self-host.md).
+Utilisez Docker Compose dans le dépôt pour démarrer ensemble l’application, MySQL et Redis. Un site auto-hébergé n’active pas le paiement en ligne par défaut, et n’applique pas les plafonds du site hébergé. Voir [Auto-hébergement](self-host.md).

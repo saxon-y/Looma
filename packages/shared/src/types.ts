@@ -99,6 +99,8 @@ export interface DocumentSummaryDTO {
   title: string;
   ownerId: string;
   ownerName: string;
+  workspaceType: 'personal' | 'organization';
+  workspaceId: string;
   linkToken: string;
   linkPermission: LinkPermission;
   allowGuest: boolean;

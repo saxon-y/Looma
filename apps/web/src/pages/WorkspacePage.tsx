@@ -24,6 +24,7 @@ import {
 import { AiSketchImportModal } from '../components/AiSketchImportModal';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { UnderlineTabs } from '../components/UnderlineTabs';
+import { WorkspaceSwitcher } from '../components/WorkspaceSwitcher';
 import { formatDateTime } from '../i18n/format';
 import { currentLocale } from '../i18n';
 import { api } from '../lib/api';
@@ -34,12 +35,15 @@ type TabKey = 'all' | 'mine' | 'shared' | 'trash';
 
 const TAB_KEYS: TabKey[] = ['all', 'mine', 'shared', 'trash'];
 
-export function WorkspacePage() {
+export function WorkspacePage({ orgId }: { orgId?: string | null }) {
   const { t } = useTranslation();
   const actor = useAuthStore((s) => s.actor);
   const authLoading = useAuthStore((s) => s.loading);
   const logout = useAuthStore((s) => s.logout);
   const registered = actor?.type === 'user';
+  const workspace = orgId
+    ? { type: 'organization' as const, id: orgId }
+    : { type: 'personal' as const };
 
   const [tab, setTab] = useState<TabKey>('all');
   const [query, setQuery] = useState('');
@@ -63,12 +67,16 @@ export function WorkspacePage() {
     }
     setLoading(true);
     try {
-      const list = await api.listDocuments(tab, query.trim() || undefined);
+      const list = await api.listDocuments(
+        tab,
+        query.trim() || undefined,
+        workspace,
+      );
       setDocs(list);
     } finally {
       setLoading(false);
     }
-  }, [registered, tab, query]);
+  }, [registered, tab, query, orgId]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -90,6 +98,8 @@ export function WorkspacePage() {
             ? t('workspace.demoDocTitle')
             : untitledDocumentTitle(currentLocale()),
         template,
+        workspaceType: workspace.type,
+        workspaceId: workspace.type === 'organization' ? workspace.id : undefined,
       });
       navigate(canvasPath(res.id));
     } finally {
@@ -142,6 +152,7 @@ export function WorkspacePage() {
               </span>
             </div>
           </Link>
+          {registered && <WorkspaceSwitcher orgId={orgId} />}
         </div>
 
         <div className="flex-1 max-w-md relative">
@@ -219,10 +230,10 @@ export function WorkspacePage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E5E7EB]">
           <div>
             <h1 className="text-[20px] font-semibold text-[#111827]">
-              {t('workspace.heading')}
+              {orgId ? t('org.workspaceHeading') : t('workspace.heading')}
             </h1>
             <p className="text-[13px] text-[#6B7280] mt-1">
-              {t('workspace.subtitle')}
+              {orgId ? t('org.workspaceSubtitle') : t('workspace.subtitle')}
             </p>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
@@ -479,9 +490,14 @@ export function WorkspacePage() {
         open={aiSketchOpen}
         onOpenChange={setAiSketchOpen}
         mode="workspace"
+        workspaceType={workspace.type}
+        workspaceId={workspace.type === 'organization' ? workspace.id : undefined}
         onApply={async ({ title, nodes, edges }) => {
           const res = await api.createDocument({
             title,
+            workspaceType: workspace.type,
+            workspaceId:
+              workspace.type === 'organization' ? workspace.id : undefined,
             initialDiagram: { nodes, edges },
           });
           navigate(canvasPath(res.id));

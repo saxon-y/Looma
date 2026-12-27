@@ -1,0 +1,48 @@
+name: 功能建议
+description: 提出与当前产品范围相符的改进
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先阅读产品边界。超出当前范围的建议可能不会被接受。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 要解决的问题
+      description: 谁在什么场景下遇到了什么困难？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 希望产品如何表现？
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 其他方案
+      description: 你考虑过哪些替代做法？
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: 相关区域
+      options:
+        - 工作台 / 文档管理
+        - 画布绘制
+        - 实时协同
+        - 评论 / 分享 / 权限
+        - 导出 / 版本
+        - AI 建图 / 模型设置
+        - 登录 / 账号
+        - 企业空间 / 套餐
+        - 自托管 / 部署
+        - 文档 / 多语言
+        - 其他
+    validations:
+      required: true

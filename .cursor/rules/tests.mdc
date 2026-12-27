@@ -1,0 +1,12 @@
+---
+description: Server tests use looma_test and must truncate every business table
+globs: apps/server/tests/**/*.ts,apps/server/src/db/schema.ts,drizzle/**
+alwaysApply: false
+---
+
+# 测试
+
+- 测试只连 `looma_test`。不要对开发库 `looma` 跑 `pnpm test`。
+- 新增业务表后，把表名加入 `apps/server/tests/test-database.ts` 的 `BUSINESS_TABLES`，注意外键顺序。
+- 改 `@looma/shared` 后先 `pnpm --filter @looma/shared build`，再 `pnpm test`。
+- 组织、空间、配额相关用例放 `apps/server/tests/organizations.test.ts`，或按现有文件拆分。

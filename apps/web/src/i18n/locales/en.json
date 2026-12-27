@@ -8,7 +8,9 @@
     "marketingTitle": "Looma — Real-time collaborative canvas",
     "docsTitle": "Looma docs",
     "notFoundTitle": "Page not found",
-    "settingsTitle": "Settings"
+    "settingsTitle": "Settings",
+    "orgTitle": "Organization",
+    "inviteTitle": "Organization invite"
   },
   "language": {
     "label": "Language"
@@ -625,6 +627,7 @@
       "index": "Overview",
       "gettingStarted": "Getting started",
       "workspace": "Workspace",
+      "billing": "Plans and quotas",
       "drawing": "Drawing on the canvas",
       "styles": "Styles and layout",
       "library": "Shape library",
@@ -636,6 +639,7 @@
       "sketchAi": "AI diagram",
       "selfHost": "Self-hosting",
       "development": "Local development",
+      "contributing": "Contributing",
       "faq": "FAQ"
     },
     "missingTitle": "Document not found",
@@ -699,7 +703,19 @@
     "AI_MODEL_URL_INVALID": "The API URL must start with http:// or https://",
     "AI_MODEL_NAME_REQUIRED": "Enter a display name",
     "AI_MODEL_ID_REQUIRED": "Enter a model ID",
-    "AI_MODEL_NOT_ENABLED": "Enable this model before making it primary"
+    "AI_MODEL_NOT_ENABLED": "Enable this model before making it primary",
+    "ORG_NAME_REQUIRED": "Enter an organization name",
+    "ORG_NAME_TOO_LONG": "Organization name can be at most 80 characters",
+    "ORG_NOT_FOUND": "Organization not found or disabled",
+    "ORG_FORBIDDEN": "You do not have permission in this organization",
+    "ORG_CREATE_FAILED": "Could not create the organization",
+    "ORG_ALREADY_MEMBER": "This user is already a member",
+    "ORG_SEAT_LIMIT": "No seats left in this organization",
+    "ORG_INVITE_NOT_FOUND": "Invite not found or expired",
+    "ORG_INVITE_EMAIL_MISMATCH": "Sign in with the invited email to accept",
+    "ORG_MEMBER_NOT_FOUND": "Member not found",
+    "ORG_OWNER_LOCKED": "The organization owner cannot be changed or removed",
+    "QUOTA_EXHAUSTED": "This workspace has used up its quota"
   },
   "settings": {
     "title": "Settings",
@@ -739,5 +755,51 @@
     "delete": "Delete",
     "loadFailed": "Could not load model settings",
     "saveFailed": "Could not save model settings"
+  },
+  "org": {
+    "personalSpace": "Personal space",
+    "create": "Create organization",
+    "namePlaceholder": "Organization name",
+    "createFailed": "Could not create the organization",
+    "manage": "Manage organization",
+    "manageHint": "Invite personal accounts to join. Members can then open the organization space. Organization usage is charged to that organization. See Plans and quotas in the docs.",
+    "backToSpace": "Back to organization space",
+    "workspaceHeading": "Organization flowcharts",
+    "workspaceSubtitle": "Documents here belong to this organization, and usage is recorded against its quota.",
+    "tabMembers": "Members",
+    "tabUsage": "Usage",
+    "inviteTitle": "Invite members",
+    "inviteHint": "Enter an email that is registered or will register. Accepting the invite uses one seat.",
+    "inviteEmail": "Member email",
+    "sendInvite": "Send invite",
+    "invited": "Invite created",
+    "inviteFailed": "Could not send the invite",
+    "inviteLink": "Invite link",
+    "pendingInvites": "Pending invites",
+    "revokeInvite": "Revoke",
+    "roleMember": "Member",
+    "roleAdmin": "Admin",
+    "makeAdmin": "Make admin",
+    "makeMember": "Make member",
+    "removeMember": "Remove",
+    "usageHint": "Usage is recorded now. Plan limits are not written yet. See Plans and quotas in the docs for the baseline.",
+    "seats": "Seats",
+    "unlimited": "No limit set",
+    "loadFailed": "Could not load the organization",
+    "acceptTitle": "Join organization",
+    "acceptHint": "You are invited to {{org}}. Sign in with {{email}} to accept.",
+    "accept": "Accept invite",
+    "alreadyAccepted": "Invite already accepted",
+    "acceptFailed": "Could not accept the invite",
+    "inviteInvalid": "This invite is invalid or expired",
+    "role": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "metric": {
+      "documents": "Documents",
+      "ai_generations": "AI diagrams"
+    }
   }
 }

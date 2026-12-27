@@ -3,6 +3,7 @@ import type {
   AiModelDTO,
   AiModelProvider,
   AiStatusDTO,
+  BillingContextDTO,
   CommentMessageDTO,
   CommentThreadDTO,
   DocumentDetailDTO,
@@ -12,7 +13,12 @@ import type {
   LinkPermission,
   MemberRole,
   NormalizedSketchResult,
+  OrganizationDetailDTO,
+  OrganizationInviteDTO,
+  OrganizationSummaryDTO,
   VersionSnapshotDTO,
+  WorkspaceSummaryDTO,
+  WorkspaceType,
 } from '@looma/shared';
 import { currentLocale } from '../i18n';
 
@@ -130,15 +136,25 @@ export const api = {
   logout: () =>
     request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
 
-  listDocuments: (tab: string, q?: string) => {
+  listDocuments: (
+    tab: string,
+    q?: string,
+    workspace?: { type: WorkspaceType; id?: string },
+  ) => {
     const params = new URLSearchParams({ tab });
     if (q) params.set('q', q);
+    if (workspace?.type === 'organization' && workspace.id) {
+      params.set('workspaceType', 'organization');
+      params.set('workspaceId', workspace.id);
+    }
     return request<DocumentSummaryDTO[]>(`/api/documents?${params.toString()}`);
   },
 
   createDocument: (body: {
     title?: string;
     template?: 'blank' | 'registration-demo';
+    workspaceType?: WorkspaceType;
+    workspaceId?: string;
     initialDiagram?: { nodes: FlowNodeModel[]; edges: FlowEdgeModel[] };
   }) =>
     request<{ id: string; linkToken: string }>('/api/documents', {
@@ -151,6 +167,8 @@ export const api = {
       imageDataUrl: string;
       docId?: string;
       shareToken?: string | null;
+      workspaceType?: WorkspaceType;
+      workspaceId?: string;
       hint?: string;
       detailLevel?: 'auto' | 'high';
     },
@@ -172,6 +190,8 @@ export const api = {
           imageDataUrl: string;
           docId?: string;
           shareToken?: string | null;
+          workspaceType?: WorkspaceType;
+          workspaceId?: string;
           hint?: string;
           detailLevel?: 'auto' | 'high';
         }
@@ -180,6 +200,8 @@ export const api = {
           content: string;
           docId?: string;
           shareToken?: string | null;
+          workspaceType?: WorkspaceType;
+          workspaceId?: string;
           hint?: string;
         },
     signal?: AbortSignal,
@@ -194,6 +216,72 @@ export const api = {
     }),
 
   getAiStatus: () => request<AiStatusDTO>('/api/ai/status'),
+
+  listWorkspaces: () =>
+    request<{
+      billing: BillingContextDTO;
+      workspaces: WorkspaceSummaryDTO[];
+    }>('/api/workspaces'),
+
+  createOrganization: (body: { name: string }) =>
+    request<OrganizationSummaryDTO>('/api/organizations', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  getOrganization: (id: string) =>
+    request<OrganizationDetailDTO>(`/api/organizations/${id}`),
+
+  updateOrganization: (id: string, body: { name: string }) =>
+    request<OrganizationSummaryDTO>(`/api/organizations/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+
+  inviteOrganizationMember: (
+    id: string,
+    body: { email: string; role?: 'admin' | 'member' },
+  ) =>
+    request<OrganizationInviteDTO>(`/api/organizations/${id}/invites`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  revokeOrganizationInvite: (id: string, inviteId: string) =>
+    request<{ ok: boolean }>(`/api/organizations/${id}/invites/${inviteId}`, {
+      method: 'DELETE',
+    }),
+
+  updateOrganizationMember: (
+    id: string,
+    userId: string,
+    body: { role: 'admin' | 'member' },
+  ) =>
+    request<{ ok: boolean }>(`/api/organizations/${id}/members/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+
+  removeOrganizationMember: (id: string, userId: string) =>
+    request<{ ok: boolean }>(`/api/organizations/${id}/members/${userId}`, {
+      method: 'DELETE',
+    }),
+
+  getInvite: (token: string) =>
+    request<{
+      orgId: string;
+      orgName: string;
+      email: string;
+      role: 'admin' | 'member';
+      expiresAt: string;
+      accepted: boolean;
+    }>(`/api/invites/${encodeURIComponent(token)}`),
+
+  acceptInvite: (token: string) =>
+    request<OrganizationSummaryDTO>(
+      `/api/invites/${encodeURIComponent(token)}/accept`,
+      { method: 'POST' },
+    ),
 
   listAiModels: () => request<AiModelDTO[]>('/api/settings/ai-models'),
 

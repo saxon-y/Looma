@@ -6,6 +6,7 @@ Looma is a web canvas for real-time collaboration. Product, engineering, QA, and
 
 - [Getting started](getting-started.md): create an account, open the workspace, and make the first diagram
 - [Workspace](workspace.md): search, rename, duplicate, trash, and the sample template
+- [Plans and quotas](billing.md): Personal Free, Personal Pro, Enterprise, and workspace billing
 - [Drawing on the canvas](drawing.md): tools, shapes, connectors, inserts, and canvas controls
 - [Styles and layout](styles.md): palettes, fills, fonts, alignment, and the current style
 - [Shape library](library.md): public shapes and groups you save
@@ -23,7 +24,8 @@ Looma is a web canvas for real-time collaboration. Product, engineering, QA, and
 
 - [Self-hosting](self-host.md): Docker Compose and environment variables
 - [Local development](development.md): install, run, and test
-- [FAQ](faq.md): guest access, AI setup, export, and language
+- [Contributing](contributing.md): report issues, submit changes, and keep docs in sync
+- [FAQ](faq.md): guest access, AI setup, export, language, and plans
 
 ## Product scope
 

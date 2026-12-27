@@ -22,6 +22,8 @@ Avant d’écrire sur le canevas, vous pouvez comparer le matériau d’origine 
 
 Sur le canevas, vous pouvez ajouter au schéma actuel ou le remplacer. Tout le lot peut être annulé en une étape. Depuis l’espace, la génération peut créer directement un nouveau document.
 
+Une génération qui appelle un modèle compte dans le quota IA de l’espace courant. L’analyse locale d’un Mermaid valide ne compte pas. Voir [Offres et quotas](billing.md).
+
 ## Configuration
 
 Le schéma IA utilise les modèles configurés dans Réglages → Modèles IA. La reconnaissance d’image nécessite un modèle multimodal ; la génération de texte n’a besoin que du texte. La reconnaissance d’image et la génération de texte ordinaire restent indisponibles tant qu’aucun modèle n’est activé. Un texte Mermaid valide peut encore être analysé sans modèle configuré. Vous pouvez activer un modèle principal et un modèle de secours ; si le principal échoue ou expire, le serveur réessaie avec le secours.

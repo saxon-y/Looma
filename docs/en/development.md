@@ -31,6 +31,7 @@ Development and production both listen on port `3000`. HTTP API, WebSocket (`/ws
 | `pnpm start` | Start the built services in production mode |
 | `pnpm typecheck` | Type-check the whole repo |
 | `pnpm test` | Run Vitest tests |
+| `pnpm check:compliance` | Check that locale strings, docs pages, and migrations are complete |
 
 ## Docs and languages
 
@@ -38,5 +39,8 @@ Development and production both listen on port `3000`. HTTP API, WebSocket (`/ws
 - Marketing and docs locales: default language has no prefix; other languages use `/en`, `/ja`, and `/fr`
 - Product docs source: `docs/{locale}/`
 - Engineering specs: `requirements.md`, `architecture.md`, `i18n.md`, `ai-settings.md`
+- Agent rules and skills: `AGENTS.md`, `.cursor/rules/`, `.cursor/skills/`
 
 To add a language, register it in `packages/shared/src/locale-registry.ts`, then add UI JSON, system strings, marketing copy, and `docs/{locale}/`. When you add a docs page, also update `apps/web/src/docs/catalog.ts`.
+
+Read [Contributing](contributing.md) before you submit a change.

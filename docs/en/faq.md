@@ -20,6 +20,18 @@ No. The personal library stays in this browser. Public shapes are available to e
 
 No. Each collaborator can use a different interface language. Node text, comments, and titles stay in the author’s original language.
 
+## Does joining an organization upgrade my personal space to Pro?
+
+No. A personal plan applies only to the personal space. An organization plan applies only to that organization space. See [Plans and quotas](billing.md).
+
+## Does a teammate invited to one document take an organization seat?
+
+No. Seats count only organization members who accepted an invite. People invited to a single document do not take a seat, and usage stays on the workspace that owns the document.
+
+## Are plan limits enforced yet?
+
+Not yet. The product records document counts and AI diagram runs. Numeric limits are not written yet, and online checkout is not connected. See [Plans and quotas](billing.md) for the baseline.
+
 ## How do I host Looma myself?
 
-Use Docker Compose in the repository to start the app, MySQL, and Redis together. See [Self-hosting](self-host.md).
+Use Docker Compose in the repository to start the app, MySQL, and Redis together. A self-hosted site does not enable online checkout by default, and does not enforce the hosted plan limits. See [Self-hosting](self-host.md).

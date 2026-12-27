@@ -16,6 +16,7 @@ import { registerAiRoutes } from './routes/ai.js';
 import { registerSettingsRoutes } from './routes/settings.js';
 import { registerCommentRoutes } from './routes/comments.js';
 import { registerDocumentRoutes } from './routes/documents.js';
+import { registerOrganizationRoutes } from './routes/organizations.js';
 import { registerVersionRoutes } from './routes/versions.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -79,6 +80,9 @@ export async function createApp(
       routes: [
         { path: '/', title: 'Looma' },
         { path: '/app', title: 'Looma 工作台' },
+        { path: '/app/o/:orgId', title: 'Looma 企业空间' },
+        { path: '/orgs/:orgId', title: 'Looma 企业' },
+        { path: '/invites/:token', title: 'Looma 企业邀请' },
         { path: '/settings', title: 'Looma 设置' },
         { path: '/settings/:section', title: 'Looma 设置' },
         { path: '/docs', title: 'Looma Docs' },
@@ -91,6 +95,7 @@ export async function createApp(
   await registerAiRoutes(app);
   await registerSettingsRoutes(app);
   await registerDocumentRoutes(app);
+  await registerOrganizationRoutes(app);
   await registerCommentRoutes(app);
   await registerVersionRoutes(app);
 

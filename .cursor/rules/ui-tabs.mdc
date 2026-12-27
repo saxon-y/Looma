@@ -1,0 +1,21 @@
+---
+description: Tab menus use an underline highlight, not button or pill styles
+globs: apps/web/**/*.tsx
+alwaysApply: false
+---
+
+# Tab menus
+
+Horizontal tab menus that switch a view, filter, or mode must use an underline highlight. Do not use filled buttons, pills, or a segmented gray track.
+
+Use `UnderlineTabs` from `apps/web/src/components/UnderlineTabs.tsx`. Active tab: 2px `#2563EB` bottom border and `#111827` text. Inactive tab: transparent bottom border and `#6B7280` text.
+
+```tsx
+// ❌ BAD
+<button className={active ? 'bg-[#1F2937] text-white' : 'text-[#6B7280]'}>
+
+// ✅ GOOD
+<UnderlineTabs value={tab} onChange={setTab} items={items} />
+```
+
+This applies to tab menus such as AI 建图的图片/文本、插入方式、工作台筛选、登录方式、右侧样式/评论和评论筛选。Primary actions, icon tools, sidebar navigation, and option cards with descriptions stay as buttons or links.

@@ -6,6 +6,8 @@ Looma est un canevas web de collaboration en temps réel. Les équipes produit, 
 
 Dépôt : [saxon-y/Looma](https://github.com/saxon-y/Looma)
 
+[![Release](https://img.shields.io/github/v/release/saxon-y/Looma?display_name=tag)](https://github.com/saxon-y/Looma/releases)
+
 La page de présentation est `/`, et l’espace de travail est `/app`. La documentation produit se trouve dans [`docs/fr`](./docs/fr/index.md) et reste disponible à `/fr/docs` après déploiement.
 
 ## Fonctionnalités
@@ -18,7 +20,7 @@ La page de présentation est `/`, et l’espace de travail est `/app`. La docume
 - **Export et versions** : import/export SVG / PNG / PDF / PPTX / `.looma.json`, instantanés automatiques et versions nommées
 - **Schéma IA** : téléverser un croquis ou une capture, ou coller du Markdown / Mermaid / une description, pour générer un organigramme vectoriel éditable
 
-Voir [requirements.md](./requirements.md) pour le périmètre produit et [architecture.md](./architecture.md) pour l’architecture et les règles visuelles. La documentation utilisateur est dans [docs/fr](./docs/fr/index.md).
+Voir [requirements.md](./requirements.md) pour le périmètre produit et [architecture.md](./architecture.md) pour l’architecture et les règles visuelles. La documentation utilisateur est dans [docs/fr](./docs/fr/index.md). Pour contribuer, lisez [CONTRIBUTING.fr.md](./CONTRIBUTING.fr.md).
 
 ## Stack
 
@@ -45,6 +47,8 @@ looma/
 ├── architecture.md
 ├── requirements.md
 ├── i18n.md
+├── AGENTS.md                # Point d’entrée des règles et skills agent
+├── CONTRIBUTING.md          # Guide de contribution
 ├── Dockerfile
 ├── docker-compose.yml
 └── package.json
@@ -125,6 +129,7 @@ Les modèles de reconnaissance se configurent dans Réglages → Modèles IA apr
 | `pnpm start` | Démarrer les services construits en mode production |
 | `pnpm typecheck` | Vérifier TypeScript sur tout le dépôt |
 | `pnpm test` | Lancer les tests Vitest |
+| `pnpm check:compliance` | Vérifier que textes, pages de documentation et migrations sont complets |
 | `pnpm db:generate` | Générer les migrations depuis le schéma |
 | `pnpm db:migrate` | Appliquer les migrations |
 
@@ -160,6 +165,12 @@ pnpm db:migrate
 pnpm start
 ```
 
+Après la publication d’une version, vous pouvez récupérer l’image construite par GitHub. Tant que la première publication n’est pas terminée, continuez à construire en local.
+
+```bash
+docker pull ghcr.io/saxon-y/looma:0.0.1
+```
+
 Construire seulement l’image applicative et se connecter à une base externe :
 
 ```bash
@@ -172,4 +183,4 @@ docker run --rm -p 3000:3000 \
 
 ## Licence
 
-Ce projet est publié sous [licence MIT](./LICENSE).
+Ce projet est publié sous [licence MIT](./LICENSE). Voir [CONTRIBUTING.fr.md](./CONTRIBUTING.fr.md) pour contribuer.

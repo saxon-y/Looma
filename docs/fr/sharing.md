@@ -20,6 +20,8 @@ Même si un lien est réglé sur commentaire ou édition, les invités et les vi
 
 Le propriétaire peut inviter des membres par compte et définir chaque rôle. Si le propriétaire restreint l’accès, les connexions qui ne sont plus autorisées sont rétrogradées immédiatement.
 
+Les membres actifs d’une organisation peuvent voir par défaut les documents de cet espace d’organisation. Une personne invitée sur un seul document ne prend pas de siège. Voir [Offres et quotas](billing.md) pour les sièges et l’usage.
+
 ## URL de partage
 
 Les liens de partage gardent la forme `/canvas/:id?shareToken=...`. La langue d’interface n’est pas écrite dans ce chemin, afin que des collègues puissent ouvrir le même document dans des langues différentes.
