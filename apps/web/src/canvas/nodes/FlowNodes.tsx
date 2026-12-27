@@ -8,15 +8,22 @@ import {
 import { Plus } from 'lucide-react';
 import {
   hasMinRole,
+  lineDasharray,
+  freedrawSvgPath,
+  pointsToPath,
+  roughEllipsePath,
+  roughRectPath,
   type FlowNodeModel,
   type HandlePosition,
 } from '@looma/shared';
 import { useTranslation } from 'react-i18next';
 import { useEditorStore } from '../../stores/useEditorStore';
+import { cssFill, nodeFontFamily } from '../shapePaint';
 
 export interface CustomFlowNodeData extends Record<string, unknown> {
   model: FlowNodeModel;
   onTextChange: (nodeId: string, text: string) => void;
+  onResizeStart: (nodeId: string) => void;
   onResizeEnd: (
     nodeId: string,
     width: number,
@@ -42,9 +49,9 @@ const QUICK_EXTEND_POS: Record<HandlePosition, string> = {
   left: '-left-7 top-1/2 -translate-y-1/2',
 };
 
-function BaseFlowNodeInner({ id, data, selected }: NodeProps) {
+function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveHeight }: NodeProps) {
   const { t } = useTranslation();
-  const { model, onTextChange, onResizeEnd, onQuickExtend } =
+  const { model, onTextChange, onResizeStart, onResizeEnd, onQuickExtend } =
     data as CustomFlowNodeData;
 
   const myRole = useEditorStore((s) => s.myRole);
@@ -83,9 +90,12 @@ function BaseFlowNodeInner({ id, data, selected }: NodeProps) {
     }
   }, [model.text, isEditing, id, model.height, model.width, model.x, model.y, model.type, onResizeEnd]);
 
-  const { style, width, height, type } = model;
-  const strokeDash = style.lineStyle === 'dashed' ? '6 4' : undefined;
+  const { style, type } = model;
+  const width = liveWidth ?? model.width;
+  const height = liveHeight ?? model.height;
+  const strokeDash = lineDasharray(style.lineStyle);
   const isFrame = type === 'frame';
+  const isLinear = type === 'freedraw' || type === 'line';
   const showQuickExtend =
     selected &&
     selectedCount === 1 &&
@@ -93,6 +103,9 @@ function BaseFlowNodeInner({ id, data, selected }: NodeProps) {
     !isEditing &&
     !isFrame &&
     type !== 'text' &&
+    type !== 'image' &&
+    type !== 'embed' &&
+    !isLinear &&
     activeTool === 'select';
 
   const alignClass =
@@ -102,40 +115,146 @@ function BaseFlowNodeInner({ id, data, selected }: NodeProps) {
         ? 'text-right justify-end'
         : 'text-center justify-center';
 
+  const fillCss = cssFill(style);
+  const strokeColor = selected ? '#2563EB' : style.stroke;
+  const borderCss = `${style.strokeWidth}px ${style.lineStyle === 'dotted' ? 'dotted' : style.lineStyle} ${strokeColor}`;
+  const roughness = style.roughness ?? 0;
+  const svgFill = style.fillStyle === 'none' ? 'none' : style.fill;
+
+  const renderRoughPath = (d: string) => (
+    <svg className="w-full h-full overflow-visible block" viewBox={`0 0 ${width} ${height}`}>
+      <path
+        d={d}
+        fill={svgFill}
+        stroke={strokeColor}
+        strokeWidth={style.strokeWidth}
+        strokeDasharray={strokeDash}
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+
   const renderShapeBackground = () => {
     if (isFrame) {
       return (
         <div
           className="w-full h-full rounded-[10px] transition-colors"
           style={{
-            background: style.fill,
-            border: `${style.strokeWidth}px dashed ${selected ? '#2563EB' : style.stroke}`,
+            background: fillCss,
+            border: `${style.strokeWidth}px dashed ${strokeColor}`,
           }}
         />
       );
     }
 
     if (type === 'startEnd') {
+      if (roughness > 0) {
+        return renderRoughPath(
+          roughEllipsePath(width / 2, height / 2, width / 2, height / 2, id, roughness),
+        );
+      }
       return (
         <div
           className="w-full h-full rounded-full"
           style={{
-            background: style.fill,
-            border: `${style.strokeWidth}px ${style.lineStyle} ${style.stroke}`,
+            background: fillCss,
+            border: borderCss,
           }}
         />
       );
     }
 
-    if (type === 'process') {
+    if (type === 'ellipse') {
+      if (roughness > 0) {
+        return renderRoughPath(
+          roughEllipsePath(width / 2, height / 2, width / 2, height / 2, id, roughness),
+        );
+      }
       return (
         <div
-          className="w-full h-full rounded-[7px]"
+          className="w-full h-full"
           style={{
-            background: style.fill,
-            border: `${style.strokeWidth}px ${style.lineStyle} ${style.stroke}`,
+            background: fillCss,
+            border: borderCss,
+            borderRadius: '50%',
           }}
         />
+      );
+    }
+
+    if (type === 'process' || type === 'sticky' || type === 'embed') {
+      if (roughness > 0) {
+        return renderRoughPath(roughRectPath(1, 1, width - 2, height - 2, id, roughness));
+      }
+      return (
+        <div
+          className={`w-full h-full ${type === 'sticky' ? 'rounded-[4px] shadow-[0_1px_4px_rgba(0,0,0,0.06)]' : 'rounded-[7px]'}`}
+          style={{
+            background: fillCss,
+            border: borderCss,
+          }}
+        />
+      );
+    }
+
+    if (type === 'image') {
+      const crop = model.crop;
+      return (
+        <div className="w-full h-full overflow-hidden rounded-[6px] bg-[#F3F4F6] border border-[#E5E7EB]">
+          {model.imageSrc ? (
+            <img
+              src={model.imageSrc}
+              alt=""
+              draggable={false}
+              className="w-full h-full object-cover pointer-events-none"
+              style={
+                crop
+                  ? {
+                      objectFit: 'none',
+                      objectPosition: `${-crop.x * 100}% ${-crop.y * 100}%`,
+                      width: `${100 / crop.width}%`,
+                      height: `${100 / crop.height}%`,
+                      maxWidth: 'none',
+                    }
+                  : undefined
+              }
+            />
+          ) : null}
+        </div>
+      );
+    }
+
+    if (type === 'freedraw' || type === 'line') {
+      const pts =
+        model.points && model.points.length >= 2
+          ? model.points
+          : [
+              { x: 0, y: height / 2 },
+              { x: width, y: height / 2 },
+            ];
+      const paint = selected ? '#2563EB' : style.stroke;
+      if (type === 'freedraw') {
+        const d = freedrawSvgPath(pts, style.strokeWidth);
+        return (
+          <svg className="w-full h-full overflow-visible block" viewBox={`0 0 ${width} ${height}`}>
+            <path d={d} fill={paint} stroke="none" />
+          </svg>
+        );
+      }
+      const d = pointsToPath(pts);
+      return (
+        <svg className="w-full h-full overflow-visible block" viewBox={`0 0 ${width} ${height}`}>
+          <path
+            d={d}
+            fill="none"
+            stroke={paint}
+            strokeWidth={style.strokeWidth}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray={strokeDash}
+            markerEnd={model.arrowEnd ? 'url(#rf-arrowClosed-1F2937)' : undefined}
+          />
+        </svg>
       );
     }
 
@@ -213,7 +332,7 @@ function BaseFlowNodeInner({ id, data, selected }: NodeProps) {
   return (
     <div
       className="group relative select-none"
-      style={{ width, height }}
+      style={{ width, height, opacity: style.opacity ?? 1 }}
       onDoubleClick={(e) => {
         if (!canEdit || activeTool === 'comment') return;
         e.stopPropagation();
@@ -233,6 +352,9 @@ function BaseFlowNodeInner({ id, data, selected }: NodeProps) {
             borderRadius: 2,
             background: '#FFFFFF',
             border: '1.5px solid #2563EB',
+          }}
+          onResizeStart={() => {
+            onResizeStart(id);
           }}
           onResizeEnd={(_e, params) => {
             onResizeEnd(id, params.width, params.height, params.x, params.y);
@@ -316,18 +438,32 @@ function BaseFlowNodeInner({ id, data, selected }: NodeProps) {
                 }
                 e.stopPropagation();
               }}
+              className="nodrag nowheel w-full resize-none bg-transparent font-medium leading-[1.4] outline-none"
               style={{
                 color: style.textColor,
                 textAlign: style.textAlign,
+                fontSize: style.fontSize ?? 14,
+                fontFamily: nodeFontFamily(style),
               }}
-              className="nodrag nowheel w-full resize-none bg-transparent text-[14px] font-medium leading-[1.4] outline-none"
             />
-          ) : (
+          ) : type === 'embed' && model.embedUrl ? (
+            <iframe
+              title={model.embedUrl}
+              src={model.embedUrl}
+              className="nodrag nowheel w-full h-full rounded-[6px] bg-white"
+              sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+              referrerPolicy="no-referrer"
+            />
+          ) : type === 'image' || type === 'freedraw' || type === 'line' ? null : (
             <div
-              className="w-full text-[14px] font-medium leading-[1.4] whitespace-pre-wrap break-words overflow-hidden"
+              className={`w-full font-medium leading-[1.4] whitespace-pre-wrap break-words overflow-hidden ${
+                type === 'sticky' ? 'self-start pt-2' : ''
+              }`}
               style={{
                 color: style.textColor,
                 textAlign: style.textAlign,
+                fontSize: style.fontSize ?? 14,
+                fontFamily: nodeFontFamily(style),
               }}
             >
               {model.text}
@@ -336,8 +472,23 @@ function BaseFlowNodeInner({ id, data, selected }: NodeProps) {
         </div>
       )}
 
+      {model.hyperlink && (
+        <a
+          href={model.hyperlink}
+          target="_blank"
+          rel="noreferrer"
+          className="nodrag absolute -top-2 -right-2 w-5 h-5 rounded-full bg-white border border-[#BFDBFE] text-[#2563EB] text-[10px] flex items-center justify-center"
+          title={model.hyperlink}
+          onClick={(e) => e.stopPropagation()}
+        >
+          ↗
+        </a>
+      )}
+
       {/* Four-direction connection handles (hidden until hover or connector tool) */}
       {!isFrame &&
+        type !== 'freedraw' &&
+        type !== 'line' &&
         HANDLE_SPECS.map((h) => (
           <Handle
             key={h.id}
@@ -383,4 +534,10 @@ export const FLOW_NODE_TYPES = {
   subprocess: BaseFlowNode,
   text: BaseFlowNode,
   frame: BaseFlowNode,
+  ellipse: BaseFlowNode,
+  sticky: BaseFlowNode,
+  image: BaseFlowNode,
+  embed: BaseFlowNode,
+  freedraw: BaseFlowNode,
+  line: BaseFlowNode,
 } as const;

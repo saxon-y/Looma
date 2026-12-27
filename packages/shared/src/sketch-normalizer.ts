@@ -79,9 +79,22 @@ export const rawVlmFlowchartSchema = z.object({
   edges: z.array(rawVlmEdgeSchema).max(400).default([]),
 });
 
+export const rawGeneratedNodeSchema = rawVlmNodeSchema.extend({
+  x: z.number().finite().min(-400).max(4000).optional(),
+  y: z.number().finite().min(-400).max(4000).optional(),
+});
+
+export const rawGeneratedFlowchartSchema = z.object({
+  title: z.string().trim().max(120).optional().default(''),
+  summary: z.string().trim().max(300).optional().default(''),
+  nodes: z.array(rawGeneratedNodeSchema).max(200),
+  edges: z.array(rawVlmEdgeSchema).max(400).default([]),
+});
+
 export type RawVlmNode = z.infer<typeof rawVlmNodeSchema>;
 export type RawVlmEdge = z.infer<typeof rawVlmEdgeSchema>;
 export type RawVlmFlowchart = z.infer<typeof rawVlmFlowchartSchema>;
+export type RawGeneratedFlowchart = z.infer<typeof rawGeneratedFlowchartSchema>;
 
 export interface NormalizedSketchResult {
   title: string;
@@ -114,7 +127,7 @@ function visualLineUnits(line: string): number {
   return units;
 }
 
-function computeMinimumDimensions(
+export function computeMinimumDimensions(
   type: FlowNodeType,
   text: string,
 ): { width: number; height: number } {
@@ -276,6 +289,53 @@ function chooseHandles(
     return { sourceHandle: 'right', targetHandle: 'left' };
   }
   return { sourceHandle: 'left', targetHandle: 'right' };
+}
+
+function verticalDistance(
+  src: { y: number; height: number },
+  tgt: { y: number; height: number },
+): number {
+  return Math.abs(tgt.y + tgt.height / 2 - (src.y + src.height / 2));
+}
+
+/**
+ * When several outgoing edges would share the same vertical corridor,
+ * keep the nearest successor on the main axis and route the rest sideways
+ * so branch labels stay readable.
+ */
+function spreadBranchHandles(
+  edges: Array<{
+    src: WorkingNode;
+    tgt: WorkingNode;
+    sourceHandle: HandlePosition;
+    targetHandle: HandlePosition;
+  }>,
+): void {
+  const bySource = new Map<string, typeof edges>();
+  for (const edge of edges) {
+    const list = bySource.get(edge.src.id) ?? [];
+    list.push(edge);
+    bySource.set(edge.src.id, list);
+  }
+
+  for (const group of bySource.values()) {
+    if (group.length < 2) continue;
+    const downward = group.filter((edge) => edge.sourceHandle === 'bottom');
+    const upward = group.filter((edge) => edge.sourceHandle === 'top');
+    for (const aligned of [downward, upward]) {
+      if (aligned.length < 2) continue;
+      aligned.sort(
+        (a, b) =>
+          verticalDistance(a.src, a.tgt) - verticalDistance(b.src, b.tgt) ||
+          a.tgt.x - b.tgt.x,
+      );
+      aligned.slice(1).forEach((edge, index) => {
+        const side: HandlePosition = index % 2 === 0 ? 'right' : 'left';
+        edge.sourceHandle = side;
+        edge.targetHandle = side;
+      });
+    }
+  }
 }
 
 /**
@@ -538,7 +598,17 @@ export function normalizeVlmFlowchart(
 
   // Build sanitized FlowEdgeModel[] using true absolute positions for anchor calculation
   const seenEdgeKeys = new Set<string>();
-  const finalEdges: FlowEdgeModel[] = [];
+  const pendingEdges: Array<{
+    src: WorkingNode;
+    tgt: WorkingNode;
+    sourceHandle: HandlePosition;
+    targetHandle: HandlePosition;
+    routeType: EdgeRouteType;
+    lineStyle: LineStyle;
+    startArrow: ArrowType;
+    endArrow: ArrowType;
+    label: string;
+  }> = [];
 
   parsed.edges.forEach((e) => {
     const src = byRawId.get(e.source);
@@ -551,21 +621,35 @@ export function normalizeVlmFlowchart(
     seenEdgeKeys.add(dedupKey);
 
     const { sourceHandle, targetHandle } = chooseHandles(src, tgt);
-    finalEdges.push({
-      id: `ai_e_${finalEdges.length + 1}`,
-      source: src.id,
+    pendingEdges.push({
+      src,
+      tgt,
       sourceHandle,
-      target: tgt.id,
       targetHandle,
       routeType: (e.routeType ?? 'smoothstep') as EdgeRouteType,
       lineStyle: (e.lineStyle ?? 'solid') as LineStyle,
-      stroke: '#4B5563',
-      strokeWidth: 1.5,
       startArrow: (e.startArrow ?? 'none') as ArrowType,
       endArrow: (e.endArrow ?? 'arrowClosed') as ArrowType,
       label: cleanLabel,
     });
   });
+
+  spreadBranchHandles(pendingEdges);
+
+  const finalEdges: FlowEdgeModel[] = pendingEdges.map((edge, index) => ({
+    id: `ai_e_${index + 1}`,
+    source: edge.src.id,
+    sourceHandle: edge.sourceHandle,
+    target: edge.tgt.id,
+    targetHandle: edge.targetHandle,
+    routeType: edge.routeType,
+    lineStyle: edge.lineStyle,
+    stroke: '#4B5563',
+    strokeWidth: 1.5,
+    startArrow: edge.startArrow,
+    endArrow: edge.endArrow,
+    label: edge.label,
+  }));
 
   const stats = {
     nodeCount: regularNodes.length,

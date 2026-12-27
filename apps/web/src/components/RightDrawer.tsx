@@ -26,6 +26,7 @@ import {
   type ArrowType,
   type CommentThreadDTO,
   type EdgeRouteType,
+  type FlowNodeStyle,
 } from '@looma/shared';
 import { useTranslation } from 'react-i18next';
 import { formatRelativeTime } from '../i18n/format';
@@ -35,6 +36,7 @@ import { api } from '../lib/api';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useCommentStore } from '../stores/useCommentStore';
 import { useEditorStore } from '../stores/useEditorStore';
+import { UnderlineTabs } from './UnderlineTabs';
 
 interface RightDrawerProps {
   shareToken: string | null;
@@ -58,6 +60,10 @@ export function RightDrawer({
   const setRightPanelTab = useEditorStore((s) => s.setRightPanelTab);
   const selectedNodeIds = useEditorStore((s) => s.selectedNodeIds);
   const selectedEdgeIds = useEditorStore((s) => s.selectedEdgeIds);
+  const currentNodeStyle = useEditorStore((s) => s.currentNodeStyle);
+  const currentEdgeStyle = useEditorStore((s) => s.currentEdgeStyle);
+  const patchCurrentNodeStyle = useEditorStore((s) => s.patchCurrentNodeStyle);
+  const patchCurrentEdgeStyle = useEditorStore((s) => s.patchCurrentEdgeStyle);
   const commentFilter = useEditorStore((s) => s.commentFilter);
   const setCommentFilter = useEditorStore((s) => s.setCommentFilter);
   const hideCommentPins = useEditorStore((s) => s.hideCommentPins);
@@ -100,42 +106,55 @@ export function RightDrawer({
 
   const firstNode = selectedNodes[0];
   const firstEdge = selectedEdges[0];
+  const nodeStyle: FlowNodeStyle = firstNode?.style ?? currentNodeStyle;
+  const edgeStyle = firstEdge ?? currentEdgeStyle;
+  const showNodeStyle = Boolean(firstNode) || (!firstNode && !firstEdge);
+  const showEdgeStyle = Boolean(firstEdge) || (!firstNode && !firstEdge);
+
+  const applyNodePatch = (patch: Partial<FlowNodeStyle>) => {
+    if (!canEdit) return;
+    if (selectedNodeIds.length > 0) yjs.updateNodesStyle(selectedNodeIds, patch);
+    patchCurrentNodeStyle(patch);
+  };
+
+  const applyEdgePatch = (
+    patch: Partial<{
+      routeType: typeof currentEdgeStyle.routeType;
+      lineStyle: typeof currentEdgeStyle.lineStyle;
+      stroke: string;
+      strokeWidth: typeof currentEdgeStyle.strokeWidth;
+      startArrow: typeof currentEdgeStyle.startArrow;
+      endArrow: typeof currentEdgeStyle.endArrow;
+    }>,
+  ) => {
+    if (!canEdit) return;
+    if (selectedEdgeIds.length > 0) yjs.updateEdgesProps(selectedEdgeIds, patch);
+    patchCurrentEdgeStyle(patch);
+  };
 
   return (
     <aside className="w-[296px] h-full bg-white border-l border-[#E5E7EB] flex flex-col shrink-0 z-20">
       {/* Drawer Tab Header */}
-      <div className="h-10 px-3 border-b border-[#E5E7EB] flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setRightPanelTab('style')}
-            className={`px-2.5 py-1 rounded text-[12.5px] font-medium transition ${
-              rightPanelTab === 'style'
-                ? 'bg-[#EFF6FF] text-[#2563EB]'
-                : 'text-[#6B7280] hover:text-[#1F2937]'
-            }`}
-          >
-            {t('style.tab')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setRightPanelTab('comments')}
-            className={`px-2.5 py-1 rounded text-[12.5px] font-medium transition ${
-              rightPanelTab === 'comments'
-                ? 'bg-[#EFF6FF] text-[#2563EB]'
-                : 'text-[#6B7280] hover:text-[#1F2937]'
-            }`}
-          >
-            {t('style.commentsTab', {
-              count: threads.filter((thread) => thread.status === 'open').length,
-            })}
-          </button>
-        </div>
+      <div className="h-10 px-3 border-b border-[#E5E7EB] flex items-end justify-between">
+        <UnderlineTabs
+          bordered={false}
+          value={rightPanelTab === 'comments' ? 'comments' : 'style'}
+          onChange={setRightPanelTab}
+          items={[
+            { id: 'style', label: t('style.tab') },
+            {
+              id: 'comments',
+              label: t('style.commentsTab', {
+                count: threads.filter((thread) => thread.status === 'open').length,
+              }),
+            },
+          ]}
+        />
 
         <button
           type="button"
           onClick={() => setRightPanelTab('closed')}
-          className="p-1 rounded text-[#9CA3AF] hover:text-[#4B5563] hover:bg-[#F3F4F6]"
+          className="mb-2 p-1 rounded text-[#9CA3AF] hover:text-[#4B5563] hover:bg-[#F3F4F6]"
         >
           <X className="w-4 h-4" />
         </button>
@@ -150,8 +169,13 @@ export function RightDrawer({
             </p>
           )}
 
-          {firstNode && (
+          {showNodeStyle && (
             <>
+              {!firstNode && (
+                <p className="text-[12px] text-[#6B7280] bg-[#F9FAFB] border border-[#F3F4F6] rounded-md p-2.5">
+                  {t('style.currentHint')}
+                </p>
+              )}
               <div>
                 <div className="text-[11.5px] font-medium text-[#6B7280] mb-2">
                   {t('style.palette')}
@@ -159,8 +183,8 @@ export function RightDrawer({
                 <div className="grid grid-cols-6 gap-2">
                   {NODE_PALETTE.map((preset) => {
                     const active =
-                      firstNode.style.fill === preset.fill &&
-                      firstNode.style.stroke === preset.stroke;
+                      nodeStyle.fill === preset.fill &&
+                      nodeStyle.stroke === preset.stroke;
                     return (
                       <button
                         key={preset.id}
@@ -168,7 +192,7 @@ export function RightDrawer({
                         disabled={!canEdit}
                         title={t(`palette.${preset.id}`)}
                         onClick={() =>
-                          yjs.updateNodesStyle(selectedNodeIds, {
+                          applyNodePatch({
                             fill: preset.fill,
                             stroke: preset.stroke,
                             textColor: preset.textColor,
@@ -201,10 +225,10 @@ export function RightDrawer({
                         type="button"
                         disabled={!canEdit}
                         onClick={() =>
-                          yjs.updateNodesStyle(selectedNodeIds, { strokeWidth: w })
+                          applyNodePatch({ strokeWidth: w })
                         }
                         className={`flex-1 h-7 rounded border text-[11.5px] ${
-                          firstNode.style.strokeWidth === w
+                          nodeStyle.strokeWidth === w
                             ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
                             : 'border-[#E5E7EB] text-[#4B5563] hover:bg-[#F9FAFB]'
                         }`}
@@ -220,26 +244,243 @@ export function RightDrawer({
                     {t('style.borderStyle')}
                   </div>
                   <div className="flex gap-1">
-                    {(['solid', 'dashed'] as const).map((ls) => (
+                    {(['solid', 'dashed', 'dotted'] as const).map((ls) => (
                       <button
                         key={ls}
                         type="button"
                         disabled={!canEdit}
                         onClick={() =>
-                          yjs.updateNodesStyle(selectedNodeIds, { lineStyle: ls })
+                          applyNodePatch({ lineStyle: ls })
                         }
                         className={`flex-1 h-7 rounded border text-[11.5px] ${
-                          firstNode.style.lineStyle === ls
+                          nodeStyle.lineStyle === ls
                             ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
                             : 'border-[#E5E7EB] text-[#4B5563] hover:bg-[#F9FAFB]'
                         }`}
                       >
-                        {ls === 'solid' ? t('style.solid') : t('style.dashed')}
+                        {ls === 'solid'
+                          ? t('style.solid')
+                          : ls === 'dashed'
+                            ? t('style.dashed')
+                            : t('style.dotted')}
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
+                    {t('style.fillColor')}
+                  </div>
+                  <input
+                    type="color"
+                    disabled={!canEdit}
+                    value={/^#[0-9A-Fa-f]{6}$/.test(nodeStyle.fill) ? nodeStyle.fill : '#FFFFFF'}
+                    onChange={(e) => {
+                      if (document.activeElement !== e.currentTarget) return;
+                      applyNodePatch({ fill: e.target.value });
+                    }}
+                    className="w-full h-8 rounded border border-[#E5E7EB] bg-white"
+                  />
+                </label>
+                <label className="block">
+                  <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
+                    {t('style.strokeColor')}
+                  </div>
+                  <input
+                    type="color"
+                    disabled={!canEdit}
+                    value={/^#[0-9A-Fa-f]{6}$/.test(nodeStyle.stroke) ? nodeStyle.stroke : '#1F2937'}
+                    onChange={(e) => {
+                      if (document.activeElement !== e.currentTarget) return;
+                      applyNodePatch({ stroke: e.target.value });
+                    }}
+                    className="w-full h-8 rounded border border-[#E5E7EB] bg-white"
+                  />
+                </label>
+              </div>
+
+              <div>
+                <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
+                  {t('style.opacity')}
+                </div>
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  disabled={!canEdit}
+                  value={Math.round((nodeStyle.opacity ?? 1) * 100)}
+                  onChange={(e) => {
+                    if (document.activeElement !== e.currentTarget) return;
+                    applyNodePatch({
+                      opacity: Number(e.target.value) / 100,
+                    });
+                  }}
+                  className="w-full"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
+                    {t('style.fontFamily')}
+                  </div>
+                  <select
+                    disabled={!canEdit}
+                    value={nodeStyle.fontFamily ?? 'sans'}
+                    onChange={(e) => {
+                      if (document.activeElement !== e.currentTarget) return;
+                      applyNodePatch({
+                        fontFamily: e.target.value as 'sans' | 'serif' | 'mono' | 'hand',
+                      });
+                    }}
+                    className="w-full h-8 rounded border border-[#E5E7EB] px-2 text-[12px]"
+                  >
+                    <option value="sans">{t('style.fontSans')}</option>
+                    <option value="serif">{t('style.fontSerif')}</option>
+                    <option value="mono">{t('style.fontMono')}</option>
+                    <option value="hand">{t('style.fontHand')}</option>
+                  </select>
+                </div>
+                <div>
+                  <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
+                    {t('style.fontSize')}
+                  </div>
+                  <select
+                    disabled={!canEdit}
+                    value={nodeStyle.fontSize ?? 14}
+                    onChange={(e) => {
+                      if (document.activeElement !== e.currentTarget) return;
+                      applyNodePatch({
+                        fontSize: Number(e.target.value),
+                      });
+                    }}
+                    className="w-full h-8 rounded border border-[#E5E7EB] px-2 text-[12px]"
+                  >
+                    {[12, 14, 16, 20, 24, 32].map((size) => (
+                      <option key={size} value={size}>
+                        {size}px
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
+                  {t('style.fillStyle')}
+                </div>
+                <div className="grid grid-cols-4 gap-1">
+                  {(['solid', 'hachure', 'crossHatch', 'none'] as const).map((fs) => (
+                    <button
+                      key={fs}
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() => applyNodePatch({ fillStyle: fs })}
+                      className={`h-7 rounded border text-[11px] ${
+                        (nodeStyle.fillStyle ?? 'solid') === fs
+                          ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
+                          : 'border-[#E5E7EB] text-[#4B5563]'
+                      }`}
+                    >
+                      {t(`style.fill_${fs}`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
+                  {t('style.roughness')}
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  {([0, 1, 2] as const).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() => applyNodePatch({ roughness: r })}
+                      className={`h-7 rounded border text-[11.5px] ${
+                        (nodeStyle.roughness ?? 0) === r
+                          ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
+                          : 'border-[#E5E7EB] text-[#4B5563]'
+                      }`}
+                    >
+                      {t(`style.rough_${r}`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {firstNode && (
+              <div>
+                <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
+                  {t('style.hyperlink')}
+                </div>
+                <input
+                  key={firstNode.id}
+                  type="url"
+                  disabled={!canEdit}
+                  defaultValue={firstNode.hyperlink ?? ''}
+                  placeholder="https://"
+                  onBlur={(e) =>
+                    yjs.updateNodeProps(firstNode.id, {
+                      hyperlink: e.target.value.trim() || null,
+                    })
+                  }
+                  className="w-full h-8 px-2.5 rounded-md border border-[#E5E7EB] text-[12.5px]"
+                />
+              </div>
+              )}
+
+              {firstNode && firstNode.type === 'image' && (
+                <div className="space-y-2">
+                  <div className="text-[11.5px] font-medium text-[#6B7280]">{t('style.crop')}</div>
+                  {(['x', 'y', 'width', 'height'] as const).map((key) => (
+                    <label key={key} className="block text-[11px] text-[#6B7280]">
+                      {t(`style.crop_${key}`)}
+                      <input
+                        type="range"
+                        min={key === 'width' || key === 'height' ? 10 : 0}
+                        max={100}
+                        disabled={!canEdit}
+                        value={Math.round(((firstNode.crop ?? { x: 0, y: 0, width: 1, height: 1 })[key]) * 100)}
+                        onChange={(e) => {
+                          const crop = firstNode.crop ?? { x: 0, y: 0, width: 1, height: 1 };
+                          yjs.updateNodeProps(firstNode.id, {
+                            crop: { ...crop, [key]: Number(e.target.value) / 100 },
+                          });
+                        }}
+                        className="w-full"
+                      />
+                    </label>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() => yjs.updateNodeProps(firstNode.id, { crop: null })}
+                    className="w-full h-7 rounded border border-[#E5E7EB] text-[12px]"
+                  >
+                    {t('style.cropReset')}
+                  </button>
+                </div>
+              )}
+
+              {firstNode && firstNode.type === 'line' && (
+                <label className="flex items-center gap-2 text-[12.5px] text-[#374151]">
+                  <input
+                    type="checkbox"
+                    disabled={!canEdit}
+                    checked={Boolean(firstNode.arrowEnd)}
+                    onChange={(e) =>
+                      yjs.updateNodeProps(firstNode.id, { arrowEnd: e.target.checked })
+                    }
+                  />
+                  {t('style.lineArrow')}
+                </label>
+              )}
 
               <div>
                 <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
@@ -264,12 +505,12 @@ export function RightDrawer({
                       type="button"
                       disabled={!canEdit}
                       onClick={() =>
-                        yjs.updateNodesStyle(selectedNodeIds, {
+                        applyNodePatch({
                           textAlign: al.id,
                         })
                       }
                       className={`flex-1 h-7 rounded border flex items-center justify-center ${
-                        firstNode.style.textAlign === al.id
+                        nodeStyle.textAlign === al.id
                           ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
                           : 'border-[#E5E7EB] text-[#4B5563] hover:bg-[#F9FAFB]'
                       }`}
@@ -280,6 +521,7 @@ export function RightDrawer({
                 </div>
               </div>
 
+              {firstNode && (
               <div>
                 <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
                   {t('style.layer')}
@@ -305,6 +547,7 @@ export function RightDrawer({
                   </button>
                 </div>
               </div>
+              )}
 
               {selectedNodes.length >= 2 && (
                 <div className="pt-3 border-t border-[#F3F4F6] space-y-3">
@@ -376,12 +619,13 @@ export function RightDrawer({
             </>
           )}
 
-          {firstEdge && (
-            <div className={firstNode ? 'pt-4 border-t border-[#E5E7EB] space-y-4' : 'space-y-4'}>
+          {showEdgeStyle && (
+            <div className={showNodeStyle ? 'pt-4 border-t border-[#E5E7EB] space-y-4' : 'space-y-4'}>
               <div className="text-[12px] font-semibold text-[#1F2937]">
                 {t('style.edgeStyle')}
               </div>
 
+              {firstEdge && (
               <div>
                 <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
                   {t('style.edgeLabel')}
@@ -395,6 +639,7 @@ export function RightDrawer({
                   className="w-full h-8 px-2.5 rounded-md border border-[#E5E7EB] focus:border-[#2563EB] outline-none text-[12.5px]"
                 />
               </div>
+              )}
 
               <div>
                 <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">
@@ -413,10 +658,10 @@ export function RightDrawer({
                       type="button"
                       disabled={!canEdit}
                       onClick={() =>
-                        yjs.updateEdgesProps(selectedEdgeIds, { routeType: rt.id })
+                        applyEdgePatch({ routeType: rt.id })
                       }
                       className={`h-7 rounded border text-[11.5px] ${
-                        firstEdge.routeType === rt.id
+                        edgeStyle.routeType === rt.id
                           ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
                           : 'border-[#E5E7EB] text-[#4B5563] hover:bg-[#F9FAFB]'
                       }`}
@@ -433,21 +678,25 @@ export function RightDrawer({
                     {t('style.lineStyle')}
                   </div>
                   <div className="flex gap-1">
-                    {(['solid', 'dashed'] as const).map((ls) => (
+                    {(['solid', 'dashed', 'dotted'] as const).map((ls) => (
                       <button
                         key={ls}
                         type="button"
                         disabled={!canEdit}
                         onClick={() =>
-                          yjs.updateEdgesProps(selectedEdgeIds, { lineStyle: ls })
+                          applyEdgePatch({ lineStyle: ls })
                         }
                         className={`flex-1 h-7 rounded border text-[11.5px] ${
-                          firstEdge.lineStyle === ls
+                          edgeStyle.lineStyle === ls
                             ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
                             : 'border-[#E5E7EB] text-[#4B5563]'
                         }`}
                       >
-                        {ls === 'solid' ? t('style.solid') : t('style.dashed')}
+                        {ls === 'solid'
+                          ? t('style.solid')
+                          : ls === 'dashed'
+                            ? t('style.dashed')
+                            : t('style.dotted')}
                       </button>
                     ))}
                   </div>
@@ -463,10 +712,10 @@ export function RightDrawer({
                         type="button"
                         disabled={!canEdit}
                         onClick={() =>
-                          yjs.updateEdgesProps(selectedEdgeIds, { strokeWidth: w })
+                          applyEdgePatch({ strokeWidth: w })
                         }
                         className={`flex-1 h-7 rounded border text-[11.5px] ${
-                          firstEdge.strokeWidth === w
+                          edgeStyle.strokeWidth === w
                             ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
                             : 'border-[#E5E7EB] text-[#4B5563]'
                         }`}
@@ -485,9 +734,9 @@ export function RightDrawer({
                   </div>
                   <select
                     disabled={!canEdit}
-                    value={firstEdge.startArrow}
+                    value={edgeStyle.startArrow}
                     onChange={(e) =>
-                      yjs.updateEdgesProps(selectedEdgeIds, {
+                      applyEdgePatch({
                         startArrow: e.target.value as ArrowType,
                       })
                     }
@@ -504,9 +753,9 @@ export function RightDrawer({
                   </div>
                   <select
                     disabled={!canEdit}
-                    value={firstEdge.endArrow}
+                    value={edgeStyle.endArrow}
                     onChange={(e) =>
-                      yjs.updateEdgesProps(selectedEdgeIds, {
+                      applyEdgePatch({
                         endArrow: e.target.value as ArrowType,
                       })
                     }
@@ -530,10 +779,10 @@ export function RightDrawer({
                       type="button"
                       disabled={!canEdit}
                       onClick={() =>
-                        yjs.updateEdgesProps(selectedEdgeIds, { stroke: c })
+                        applyEdgePatch({ stroke: c })
                       }
                       className={`w-6 h-6 rounded-full border ${
-                        firstEdge.stroke === c
+                        edgeStyle.stroke === c
                           ? 'ring-2 ring-[#2563EB] ring-offset-1'
                           : 'border-black/10'
                       }`}
@@ -545,46 +794,29 @@ export function RightDrawer({
             </div>
           )}
 
-          {!firstNode && !firstEdge && (
-            <div className="py-12 text-center text-[#9CA3AF] text-[12.5px]">
-              {t('style.empty')}
-            </div>
-          )}
         </div>
       )}
 
       {/* Comments Panel */}
       {rightPanelTab === 'comments' && (
         <div className="flex-1 flex flex-col min-h-0">
-          <div className="px-3 py-2 border-b border-[#F3F4F6] flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1 text-[11.5px]">
-              {(
-                [
-                  { id: 'open', label: t('comments.filterOpen') },
-                  { id: 'resolved', label: t('comments.filterResolved') },
-                  { id: 'mine', label: t('comments.filterMine') },
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setCommentFilter(f.id)}
-                  className={`px-2 py-0.5 rounded-full transition ${
-                    commentFilter === f.id
-                      ? 'bg-[#1F2937] text-white'
-                      : 'text-[#6B7280] hover:bg-[#F3F4F6]'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+          <div className="px-3 pt-1 border-b border-[#F3F4F6] flex items-end justify-between gap-2">
+            <UnderlineTabs
+              bordered={false}
+              value={commentFilter}
+              onChange={setCommentFilter}
+              items={[
+                { id: 'open', label: t('comments.filterOpen') },
+                { id: 'resolved', label: t('comments.filterResolved') },
+                { id: 'mine', label: t('comments.filterMine') },
+              ]}
+            />
 
             <button
               type="button"
               onClick={toggleHideCommentPins}
               title={hideCommentPins ? t('comments.showPins') : t('comments.hidePins')}
-              className="p-1 rounded text-[#6B7280] hover:bg-[#F3F4F6]"
+              className="mb-2 p-1 rounded text-[#6B7280] hover:bg-[#F3F4F6]"
             >
               {hideCommentPins ? (
                 <EyeOff className="w-3.5 h-3.5" />

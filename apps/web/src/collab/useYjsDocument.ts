@@ -6,6 +6,9 @@ import * as Y from 'yjs';
 import {
   hasMinRole,
   NODE_DEFAULTS,
+  normalizeFlowEdge,
+  normalizeFlowNode,
+  normalizeNodeStyle,
   type Actor,
   type EffectiveRole,
   type FlowEdgeModel,
@@ -13,16 +16,17 @@ import {
   type FlowNodeStyle,
   type FlowNodeType,
   type HandlePosition,
+  type Point2D,
   type RoomStatelessEvent,
   localizedNodeDefaultText,
   systemString,
 } from '@looma/shared';
 import i18n, { currentLocale } from '../i18n';
+import { styleForNewEdge, styleForNewNode } from '../lib/currentStyle';
 import { useCommentStore } from '../stores/useCommentStore';
 import { useEditorStore, type OnlinePeer } from '../stores/useEditorStore';
 
 const LOCAL_ORIGIN = 'looma-local-edit';
-const DRAG_LIVE_ORIGIN = 'looma-drag-live';
 
 function applyTextDiff(yText: Y.Text, nextValue: string): void {
   const prev = yText.toString();
@@ -76,26 +80,42 @@ function readNodesAndEdges(ydoc: Y.Doc): {
           ? rawText
           : '';
 
-    nodes.push({
-      id: String(nMap.get('id') ?? id),
-      type,
-      x: Number(nMap.get('x') ?? 0),
-      y: Number(nMap.get('y') ?? 0),
-      width: Number(nMap.get('width') ?? def.width),
-      height: Number(nMap.get('height') ?? def.height),
-      text,
-      style: {
-        fill: getS('fill', def.fill),
-        stroke: getS('stroke', def.stroke),
-        textColor: getS('textColor', def.textColor),
-        strokeWidth: getS<1 | 1.5 | 2>('strokeWidth', 1.5),
-        lineStyle: getS('lineStyle', def.lineStyle),
-        textAlign: getS('textAlign', type === 'frame' ? 'left' : 'center'),
-      },
-      parentId: (nMap.get('parentId') as string | null) ?? null,
-      groupId: (nMap.get('groupId') as string | null) ?? null,
-      zIndex: Number(nMap.get('zIndex') ?? (type === 'frame' ? 0 : 10)),
-    });
+    nodes.push(
+      normalizeFlowNode({
+        id: String(nMap.get('id') ?? id),
+        type,
+        x: Number(nMap.get('x') ?? 0),
+        y: Number(nMap.get('y') ?? 0),
+        width: Number(nMap.get('width') ?? def.width),
+        height: Number(nMap.get('height') ?? def.height),
+        text,
+        style: normalizeNodeStyle(
+          {
+            fill: getS('fill', def.fill),
+            stroke: getS('stroke', def.stroke),
+            textColor: getS('textColor', def.textColor),
+            strokeWidth: getS<1 | 1.5 | 2>('strokeWidth', 1.5),
+            lineStyle: getS('lineStyle', def.lineStyle),
+            textAlign: getS('textAlign', type === 'frame' ? 'left' : 'center'),
+            opacity: getS('opacity', 1),
+            fontFamily: getS('fontFamily', 'sans'),
+            fontSize: getS('fontSize', type === 'frame' ? 12 : 14),
+            fillStyle: getS('fillStyle', 'solid'),
+            roughness: getS('roughness', 0),
+          },
+          type,
+        ),
+        parentId: (nMap.get('parentId') as string | null) ?? null,
+        groupId: (nMap.get('groupId') as string | null) ?? null,
+        zIndex: Number(nMap.get('zIndex') ?? (type === 'frame' ? 0 : 10)),
+        hyperlink: (nMap.get('hyperlink') as string | null) ?? null,
+        points: nMap.get('points') as FlowNodeModel['points'],
+        imageSrc: (nMap.get('imageSrc') as string | null) ?? null,
+        crop: (nMap.get('crop') as FlowNodeModel['crop']) ?? null,
+        embedUrl: (nMap.get('embedUrl') as string | null) ?? null,
+        arrowEnd: Boolean(nMap.get('arrowEnd')),
+      }),
+    );
   });
 
   const edges: FlowEdgeModel[] = [];
@@ -108,20 +128,24 @@ function readNodesAndEdges(ydoc: Y.Doc): {
         : typeof rawLabel === 'string'
           ? rawLabel
           : '';
-    edges.push({
-      id: String(eMap.get('id') ?? id),
-      source: String(eMap.get('source') ?? ''),
-      sourceHandle: (eMap.get('sourceHandle') as HandlePosition) ?? 'bottom',
-      target: String(eMap.get('target') ?? ''),
-      targetHandle: (eMap.get('targetHandle') as HandlePosition) ?? 'top',
-      routeType: (eMap.get('routeType') as FlowEdgeModel['routeType']) ?? 'smoothstep',
-      lineStyle: (eMap.get('lineStyle') as FlowEdgeModel['lineStyle']) ?? 'solid',
-      stroke: String(eMap.get('stroke') ?? '#4B5563'),
-      strokeWidth: (eMap.get('strokeWidth') as 1 | 1.5 | 2) ?? 1.5,
-      startArrow: (eMap.get('startArrow') as FlowEdgeModel['startArrow']) ?? 'none',
-      endArrow: (eMap.get('endArrow') as FlowEdgeModel['endArrow']) ?? 'arrowClosed',
-      label,
-    });
+    edges.push(
+      normalizeFlowEdge({
+        id: String(eMap.get('id') ?? id),
+        source: String(eMap.get('source') ?? ''),
+        sourceHandle: (eMap.get('sourceHandle') as HandlePosition) ?? 'bottom',
+        target: String(eMap.get('target') ?? ''),
+        targetHandle: (eMap.get('targetHandle') as HandlePosition) ?? 'top',
+        routeType: (eMap.get('routeType') as FlowEdgeModel['routeType']) ?? 'smoothstep',
+        lineStyle: (eMap.get('lineStyle') as FlowEdgeModel['lineStyle']) ?? 'solid',
+        stroke: String(eMap.get('stroke') ?? '#4B5563'),
+        strokeWidth: (eMap.get('strokeWidth') as 1 | 1.5 | 2) ?? 1.5,
+        startArrow: (eMap.get('startArrow') as FlowEdgeModel['startArrow']) ?? 'none',
+        endArrow: (eMap.get('endArrow') as FlowEdgeModel['endArrow']) ?? 'arrowClosed',
+        label,
+        opacity: Number(eMap.get('opacity') ?? 1),
+        roughness: (eMap.get('roughness') as FlowEdgeModel['roughness']) ?? 0,
+      }),
+    );
   });
 
   return { nodes, edges };
@@ -138,18 +162,30 @@ function writeSingleNode(yNodes: Y.Map<Y.Map<unknown>>, node: FlowNodeModel): vo
   nMap.set('parentId', node.parentId);
   nMap.set('groupId', node.groupId);
   nMap.set('zIndex', node.zIndex);
+  nMap.set('hyperlink', node.hyperlink ?? null);
+  nMap.set('points', node.points ?? null);
+  nMap.set('imageSrc', node.imageSrc ?? null);
+  nMap.set('crop', node.crop ?? null);
+  nMap.set('embedUrl', node.embedUrl ?? null);
+  nMap.set('arrowEnd', Boolean(node.arrowEnd));
 
   const yText = new Y.Text();
   if (node.text) yText.insert(0, node.text);
   nMap.set('text', yText);
 
+  const style = normalizeNodeStyle(node.style, node.type);
   const styleMap = new Y.Map<unknown>();
-  styleMap.set('fill', node.style.fill);
-  styleMap.set('stroke', node.style.stroke);
-  styleMap.set('textColor', node.style.textColor);
-  styleMap.set('strokeWidth', node.style.strokeWidth);
-  styleMap.set('lineStyle', node.style.lineStyle);
-  styleMap.set('textAlign', node.style.textAlign);
+  styleMap.set('fill', style.fill);
+  styleMap.set('stroke', style.stroke);
+  styleMap.set('textColor', style.textColor);
+  styleMap.set('strokeWidth', style.strokeWidth);
+  styleMap.set('lineStyle', style.lineStyle);
+  styleMap.set('textAlign', style.textAlign);
+  styleMap.set('opacity', style.opacity ?? 1);
+  styleMap.set('fontFamily', style.fontFamily ?? 'sans');
+  styleMap.set('fontSize', style.fontSize ?? 14);
+  styleMap.set('fillStyle', style.fillStyle ?? 'solid');
+  styleMap.set('roughness', style.roughness ?? 0);
   nMap.set('style', styleMap);
 
   yNodes.set(node.id, nMap);
@@ -168,6 +204,8 @@ function writeSingleEdge(yEdges: Y.Map<Y.Map<unknown>>, edge: FlowEdgeModel): vo
   eMap.set('strokeWidth', edge.strokeWidth);
   eMap.set('startArrow', edge.startArrow);
   eMap.set('endArrow', edge.endArrow);
+  eMap.set('opacity', edge.opacity ?? 1);
+  eMap.set('roughness', edge.roughness ?? 0);
 
   const yLabel = new Y.Text();
   if (edge.label) yLabel.insert(0, edge.label);
@@ -187,8 +225,33 @@ export interface YjsDocumentApi {
   nodes: FlowNodeModel[];
   edges: FlowEdgeModel[];
   addNode: (type: FlowNodeType, x: number, y: number, parentId?: string | null) => string | null;
+  insertNode: (node: Omit<FlowNodeModel, 'id' | 'zIndex'> & { id?: string }) => string | null;
+  insertLibraryItems: (
+    nodes: FlowNodeModel[],
+    edges: FlowEdgeModel[],
+    originX: number,
+    originY: number,
+  ) => string[];
+  updateNodeProps: (
+    nodeId: string,
+    patch: Partial<
+      Pick<
+        FlowNodeModel,
+        | 'hyperlink'
+        | 'points'
+        | 'imageSrc'
+        | 'crop'
+        | 'embedUrl'
+        | 'arrowEnd'
+        | 'width'
+        | 'height'
+        | 'x'
+        | 'y'
+        | 'text'
+      >
+    >,
+  ) => void;
   quickExtendNode: (sourceId: string, dir: HandlePosition) => string | null;
-  updateNodeLivePositions: (updates: Array<{ id: string; x: number; y: number }>) => void;
   commitNodeDragPositions: (
     initialMap: Map<string, { x: number; y: number }>,
     finalMap: Map<string, { x: number; y: number }>,
@@ -238,6 +301,7 @@ export interface YjsDocumentApi {
   broadcastCursor: (x: number, y: number) => void;
   broadcastSelection: (nodeIds: string[]) => void;
   broadcastViewport: (vp: { x: number; y: number; zoom: number }) => void;
+  broadcastLaser: (points: Point2D[] | null) => void;
 }
 
 export function useYjsDocument(params: {
@@ -369,7 +433,7 @@ export function useYjsDocument(params: {
 
     // Mark syncing/unsynced when local updates happen
     const onUpdate = (_u: Uint8Array, origin: unknown) => {
-      if (origin === LOCAL_ORIGIN || origin === DRAG_LIVE_ORIGIN) {
+      if (origin === LOCAL_ORIGIN) {
         const st = useEditorStore.getState().syncStatus;
         if (st === 'offline') {
           useEditorStore.getState().setSyncStatus('offline', true);
@@ -413,6 +477,7 @@ export function useYjsDocument(params: {
               ? (st.selectedNodeIds as string[])
               : [],
             viewport: (st.viewport as OnlinePeer['viewport']) ?? null,
+            laser: Array.isArray(st.laser) ? (st.laser as OnlinePeer['laser']) : null,
           });
         });
         useEditorStore.getState().setPeers(peers);
@@ -482,14 +547,7 @@ export function useYjsDocument(params: {
         width: def.width,
         height: def.height,
         text: localizedNodeDefaultText(currentLocale(), type),
-        style: {
-          fill: def.fill,
-          stroke: def.stroke,
-          textColor: def.textColor,
-          strokeWidth: 1.5,
-          lineStyle: def.lineStyle,
-          textAlign: type === 'frame' ? 'left' : 'center',
-        },
+        style: styleForNewNode(type, useEditorStore.getState().currentNodeStyle),
         parentId,
         groupId: null,
         zIndex: type === 'frame' ? 0 : maxZ,
@@ -500,6 +558,121 @@ export function useYjsDocument(params: {
       }, LOCAL_ORIGIN);
       undoRef.current?.stopCapturing();
       return id;
+    },
+    [canEdit],
+  );
+
+  const insertNode = useCallback(
+    (input: Omit<FlowNodeModel, 'id' | 'zIndex'> & { id?: string }): string | null => {
+      if (!canEdit() || !ydocRef.current) return null;
+      const ydoc = ydocRef.current;
+      const yNodes = ydoc.getMap<Y.Map<unknown>>('nodes');
+      const id = input.id ?? `n_${nanoid(8)}`;
+      let maxZ = input.type === 'frame' ? 0 : 10;
+      yNodes.forEach((m) => {
+        const z = Number(m.get('zIndex') ?? 10);
+        if (input.type !== 'frame' && z >= maxZ) maxZ = z + 1;
+      });
+      const node: FlowNodeModel = {
+        ...input,
+        id,
+        zIndex: input.type === 'frame' ? 0 : maxZ,
+        style: normalizeNodeStyle(input.style, input.type),
+        parentId: input.parentId ?? null,
+        groupId: input.groupId ?? null,
+      };
+      ydoc.transact(() => {
+        writeSingleNode(yNodes, node);
+      }, LOCAL_ORIGIN);
+      undoRef.current?.stopCapturing();
+      return id;
+    },
+    [canEdit],
+  );
+
+  const insertLibraryItems = useCallback(
+    (
+      nodes: FlowNodeModel[],
+      edges: FlowEdgeModel[],
+      originX: number,
+      originY: number,
+    ): string[] => {
+      if (!canEdit() || !ydocRef.current || nodes.length === 0) return [];
+      const ydoc = ydocRef.current;
+      const yNodes = ydoc.getMap<Y.Map<unknown>>('nodes');
+      const yEdges = ydoc.getMap<Y.Map<unknown>>('edges');
+      const idMap = new Map<string, string>();
+      for (const n of nodes) idMap.set(n.id, `n_${nanoid(8)}`);
+      const created: string[] = [];
+      ydoc.transact(() => {
+        for (const n of nodes) {
+          const id = idMap.get(n.id)!;
+          created.push(id);
+          writeSingleNode(yNodes, {
+            ...n,
+            id,
+            x: n.x + originX,
+            y: n.y + originY,
+            parentId: n.parentId ? (idMap.get(n.parentId) ?? null) : null,
+          });
+        }
+        for (const e of edges) {
+          const source = idMap.get(e.source);
+          const target = idMap.get(e.target);
+          if (!source || !target) continue;
+          writeSingleEdge(yEdges, {
+            ...e,
+            id: `e_${nanoid(8)}`,
+            source,
+            target,
+          });
+        }
+      }, LOCAL_ORIGIN);
+      undoRef.current?.stopCapturing();
+      return created;
+    },
+    [canEdit],
+  );
+
+  const updateNodeProps = useCallback(
+    (
+      nodeId: string,
+      patch: Partial<
+        Pick<
+          FlowNodeModel,
+          | 'hyperlink'
+          | 'points'
+          | 'imageSrc'
+          | 'crop'
+          | 'embedUrl'
+          | 'arrowEnd'
+          | 'width'
+          | 'height'
+          | 'x'
+          | 'y'
+          | 'text'
+        >
+      >,
+    ) => {
+      if (!canEdit() || !ydocRef.current) return;
+      const ydoc = ydocRef.current;
+      const nMap = ydoc.getMap<Y.Map<unknown>>('nodes').get(nodeId);
+      if (!(nMap instanceof Y.Map)) return;
+      ydoc.transact(() => {
+        for (const [k, v] of Object.entries(patch)) {
+          if (k === 'text') continue;
+          if (v !== undefined) nMap.set(k, v);
+        }
+        if (typeof patch.text === 'string') {
+          let yText = nMap.get('text');
+          if (!(yText instanceof Y.Text)) {
+            yText = new Y.Text();
+            nMap.set('text', yText);
+          }
+          applyTextDiff(yText as Y.Text, patch.text);
+        }
+      }, LOCAL_ORIGIN);
+      undoRef.current?.stopCapturing();
     },
     [canEdit],
   );
@@ -554,14 +727,7 @@ export function useYjsDocument(params: {
           width: def.width,
           height: def.height,
           text: i18n.t('nodes.nextStep'),
-          style: {
-            fill: def.fill,
-            stroke: def.stroke,
-            textColor: def.textColor,
-            strokeWidth: 1.5,
-            lineStyle: 'solid',
-            textAlign: 'center',
-          },
+          style: styleForNewNode('process', useEditorStore.getState().currentNodeStyle),
           parentId,
           groupId: null,
           zIndex: maxZ,
@@ -572,35 +738,12 @@ export function useYjsDocument(params: {
           sourceHandle: dir,
           target: newId,
           targetHandle: oppositeHandle(dir),
-          routeType: 'smoothstep',
-          lineStyle: 'solid',
-          stroke: '#4B5563',
-          strokeWidth: 1.5,
-          startArrow: 'none',
-          endArrow: 'arrowClosed',
+          ...styleForNewEdge(useEditorStore.getState().currentEdgeStyle),
           label: '',
         });
       }, LOCAL_ORIGIN);
       undoRef.current?.stopCapturing();
       return newId;
-    },
-    [canEdit],
-  );
-
-  const updateNodeLivePositions = useCallback(
-    (updates: Array<{ id: string; x: number; y: number }>) => {
-      if (!canEdit() || !ydocRef.current || updates.length === 0) return;
-      const ydoc = ydocRef.current;
-      const yNodes = ydoc.getMap<Y.Map<unknown>>('nodes');
-      ydoc.transact(() => {
-        for (const u of updates) {
-          const nMap = yNodes.get(u.id);
-          if (nMap instanceof Y.Map) {
-            nMap.set('x', Math.round(u.x));
-            nMap.set('y', Math.round(u.y));
-          }
-        }
-      }, DRAG_LIVE_ORIGIN);
     },
     [canEdit],
   );
@@ -626,18 +769,6 @@ export function useYjsDocument(params: {
         }
       }
       if (!moved) return;
-
-      // Reset to initial position outside tracked origin, then apply final in LOCAL_ORIGIN
-      // so a single Ctrl+Z reverts the entire drag cleanly
-      ydoc.transact(() => {
-        for (const [id, init] of initialMap) {
-          const nMap = yNodes.get(id);
-          if (nMap instanceof Y.Map) {
-            nMap.set('x', Math.round(init.x));
-            nMap.set('y', Math.round(init.y));
-          }
-        }
-      }, DRAG_LIVE_ORIGIN);
 
       ydoc.transact(() => {
         for (const [id, fin] of finalMap) {
@@ -732,12 +863,7 @@ export function useYjsDocument(params: {
           sourceHandle: input.sourceHandle,
           target: input.target,
           targetHandle: input.targetHandle,
-          routeType: 'smoothstep',
-          lineStyle: 'solid',
-          stroke: '#4B5563',
-          strokeWidth: 1.5,
-          startArrow: 'none',
-          endArrow: 'arrowClosed',
+          ...styleForNewEdge(useEditorStore.getState().currentEdgeStyle),
           label: '',
         });
       }, LOCAL_ORIGIN);
@@ -1137,13 +1263,19 @@ export function useYjsDocument(params: {
     [],
   );
 
+  const broadcastLaser = useCallback((points: Point2D[] | null) => {
+    providerRef.current?.awareness?.setLocalStateField('laser', points);
+  }, []);
+
   return useMemo(
     () => ({
       nodes: diagram.nodes,
       edges: diagram.edges,
       addNode,
+      insertNode,
+      insertLibraryItems,
+      updateNodeProps,
       quickExtendNode,
-      updateNodeLivePositions,
       commitNodeDragPositions,
       updateNodeDimensions,
       updateNodeText,
@@ -1164,13 +1296,16 @@ export function useYjsDocument(params: {
       broadcastCursor,
       broadcastSelection,
       broadcastViewport,
+      broadcastLaser,
     }),
     [
       diagram.nodes,
       diagram.edges,
       addNode,
+      insertNode,
+      insertLibraryItems,
+      updateNodeProps,
       quickExtendNode,
-      updateNodeLivePositions,
       commitNodeDragPositions,
       updateNodeDimensions,
       updateNodeText,
@@ -1191,6 +1326,7 @@ export function useYjsDocument(params: {
       broadcastCursor,
       broadcastSelection,
       broadcastViewport,
+      broadcastLaser,
     ],
   );
 }

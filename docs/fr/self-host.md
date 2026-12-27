@@ -24,9 +24,9 @@ docker compose down
 
 En production, définissez des valeurs fortes pour `MANUS_JWT_SECRET`, `AUTH_PEPPER`, `MYSQL_ROOT_PASSWORD` et `MYSQL_PASSWORD`, et configurez SMTP. Pour activer la connexion Gmail, renseignez le client Google OAuth et définissez l’URL de rappel sur `https://votre-domaine/api/oauth/google/callback`.
 
-Le port hôte peut être modifié avec `LOOMA_PORT`.
+Le port hôte peut être changé avec `LOOMA_PORT`. Les modèles de schéma se configurent après connexion dans **Réglages → Modèles IA**, pas via des variables d’environnement.
 
-## Image d’application seule
+## Image de l’application seule
 
 Si la base est fournie séparément :
 

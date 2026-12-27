@@ -4,7 +4,7 @@
 
 Après le déploiement, la racine du site affiche la page de présentation. Choisissez **Commencer** pour vous connecter. Un utilisateur déjà connecté peut ouvrir l’espace directement.
 
-En développement local, l’adresse par défaut est [http://localhost:3000](http://localhost:3000). L’espace se trouve à `/app`.
+En développement local, l’adresse par défaut est [http://localhost:3000](http://localhost:3000). L’espace se trouve à `/app`, et la documentation à `/docs`.
 
 ## Connexion
 
@@ -19,12 +19,15 @@ Si SMTP n’est pas configuré en local, l’API renvoie un code de développeme
 ## Créer le premier schéma
 
 1. Ouvrez l’espace
-2. Choisissez **Nouvel organigramme vide**, **Créer depuis le modèle**, ou **Import de croquis**
+2. Choisissez **Nouvel organigramme vide**, **Créer depuis le modèle**, ou **Schéma IA**
 3. Sur le canevas, choisissez une forme dans la barre de gauche, puis cliquez ou faites glisser pour la créer
 
-L’espace propose aussi la recherche par titre et quatre vues : tous les documents, créés par moi, partagés avec moi, et corbeille.
+Raccourcis utiles : `R` rectangle de processus, `D` décision, `O` début/fin, `T` texte, `L` liaison, `C` commentaire. La liste complète est dans [Raccourcis clavier](shortcuts.md).
+
+L’espace propose aussi la recherche par titre et quatre vues : tous les documents, créés par moi, partagés avec moi, et corbeille. Voir [Espace de travail](workspace.md).
 
 ## Ensuite
 
-- Lire [Dessiner un organigramme](drawing.md)
+- Lire [Dessiner sur le canevas](drawing.md)
+- Ajuster [Styles et mise en page](styles.md)
 - [Partager](sharing.md) le document avec l’équipe pour relecture

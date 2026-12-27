@@ -6,9 +6,13 @@ L’éditeur peut exporter :
 
 - **SVG** : formes vectorielles standard, sans curseurs ni punaises de commentaire
 - **PNG** : 1x / 2x, fond blanc ou transparent, canevas entier ou sélection
+- **PDF** : pour l’impression et la circulation
+- **PPTX** : une diapositive unique
 - **`.looma.json`** : import et export structurés
 
-L’export s’exécute dans le navigateur.
+Vous pouvez aussi copier le canevas actuel dans le presse-papiers. L’export s’exécute dans le navigateur.
+
+Importer un `.looma.json` fusionne le contenu dans le canevas actuel. Le droit d’édition est requis.
 
 ## Instantanés automatiques
 

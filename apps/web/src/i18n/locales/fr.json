@@ -1,11 +1,11 @@
 {
   "app": {
-    "title": "Looma — Organigrammes collaboratifs en temps réel",
+    "title": "Looma — Canevas collaboratif en temps réel",
     "workspaceTitle": "Espace Looma",
     "editorTitle": "Canevas d’organigramme",
     "loginTitle": "Connexion",
     "registerTitle": "Créer un compte",
-    "marketingTitle": "Looma — Organigrammes collaboratifs en temps réel",
+    "marketingTitle": "Looma — Canevas collaboratif en temps réel",
     "docsTitle": "Documentation Looma",
     "notFoundTitle": "Page introuvable",
     "settingsTitle": "Réglages"
@@ -37,7 +37,7 @@
     "searchPlaceholder": "Rechercher un titre d’organigramme…",
     "heading": "Espace organigrammes",
     "subtitle": "Un canevas sobre, noir sur blanc, pour la collaboration en temps réel, les commentaires de nœuds et l’export vectoriel.",
-    "aiCreate": "Croquis vers schéma",
+    "aiCreate": "Schéma IA",
     "fromTemplate": "Créer depuis un exemple",
     "demoDocTitle": "Parcours d’inscription et de vérification",
     "createBlank": "Nouvel organigramme vide",
@@ -144,8 +144,8 @@
     "versionsShort": "Versions",
     "export": "Exporter ou importer",
     "exportShort": "Exporter",
-    "aiHint": "Téléversez un croquis ou une capture et reconstruisez-le en organigramme modifiable",
-    "aiShort": "Restaurer le croquis",
+    "aiHint": "Générer un organigramme modifiable à partir d’une image, de Markdown ou d’une description",
+    "aiShort": "Schéma IA",
     "share": "Partager",
     "comments": "Panneau des commentaires"
   },
@@ -161,6 +161,18 @@
     "subprocess": "Sous-processus",
     "text": "Texte",
     "frame": "Groupe",
+    "ellipse": "Ellipse",
+    "sticky": "Note",
+    "lasso": "Sélection lasso",
+    "line": "Ligne",
+    "freedraw": "Dessin libre",
+    "eraser": "Gomme",
+    "laser": "Pointeur laser",
+    "bucket": "Remplissage",
+    "image": "Image",
+    "embed": "Intégration web",
+    "library": "Bibliothèque",
+    "more": "Plus",
     "shapeHint": "{{label}} (cliquer ou glisser)"
   },
   "controls": {
@@ -177,7 +189,7 @@
   },
   "canvas": {
     "emptyTitle": "Glissez une forme depuis la gauche, ou cliquez-en une pour commencer",
-    "emptyHint": "Raccourcis : R processus · D décision · O début/fin · C commentaire",
+    "emptyHint": "Raccourcis : R rectangle · Shift+O ellipse · N note · P dessin · C commentaire",
     "addNodeComment": "Commenter le nœud",
     "duplicate": "Dupliquer le nœud (⌘D)",
     "bringFront": "Mettre au premier plan",
@@ -192,7 +204,8 @@
     "branchPlaceholder": "Libellé de branche",
     "frameFallback": "Groupe",
     "quickExtend": "Prolonger et relier un nœud en aval",
-    "unnamedNode": "Nœud sans titre"
+    "unnamedNode": "Nœud sans titre",
+    "embedPrompt": "Saisissez l’URL à intégrer"
   },
   "style": {
     "tab": "Style",
@@ -202,7 +215,34 @@
     "strokeWidth": "Épaisseur du trait",
     "borderStyle": "Style de bordure",
     "solid": "Continu",
-    "dashed": "Pointillé",
+    "dashed": "Tirets",
+    "dotted": "Points",
+    "fillColor": "Couleur de remplissage",
+    "strokeColor": "Couleur du trait",
+    "opacity": "Opacité",
+    "fontFamily": "Police",
+    "fontSans": "Sans empattement",
+    "fontSerif": "Empattement",
+    "fontMono": "Chasse fixe",
+    "fontHand": "Manuscrite",
+    "fontSize": "Taille",
+    "fillStyle": "Style de remplissage",
+    "fill_solid": "Plein",
+    "fill_hachure": "Hachures",
+    "fill_crossHatch": "Croisé",
+    "fill_none": "Aucun",
+    "roughness": "Aspect manuscrit",
+    "rough_0": "Net",
+    "rough_1": "Léger",
+    "rough_2": "Marqué",
+    "hyperlink": "Lien",
+    "crop": "Rogner l’image",
+    "crop_x": "Gauche",
+    "crop_y": "Haut",
+    "crop_width": "Largeur",
+    "crop_height": "Hauteur",
+    "cropReset": "Réinitialiser le rognage",
+    "lineArrow": "Flèche de fin",
     "textAlign": "Alignement du texte",
     "layer": "Ordre des calques",
     "bringFront": "Mettre au premier plan",
@@ -232,7 +272,8 @@
     "arrowClosed": "Flèche pleine",
     "arrowOpen": "Flèche ouverte",
     "lineColor": "Couleur de ligne",
-    "empty": "Sélectionnez un nœud ou une liaison sur le canevas pour modifier le style et la disposition."
+    "empty": "Sélectionnez un nœud ou une liaison sur le canevas pour modifier le style et la disposition.",
+    "currentHint": "Ces styles s’appliquent aux prochains nœuds, textes et liaisons. Vous pouvez encore modifier un élément sélectionné séparément."
   },
   "palette": {
     "white": "Blanc",
@@ -320,7 +361,25 @@
     "parseFailed": "Impossible d’analyser le fichier JSON",
     "import": "Importer .looma.json dans ce canevas",
     "jsonInvalid": "Échec de la validation JSON : {{reason}}",
-    "jsonMismatch": "Structure incompatible"
+    "jsonMismatch": "Structure incompatible",
+    "pdf": "Document PDF",
+    "pdfHint": "Facile à imprimer",
+    "pptx": "Diapositive PPTX",
+    "pptxHint": "Présentation d’une page",
+    "copyClipboard": "Copier dans le presse-papiers",
+    "copied": "Copié dans le presse-papiers",
+    "copyFailed": "Échec de la copie"
+  },
+  "library": {
+    "title": "Bibliothèque de formes",
+    "public": "Formes publiques",
+    "personal": "Mes formes",
+    "saveSelection": "Enregistrer la sélection",
+    "needSelection": "Sélectionnez des formes avant d’enregistrer",
+    "saved": "Enregistré dans votre bibliothèque",
+    "untitled": "Groupe sans titre",
+    "empty": "Aucune forme publique",
+    "emptyPersonal": "Aucune forme personnelle"
   },
   "versions": {
     "title": "Historique des versions",
@@ -341,9 +400,19 @@
     "restoreBackup": "Sauvegarde avant restauration"
   },
   "ai": {
-    "workspaceTitle": "Croquis vers schéma",
-    "editorTitle": "Reconstruire le croquis en organigramme vectoriel",
-    "intro": "Téléversez un croquis de tableau blanc ou une capture d’organigramme statique (Ctrl/Cmd+V fonctionne aussi). L’IA reconstruit les formes, le texte et les liaisons en nœuds modifiables.",
+    "workspaceTitle": "Schéma IA",
+    "editorTitle": "Générer un organigramme modifiable",
+    "intro": "Téléversez un croquis ou une capture, ou collez du Markdown, du Mermaid ou une description. Confirmez l’aperçu avant d’écrire sur le canevas.",
+    "tabImage": "Image",
+    "tabText": "Texte",
+    "textPlaceholder": "Collez une description, des étapes Markdown, du Mermaid, ou décrivez l’organigramme",
+    "textHint": "Le langage naturel, les étapes Markdown et les organigrammes Mermaid sont pris en charge",
+    "mermaidHint": "Syntaxe Mermaid détectée. L’organigramme sera analysé à partir de la source.",
+    "textTooShort": "Saisissez au moins 4 caractères de description",
+    "generating": "Génération de l’organigramme à partir du texte…",
+    "startGenerate": "Générer",
+    "originalText": "Texte d’origine",
+    "regenerate": "Générer à nouveau",
     "dropTitle": "Cliquez pour choisir une image, déposez-la ici, ou collez une capture",
     "dropHint": "PNG / JPG / WebP pris en charge. Les images sont compressées en gardant le texte lisible.",
     "previewAlt": "Aperçu du croquis",
@@ -378,7 +447,7 @@
     "processFailed": "Échec du traitement de l’image",
     "recognizeFailed": "Échec de la reconnaissance. Réessayez ou téléversez un croquis plus net.",
     "applyFailed": "Impossible d’écrire sur le canevas. Réessayez plus tard.",
-    "notConfigured": "Aucun modèle de reconnaissance n’est configuré. Ajoutez-en un dans les réglages.",
+    "notConfigured": "Aucun modèle IA n’est configuré. Ajoutez-en un dans les réglages. Un texte Mermaid valide peut encore être analysé directement.",
     "goToSettings": "Ouvrir les réglages"
   },
   "nodes": {
@@ -397,31 +466,88 @@
     "navHome": "Accueil",
     "navDocs": "Docs",
     "openWorkspace": "Ouvrir l’espace",
-    "footerTagline": "Un canevas calme pour les organigrammes collaboratifs et les revues",
+    "footerTagline": "Un canevas calme pour les organigrammes, les croquis de tableau et les commentaires de revue dans le même document.",
+    "footerProduct": "Produit",
+    "footerDocs": "Docs",
     "notFoundTitle": "Page introuvable",
     "notFoundBody": "Cette adresse ne correspond à aucune page. Revenez à l’accueil ou ouvrez la documentation.",
     "backHome": "Retour à l’accueil"
   },
   "marketing": {
-    "kicker": "Organigrammes collaboratifs",
-    "heroTitle": "Un canevas d’organigramme clair pour l’équipe",
-    "heroBody": "Looma sert à dessiner ensemble des organigrammes standard, à les relire avec des commentaires, et à les partager avec des droits précis. Les panneaux restent fermés pour laisser le canevas au centre.",
+    "kicker": "Canevas collaboratif",
+    "heroTitle": "Un canevas pour dessiner et relire ensemble",
+    "heroBody": "Looma réunit organigrammes standard, outils de tableau légers et commentaires de nœud sur un même canevas. Les panneaux restent fermés, et les raccourcis permettent de dessiner, collaborer et relire tout de suite.",
+    "heroHint": "Connectez-vous pour ouvrir l’espace. Un invité sur un lien de partage peut seulement consulter.",
     "ctaStart": "Commencer",
     "ctaDocs": "Lire la documentation",
+    "ctaGuide": "Démarrage",
     "previewLabel": "Aperçu du canevas",
-    "previewMeta": "Commentaires de nœud · collaboration en direct",
+    "previewMeta": "Organigramme · note · commentaires",
     "preview": {
       "start": "Début",
       "review": "Soumettre",
       "decide": "Validé ?",
-      "done": "Fin"
+      "done": "Fin",
+      "note": "Périmètre à confirmer",
+      "noteHint": "Ajouter une note",
+      "peer": "Lin"
     },
-    "featuresTitle": "Dessiner le flux assez clairement pour le relire",
-    "featuresBody": "La première version se concentre sur les organigrammes standard et les schémas d’architecture légers : dessin, collaboration, commentaires, partage, export et import de croquis.",
-    "feature": {
+    "capability": {
+      "canvas": {
+        "title": "Canevas infini",
+        "body": "Grille de points, zoom, déplacement et aimantation"
+      },
+      "shortcuts": {
+        "title": "Raccourcis de dessin",
+        "body": "R rectangle, D décision, P crayon, C commentaire"
+      },
+      "library": {
+        "title": "Bibliothèque de formes",
+        "body": "Formes publiques et groupes enregistrés"
+      },
       "collab": {
         "title": "Collaboration en direct",
-        "body": "Modifiez le même schéma ensemble, avec la présence, les curseurs distants et les sélections. L’annulation ne concerne que vos propres actions."
+        "body": "Curseurs, sélections, laser et annulation locale"
+      },
+      "selfHost": {
+        "title": "Auto-hébergeable",
+        "body": "Une commande Docker Compose suffit"
+      }
+    },
+    "pillarsTitle": "Dessiner, collaborer et relire dans le même flux",
+    "pillarsBody": "La rapidité d’un tableau blanc, avec les droits, commentaires et versions dont une revue d’organigramme a besoin.",
+    "pillar": {
+      "create": {
+        "title": "Dessiner vite",
+        "body": "Placez formes d’organigramme, ellipses, notes, tracés libres, images et pages intégrées directement sur le canevas."
+      },
+      "collab": {
+        "title": "Modifier ensemble",
+        "body": "Plusieurs personnes éditent en même temps et voient curseurs et sélections. L’annulation ne concerne que vos actions."
+      },
+      "review": {
+        "title": "Relire clairement",
+        "body": "Ancrez des commentaires sur un nœud ou le canevas, attribuez lecture, commentaire ou édition, puis exportez pour la suite."
+      }
+    },
+    "featuresTitle": "Ce que le canevas sait vraiment faire",
+    "featuresBody": "Dessin, styles, bibliothèque, collaboration, commentaires, partage, export et schémas IA, chacun avec une page de documentation.",
+    "feature": {
+      "drawing": {
+        "title": "Organigramme et tableau",
+        "body": "Début/fin, processus, décision, entrée/sortie, sous-processus, texte et cadres, plus ellipse, notes, lignes, crayon, gomme et remplissage."
+      },
+      "library": {
+        "title": "Bibliothèque et insertions",
+        "body": "Insérez des formes publiques ou des groupes enregistrés, ajoutez et recadrez des images, ou intégrez une page web."
+      },
+      "styles": {
+        "title": "Style et mise en page",
+        "body": "Palettes sobres, styles de remplissage, rugosité, polices, opacité, alignement et répartition. Le style courant s’applique à la forme suivante."
+      },
+      "collab": {
+        "title": "Collaboration en direct",
+        "body": "Modifiez le même schéma ensemble, avec la présence, les curseurs distants et les sélections. Le pointeur laser sert pendant une présentation."
       },
       "comments": {
         "title": "Commentaires de revue",
@@ -433,18 +559,39 @@
       },
       "export": {
         "title": "Export et versions",
-        "body": "Exportez en SVG, PNG et JSON structuré. Looma enregistre des instantanés automatiques et permet des versions nommées."
+        "body": "Exportez en SVG, PNG, PDF, PPTX et JSON structuré, ou copiez dans le presse-papiers. Instantanés automatiques et versions nommées inclus."
       },
       "sketch": {
-        "title": "Croquis vers schéma",
-        "body": "Téléversez un croquis ou une capture, puis convertissez-le en organigramme vectoriel éditable après confirmation."
+        "title": "Schéma IA",
+        "body": "Téléversez un croquis ou une capture, ou collez du texte, du Markdown et du Mermaid, puis confirmez l’aperçu avant d’écrire sur le canevas."
       }
     },
-    "stepsTitle": "Lancer une revue en trois étapes",
+    "useTitle": "Pensé pour le travail d’équipe quotidien",
+    "useBody": "De la revue de processus à une présentation, le canevas reste calme jusqu’à ce que vous ouvriez les styles ou les commentaires.",
+    "useLink": "Lire la documentation liée",
+    "use": {
+      "review": {
+        "title": "Revue de processus",
+        "body": "Dessinez un flux d’approbation, de publication ou d’incident, puis laissez des commentaires ouverts sur les nœuds encore à trancher."
+      },
+      "architecture": {
+        "title": "Schémas d’architecture légers",
+        "body": "Utilisez cadres, liaisons et notes pour expliquer les modules avant qu’un design formel existe."
+      },
+      "walkthrough": {
+        "title": "Présentations",
+        "body": "Suivez la vue d’un collègue, ou utilisez le pointeur laser pour marquer le nœud en discussion."
+      },
+      "brainstorm": {
+        "title": "Croquis et brainstorming",
+        "body": "Notez les idées au crayon et avec des notes, puis transformez-les en organigramme relié."
+      }
+    },
+    "stepsTitle": "Collaborer en trois étapes",
     "step": {
       "create": {
-        "title": "Créer un organigramme",
-        "body": "Partez d’un canevas vide, du modèle d’exemple ou d’un croquis reconnu, puis placez nœuds et liaisons."
+        "title": "Créer un canevas",
+        "body": "Partez d’un canevas vide, du modèle d’exemple ou d’un schéma généré par IA, puis placez nœuds et liaisons."
       },
       "invite": {
         "title": "Inviter l’équipe",
@@ -452,26 +599,44 @@
       },
       "review": {
         "title": "Commenter et exporter",
-        "body": "Laissez des notes de revue sur les nœuds, puis exportez en SVG ou PNG pour la suite du travail."
+        "body": "Laissez des notes de revue sur les nœuds, puis exportez une image, un fichier vectoriel ou une diapositive."
       }
     },
     "selfHostTitle": "Ou hébergez-le vous-même",
     "selfHostBody": "Le dépôt fournit Docker Compose pour l’application, MySQL et Redis. Après le démarrage, ouvrez le port 3000 dans le navigateur.",
-    "selfHostLink": "Lire la documentation de déploiement"
+    "selfHostLink": "Lire la documentation de déploiement",
+    "closeTitle": "Ouvrez un canevas et clarifiez le flux",
+    "closeBody": "Dessinez une première version, puis invitez l’équipe à modifier et commenter. La documentation couvre outils, raccourcis, droits et déploiement."
   },
   "docs": {
     "sidebarTitle": "Docs",
+    "mobileNav": "Sommaire",
+    "onThisPage": "Sur cette page",
+    "prev": "Précédent",
+    "next": "Suivant",
+    "group": {
+      "start": "Commencer",
+      "draw": "Dessin",
+      "collab": "Collaboration",
+      "output": "Sortie",
+      "ops": "Déploiement et aide"
+    },
     "nav": {
       "index": "Aperçu",
       "gettingStarted": "Démarrage",
-      "drawing": "Dessiner un organigramme",
+      "workspace": "Espace de travail",
+      "drawing": "Dessiner sur le canevas",
+      "styles": "Styles et mise en page",
+      "library": "Bibliothèque de formes",
+      "shortcuts": "Raccourcis clavier",
       "collaboration": "Collaboration en direct",
       "comments": "Commentaires de revue",
       "sharing": "Partage et droits",
       "exportVersions": "Export et versions",
-      "sketchAi": "Import de croquis",
+      "sketchAi": "Schéma IA",
       "selfHost": "Auto-hébergement",
-      "development": "Développement local"
+      "development": "Développement local",
+      "faq": "FAQ"
     },
     "missingTitle": "Document introuvable",
     "missingBody": "Ce document n’est pas dans le catalogue. Choisissez une page dans la barre latérale ou revenez à l’aperçu.",
@@ -513,17 +678,19 @@
     "MAIL_BLOCKED": "L’envoi d’e-mails est désactivé dans l’environnement de test",
     "MAIL_NOT_CONFIGURED": "Le service e-mail n’est pas configuré",
     "MAIL_FAILED": "Impossible d’envoyer l’e-mail. Réessayez plus tard.",
-    "AI_NOT_CONFIGURED": "Aucun modèle de reconnaissance n’est configuré. Ajoutez-en un dans les réglages.",
+    "AI_NOT_CONFIGURED": "Aucun modèle IA n’est configuré. Ajoutez-en un dans les réglages.",
     "AI_ACCOUNT_BLOCKED": "Le service IA est restreint pour ce projet",
     "AI_QUOTA_EXHAUSTED": "Le quota IA est épuisé. Demandez à l’administrateur de vérifier le quota ou le solde.",
-    "AI_TEMP_UNAVAILABLE": "Le service de vision est occupé. Réessayez plus tard.",
-    "AI_RECOGNITION_FAILED": "Échec de la reconnaissance d’image. Réessayez plus tard.",
-    "AI_TIMEOUT": "La reconnaissance a expiré. Essayez une capture recadrée plus nette.",
-    "AI_CONNECT_FAILED": "Impossible de joindre le service de vision. Réessayez plus tard.",
-    "AI_EMPTY_OUTPUT": "Le modèle de vision n’a renvoyé aucun résultat. Essayez une image plus contrastée.",
-    "AI_INVALID_JSON": "Le résultat de reconnaissance était invalide. Réessayez.",
-    "AI_SCHEMA_MISMATCH": "La structure reconnue était incomplète. Ajoutez une indication ou téléversez une image plus nette.",
-    "NO_FLOWCHART_DETECTED": "Aucun nœud d’organigramme n’a été trouvé. Téléversez un croquis avec des formes et du texte lisibles.",
+    "AI_TEMP_UNAVAILABLE": "Le service IA est occupé. Réessayez plus tard.",
+    "AI_RECOGNITION_FAILED": "Échec de la génération IA. Réessayez plus tard.",
+    "AI_TIMEOUT": "La génération a expiré. Raccourcissez le texte ou essayez une image plus nette.",
+    "AI_CONNECT_FAILED": "Impossible de joindre le service IA. Réessayez plus tard.",
+    "AI_EMPTY_OUTPUT": "Le modèle n’a renvoyé aucun résultat. Ajoutez des étapes plus précises et réessayez.",
+    "AI_INVALID_JSON": "Le résultat de génération était invalide. Réessayez.",
+    "AI_SCHEMA_MISMATCH": "La structure générée était incomplète. Ajoutez une indication et réessayez.",
+    "NO_FLOWCHART_DETECTED": "Aucun nœud d’organigramme n’a été trouvé. Fournissez une image plus nette ou une description plus précise.",
+    "TEXT_TOO_SHORT": "Saisissez au moins 4 caractères de description",
+    "TEXT_TOO_LONG": "Le texte est trop long. Limitez-le à 12 000 caractères.",
     "INTERNAL_ERROR": "Un problème est survenu. Réessayez plus tard.",
     "AI_MODEL_LIMIT": "Deux modèles au plus peuvent être actifs : un principal et un de secours.",
     "AI_MODEL_NOT_FOUND": "Configuration du modèle introuvable",
@@ -544,7 +711,7 @@
     },
     "comingSoon": "Cette section est réservée et sera complétée plus tard.",
     "modelsTitle": "Modèles IA",
-    "modelsHint": "Configurez les modèles multimodaux pour la reconnaissance de croquis. Deux modèles au plus peuvent être actifs : un principal et un de secours. Le secours n’est utilisé que si le principal échoue ou expire.",
+    "modelsHint": "Configurez les modèles pour les schémas IA. La reconnaissance d’image nécessite un modèle multimodal ; la génération de texte n’a besoin que du texte. Deux modèles au plus peuvent être actifs.",
     "addModel": "Ajouter un modèle",
     "editModel": "Modifier le modèle",
     "formHint": "Les clés restent sur le serveur. Laissez le champ vide lors d’une modification pour conserver la clé actuelle.",
@@ -562,7 +729,7 @@
       "custom": "API compatible personnalisée"
     },
     "emptyTitle": "Aucun modèle configuré",
-    "emptyHint": "Ajoutez et activez au moins un modèle pour utiliser la reconnaissance.",
+    "emptyHint": "Ajoutez et activez au moins un modèle pour utiliser les schémas IA.",
     "rolePrimary": "Principal",
     "roleBackup": "Secours",
     "keyMasked": "Clé {{key}}",

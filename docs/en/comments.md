@@ -13,7 +13,9 @@ The canvas shows numbered pins by default. Click a pin to open the thread, then 
 
 Type `@` in a comment to mention a collaborator. Threads can move between **Open** and **Resolved**. Resolved pins hide on the canvas and can be reopened later.
 
-`Shift+C` hides every canvas pin. The right-hand comments drawer can filter by open, resolved, or related to me. Clicking a card centers the matching pin.
+The right-hand comments drawer can filter by open, resolved, or related to me. Clicking a card centers the matching pin. The eye button in the drawer temporarily hides or shows every canvas pin.
+
+If the linked node has been deleted, the drawer keeps the thread and notes that it can no longer be located on the canvas.
 
 ## Permissions
 

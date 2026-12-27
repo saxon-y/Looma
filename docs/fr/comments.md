@@ -13,7 +13,9 @@ Le canevas affiche par défaut des punaises numérotées. Cliquez une punaise po
 
 Tapez `@` dans un commentaire pour mentionner un collaborateur. Un fil peut passer de **Ouvert** à **Résolu**. Les punaises résolues se masquent sur le canevas et peuvent être rouvertes plus tard.
 
-`Shift+C` masque toutes les punaises. Le tiroir de commentaires à droite peut filtrer par ouvert, résolu, ou lié à moi. Cliquer une carte centre la punaise correspondante.
+Le tiroir de commentaires à droite peut filtrer par ouvert, résolu, ou lié à moi. Cliquer une carte centre la punaise correspondante. Le bouton œil du tiroir masque ou réaffiche temporairement toutes les punaises du canevas.
+
+Si le nœud lié a été supprimé, le tiroir conserve le fil et indique qu’il ne peut plus être localisé sur le canevas.
 
 ## Droits
 

@@ -1,7 +1,26 @@
 import { create } from 'zustand';
-import type { EffectiveRole, FlowNodeType } from '@looma/shared';
+import type { EffectiveRole, FlowNodeStyle, FlowNodeType } from '@looma/shared';
+import {
+  DEFAULT_CURRENT_EDGE_STYLE,
+  DEFAULT_CURRENT_NODE_STYLE,
+  type CurrentEdgeStyle,
+} from '../lib/currentStyle';
 
-export type ActiveTool = 'select' | 'pan' | 'connector' | 'comment' | FlowNodeType;
+export type ActiveTool =
+  | 'select'
+  | 'pan'
+  | 'connector'
+  | 'comment'
+  | 'lasso'
+  | 'line'
+  | 'freedraw'
+  | 'eraser'
+  | 'laser'
+  | 'bucket'
+  | 'image'
+  | 'embed'
+  | 'library'
+  | FlowNodeType;
 export type SyncStatus = 'synced' | 'syncing' | 'offline';
 export type RightPanelTab = 'closed' | 'style' | 'comments';
 export type CommentFilter = 'open' | 'resolved' | 'mine';
@@ -29,6 +48,7 @@ export interface OnlinePeer {
   cursor: { x: number; y: number; lastMovedAt: number } | null;
   selectedNodeIds: string[];
   viewport: { x: number; y: number; zoom: number } | null;
+  laser: Array<{ x: number; y: number }> | null;
 }
 
 interface EditorState {
@@ -57,6 +77,10 @@ interface EditorState {
   alignmentGuides: AlignmentGuide[];
   toastMessage: string | null;
   permissionNotice: string | null;
+  currentFill: string;
+  currentStroke: string;
+  currentNodeStyle: FlowNodeStyle;
+  currentEdgeStyle: CurrentEdgeStyle;
 
   setMyRole: (role: EffectiveRole) => void;
   setDocTitle: (title: string) => void;
@@ -80,6 +104,10 @@ interface EditorState {
   setAlignmentGuides: (guides: AlignmentGuide[]) => void;
   showToast: (msg: string) => void;
   setPermissionNotice: (msg: string | null) => void;
+  setCurrentFill: (color: string) => void;
+  setCurrentStroke: (color: string) => void;
+  patchCurrentNodeStyle: (patch: Partial<FlowNodeStyle>) => void;
+  patchCurrentEdgeStyle: (patch: Partial<CurrentEdgeStyle>) => void;
   resetForDocument: () => void;
 }
 
@@ -120,11 +148,39 @@ export const useEditorStore = create<EditorState>((set) => ({
   alignmentGuides: [],
   toastMessage: null,
   permissionNotice: null,
+  currentFill: DEFAULT_CURRENT_NODE_STYLE.fill,
+  currentStroke: DEFAULT_CURRENT_NODE_STYLE.stroke,
+  currentNodeStyle: { ...DEFAULT_CURRENT_NODE_STYLE },
+  currentEdgeStyle: { ...DEFAULT_CURRENT_EDGE_STYLE },
 
   setMyRole: (myRole) => set({ myRole }),
   setDocTitle: (docTitle) => set({ docTitle }),
   setActiveTool: (activeTool) =>
-    set({ activeTool, pendingCommentAnchor: null }),
+    set((state) => {
+      const createTools = new Set([
+        'connector',
+        'line',
+        'freedraw',
+        'startEnd',
+        'process',
+        'decision',
+        'io',
+        'subprocess',
+        'text',
+        'frame',
+        'ellipse',
+        'sticky',
+      ]);
+      const canEdit = state.myRole === 'owner' || state.myRole === 'editor';
+      return {
+        activeTool,
+        pendingCommentAnchor: null,
+        rightPanelTab:
+          canEdit && createTools.has(activeTool) && state.rightPanelTab === 'closed'
+            ? 'style'
+            : state.rightPanelTab,
+      };
+    }),
   setSelection: (selectedNodeIds, selectedEdgeIds) =>
     set((state) => {
       if (
@@ -138,8 +194,6 @@ export const useEditorStore = create<EditorState>((set) => ({
       let nextTab = state.rightPanelTab;
       if (hasSel && state.rightPanelTab === 'closed') {
         nextTab = 'style';
-      } else if (!hasSel && state.rightPanelTab === 'style') {
-        nextTab = 'closed';
       }
       return { selectedNodeIds, selectedEdgeIds, rightPanelTab: nextTab };
     }),
@@ -197,6 +251,27 @@ export const useEditorStore = create<EditorState>((set) => ({
     toastTimer = setTimeout(() => set({ toastMessage: null }), 2600);
   },
   setPermissionNotice: (permissionNotice) => set({ permissionNotice }),
+  setCurrentFill: (currentFill) =>
+    set((s) => ({
+      currentFill,
+      currentNodeStyle: { ...s.currentNodeStyle, fill: currentFill },
+    })),
+  setCurrentStroke: (currentStroke) =>
+    set((s) => ({
+      currentStroke,
+      currentNodeStyle: { ...s.currentNodeStyle, stroke: currentStroke },
+    })),
+  patchCurrentNodeStyle: (patch) =>
+    set((s) => {
+      const currentNodeStyle = { ...s.currentNodeStyle, ...patch };
+      return {
+        currentNodeStyle,
+        currentFill: currentNodeStyle.fill,
+        currentStroke: currentNodeStyle.stroke,
+      };
+    }),
+  patchCurrentEdgeStyle: (patch) =>
+    set((s) => ({ currentEdgeStyle: { ...s.currentEdgeStyle, ...patch } })),
   resetForDocument: () =>
     set({
       activeTool: 'select',

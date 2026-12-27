@@ -60,17 +60,41 @@ export const createSnapshotSchema = z.object({
 });
 
 const flowNodeStyleSchema = z.object({
-  fill: z.string().max(64),
-  stroke: z.string().max(64),
-  textColor: z.string().max(64),
+  fill: z.string().max(80),
+  stroke: z.string().max(80),
+  textColor: z.string().max(80),
   strokeWidth: z.union([z.literal(1), z.literal(1.5), z.literal(2)]),
-  lineStyle: z.enum(['solid', 'dashed']),
+  lineStyle: z.enum(['solid', 'dashed', 'dotted']),
   textAlign: z.enum(['left', 'center', 'right']),
+  opacity: z.number().min(0).max(1).optional(),
+  fontFamily: z.enum(['sans', 'serif', 'mono', 'hand']).optional(),
+  fontSize: z.number().min(10).max(64).optional(),
+  fillStyle: z.enum(['solid', 'hachure', 'crossHatch', 'none']).optional(),
+  roughness: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional(),
+});
+
+const pointSchema = z.object({
+  x: z.number().finite(),
+  y: z.number().finite(),
 });
 
 export const flowNodeSchema = z.object({
   id: z.string().min(1).max(64),
-  type: z.enum(['startEnd', 'process', 'decision', 'io', 'subprocess', 'text', 'frame']),
+  type: z.enum([
+    'startEnd',
+    'process',
+    'decision',
+    'io',
+    'subprocess',
+    'text',
+    'frame',
+    'ellipse',
+    'sticky',
+    'image',
+    'embed',
+    'freedraw',
+    'line',
+  ]),
   x: z.number().finite(),
   y: z.number().finite(),
   width: z.number().positive().max(5000),
@@ -80,6 +104,20 @@ export const flowNodeSchema = z.object({
   parentId: z.string().max(64).nullable(),
   groupId: z.string().max(64).nullable(),
   zIndex: z.number().finite(),
+  hyperlink: z.string().max(2000).nullable().optional(),
+  points: z.array(pointSchema).max(4000).optional(),
+  imageSrc: z.string().max(2_500_000).nullable().optional(),
+  crop: z
+    .object({
+      x: z.number().min(0).max(1),
+      y: z.number().min(0).max(1),
+      width: z.number().min(0.05).max(1),
+      height: z.number().min(0.05).max(1),
+    })
+    .nullable()
+    .optional(),
+  embedUrl: z.string().max(2000).nullable().optional(),
+  arrowEnd: z.boolean().optional(),
 });
 
 export const flowEdgeSchema = z.object({
@@ -89,16 +127,18 @@ export const flowEdgeSchema = z.object({
   target: z.string().min(1).max(64),
   targetHandle: z.enum(['top', 'right', 'bottom', 'left']),
   routeType: z.enum(['smoothstep', 'straight', 'bezier']),
-  lineStyle: z.enum(['solid', 'dashed']),
-  stroke: z.string().max(64),
+  lineStyle: z.enum(['solid', 'dashed', 'dotted']),
+  stroke: z.string().max(80),
   strokeWidth: z.union([z.literal(1), z.literal(1.5), z.literal(2)]),
   startArrow: z.enum(['none', 'arrowClosed', 'arrowOpen']),
   endArrow: z.enum(['none', 'arrowClosed', 'arrowOpen']),
   label: z.string().max(200),
+  opacity: z.number().min(0).max(1).optional(),
+  roughness: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional(),
 });
 
 export const diagramJsonSchema = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.union([z.literal(1), z.literal(2)]),
   title: z.string().min(1).max(120),
   nodes: z.array(flowNodeSchema).max(2000),
   edges: z.array(flowEdgeSchema).max(4000),
@@ -114,17 +154,44 @@ export const aiModelWriteSchema = z.object({
 
 export const aiModelPatchSchema = aiModelWriteSchema.partial();
 
+const imageDataUrlSchema = z
+  .string()
+  .min(32, 'IMAGE_REQUIRED')
+  .max(6_000_000, 'IMAGE_TOO_LARGE')
+  .refine(
+    (v) => /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(v),
+    'IMAGE_TYPE_INVALID',
+  );
+
 export const sketchToFlowchartRequestSchema = z.object({
-  imageDataUrl: z
-    .string()
-    .min(32, 'IMAGE_REQUIRED')
-    .max(6_000_000, 'IMAGE_TOO_LARGE')
-    .refine(
-      (v) => /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(v),
-      'IMAGE_TYPE_INVALID',
-    ),
+  imageDataUrl: imageDataUrlSchema,
   docId: z.string().uuid().optional(),
   shareToken: z.string().max(64).nullable().optional(),
   hint: z.string().trim().max(240).optional(),
   detailLevel: z.enum(['auto', 'high']).optional().default('high'),
 });
+
+export const TEXT_FLOWCHART_MIN_CHARS = 4;
+export const TEXT_FLOWCHART_MAX_CHARS = 12_000;
+
+export const generateFlowchartRequestSchema = z.discriminatedUnion('source', [
+  z.object({
+    source: z.literal('image'),
+    imageDataUrl: imageDataUrlSchema,
+    docId: z.string().uuid().optional(),
+    shareToken: z.string().max(64).nullable().optional(),
+    hint: z.string().trim().max(240).optional(),
+    detailLevel: z.enum(['auto', 'high']).optional().default('high'),
+  }),
+  z.object({
+    source: z.literal('text'),
+    content: z
+      .string()
+      .trim()
+      .min(TEXT_FLOWCHART_MIN_CHARS, 'TEXT_TOO_SHORT')
+      .max(TEXT_FLOWCHART_MAX_CHARS, 'TEXT_TOO_LONG'),
+    docId: z.string().uuid().optional(),
+    shareToken: z.string().max(64).nullable().optional(),
+    hint: z.string().trim().max(240).optional(),
+  }),
+]);

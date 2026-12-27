@@ -2,6 +2,7 @@ import { Worker } from 'bullmq';
 import { sendMail } from '../auth/mail.js';
 import { getQueueRedis } from '../redis/client.js';
 import {
+  generateFlowchartFromText,
   recognizeSketchToFlowchart,
   SketchVisionError,
 } from '../services/sketch-vision.js';
@@ -32,8 +33,15 @@ export function startQueueWorkers(): void {
     'sketch',
     async (job) => {
       try {
+        if (job.data.source === 'text') {
+          return await generateFlowchartFromText({
+            content: job.data.content ?? '',
+            hint: job.data.hint,
+            locale: job.data.locale,
+          });
+        }
         return await recognizeSketchToFlowchart({
-          imageDataUrl: job.data.imageDataUrl,
+          imageDataUrl: job.data.imageDataUrl ?? '',
           hint: job.data.hint,
           detailLevel: job.data.detailLevel,
           locale: job.data.locale,

@@ -11,6 +11,33 @@ export function slugifyHeading(text: string): string {
     .replace(/-+/g, '-');
 }
 
+export interface DocHeading {
+  id: string;
+  text: string;
+  level: 2 | 3;
+}
+
+export function extractDocHeadings(source: string): DocHeading[] {
+  const headings: DocHeading[] = [];
+  let inFence = false;
+  for (const line of source.replace(/\r\n/g, '\n').split('\n')) {
+    if (line.startsWith('```')) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+    const match = /^(#{2,3})\s+(.+)$/.exec(line);
+    if (!match) continue;
+    const text = match[2].trim();
+    headings.push({
+      id: slugifyHeading(text),
+      text,
+      level: match[1].length as 2 | 3,
+    });
+  }
+  return headings;
+}
+
 export function renderMarkdown(
   source: string,
   options: MarkdownRenderOptions,
@@ -59,6 +86,21 @@ export function renderMarkdown(
       continue;
     }
 
+    if (/^>\s?/.test(line)) {
+      const quote: string[] = [];
+      while (index < lines.length && /^>\s?/.test(lines[index])) {
+        quote.push(lines[index].replace(/^>\s?/, '').trim());
+        index += 1;
+      }
+      html.push(
+        `<blockquote>${quote
+          .filter(Boolean)
+          .map((item) => `<p>${renderInline(item, options)}</p>`)
+          .join('')}</blockquote>`,
+      );
+      continue;
+    }
+
     if (isTableStart(lines, index)) {
       const table = readTable(lines, index, options);
       html.push(table.html);
@@ -102,6 +144,7 @@ function isBlockStart(lines: string[], index: number): boolean {
     line.startsWith('```') ||
     /^(#{1,3})\s+/.test(line) ||
     /^---+$/.test(line.trim()) ||
+    /^>\s?/.test(line) ||
     /^\s*[-*]\s+/.test(line) ||
     /^\s*\d+\.\s+/.test(line) ||
     isTableStart(lines, index)

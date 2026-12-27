@@ -1,11 +1,11 @@
 {
   "app": {
-    "title": "Looma — 多人实时协同流程图",
+    "title": "Looma — 多人实时协同画布",
     "workspaceTitle": "Looma 工作台",
     "editorTitle": "流程图画布编辑",
     "loginTitle": "登录",
     "registerTitle": "注册",
-    "marketingTitle": "Looma — 多人实时协同流程图",
+    "marketingTitle": "Looma — 多人实时协同画布",
     "docsTitle": "Looma 文档",
     "notFoundTitle": "页面不存在",
     "settingsTitle": "设置"
@@ -37,7 +37,7 @@
     "searchPlaceholder": "搜索流程图标题…",
     "heading": "流程图工作台",
     "subtitle": "白纸黑线的克制画风，支持多人实时协同绘制、节点评论评审与高清矢量导出。",
-    "aiCreate": "识图建图",
+    "aiCreate": "AI 建图",
     "fromTemplate": "从示例模板创建",
     "demoDocTitle": "用户注册与验证流程",
     "createBlank": "新建空白流程图",
@@ -144,8 +144,8 @@
     "versionsShort": "版本",
     "export": "导出或导入",
     "exportShort": "导出",
-    "aiHint": "上传手绘草图或截图，AI 还原为可编辑矢量流程图",
-    "aiShort": "识图还原",
+    "aiHint": "用图片、Markdown 或文字描述生成可编辑流程图",
+    "aiShort": "AI 建图",
     "share": "分享",
     "comments": "评论面板"
   },
@@ -161,6 +161,18 @@
     "subprocess": "子流程",
     "text": "自由文本",
     "frame": "分组容器",
+    "ellipse": "椭圆",
+    "sticky": "便签",
+    "lasso": "套索选择",
+    "line": "直线",
+    "freedraw": "手绘",
+    "eraser": "橡皮",
+    "laser": "激光笔",
+    "bucket": "填充",
+    "image": "图片",
+    "embed": "网页嵌入",
+    "library": "图形库",
+    "more": "更多",
     "shapeHint": "{{label}}（点选或拖入）"
   },
   "controls": {
@@ -176,8 +188,8 @@
     "snapOn": "开启网格吸附"
   },
   "canvas": {
-    "emptyTitle": "从左侧拖入或点选图元开始绘制流程图",
-    "emptyHint": "快捷键：R 流程矩形 · D 判断菱形 · O 起止胶囊 · C 发表评论",
+    "emptyTitle": "从左侧选择图元后，在画布上拖拽确定大小",
+    "emptyHint": "快捷键：R 矩形 · Shift+O 椭圆 · N 便签 · P 手绘 · C 评论",
     "addNodeComment": "添加节点评论",
     "duplicate": "复制节点 (⌘D)",
     "bringFront": "置于顶层",
@@ -192,7 +204,8 @@
     "branchPlaceholder": "分支条件",
     "frameFallback": "阶段分组",
     "quickExtend": "一键延伸并连接下游节点",
-    "unnamedNode": "未命名节点"
+    "unnamedNode": "未命名节点",
+    "embedPrompt": "输入要嵌入的网页地址"
   },
   "style": {
     "tab": "样式",
@@ -203,6 +216,33 @@
     "borderStyle": "边框线型",
     "solid": "实线",
     "dashed": "虚线",
+    "dotted": "点线",
+    "fillColor": "填充颜色",
+    "strokeColor": "描边颜色",
+    "opacity": "透明度",
+    "fontFamily": "字体",
+    "fontSans": "无衬线",
+    "fontSerif": "衬线",
+    "fontMono": "等宽",
+    "fontHand": "手写",
+    "fontSize": "字号",
+    "fillStyle": "填充样式",
+    "fill_solid": "实心",
+    "fill_hachure": "斜线",
+    "fill_crossHatch": "交叉",
+    "fill_none": "无",
+    "roughness": "手绘粗糙度",
+    "rough_0": "工整",
+    "rough_1": "轻度",
+    "rough_2": "明显",
+    "hyperlink": "超链接",
+    "crop": "裁剪图片",
+    "crop_x": "左边",
+    "crop_y": "上边",
+    "crop_width": "宽度",
+    "crop_height": "高度",
+    "cropReset": "重置裁剪",
+    "lineArrow": "终点箭头",
     "textAlign": "文字对齐",
     "layer": "层级顺序",
     "bringFront": "置于顶层",
@@ -232,7 +272,8 @@
     "arrowClosed": "实心箭头",
     "arrowOpen": "空心箭头",
     "lineColor": "线条颜色",
-    "empty": "在画布上选中节点或连线后，即可在此调整样式与排版。"
+    "empty": "在画布上选中节点或连线后，即可在此调整样式与排版。",
+    "currentHint": "当前样式会应用到接下来创建的节点、文字和连线。选中单个组件后仍可单独修改。"
   },
   "palette": {
     "white": "素白",
@@ -320,7 +361,25 @@
     "parseFailed": "无法解析 JSON 文件",
     "import": "导入 .looma.json 合并到当前画布",
     "jsonInvalid": "JSON 格式校验失败：{{reason}}",
-    "jsonMismatch": "结构不匹配"
+    "jsonMismatch": "结构不匹配",
+    "pdf": "PDF 文档",
+    "pdfHint": "便于打印分享",
+    "pptx": "PPTX 幻灯片",
+    "pptxHint": "单页演示文稿",
+    "copyClipboard": "复制到剪贴板",
+    "copied": "已复制到剪贴板",
+    "copyFailed": "复制失败"
+  },
+  "library": {
+    "title": "图形库",
+    "public": "公共图形",
+    "personal": "我的图形",
+    "saveSelection": "把当前选中保存到我的图形",
+    "needSelection": "请先选中要保存的图形",
+    "saved": "已保存到我的图形库",
+    "untitled": "未命名组合",
+    "empty": "暂无公共图形",
+    "emptyPersonal": "还没有保存个人图形"
   },
   "versions": {
     "title": "版本历史",
@@ -341,9 +400,19 @@
     "restoreBackup": "恢复前自动备份"
   },
   "ai": {
-    "workspaceTitle": "AI 识图建图",
-    "editorTitle": "AI 识图还原为矢量流程图",
-    "intro": "上传白板手绘草图或旧版静态流程图截图（支持直接 Ctrl/Cmd+V 粘贴），AI 自动识别图形、文字与连线关系并还原为可编辑矢量节点。",
+    "workspaceTitle": "AI 建图",
+    "editorTitle": "AI 生成可编辑流程图",
+    "intro": "可以上传草图或截图，也可以粘贴 Markdown、Mermaid 或直接描述流程。确认预览后再写入画布。",
+    "tabImage": "图片",
+    "tabText": "文本",
+    "textPlaceholder": "粘贴流程说明、Markdown 步骤、Mermaid，或直接描述要画的流程",
+    "textHint": "支持自然语言、Markdown 步骤和 Mermaid 流程图",
+    "mermaidHint": "检测到 Mermaid 语法，将按流程图结构解析",
+    "textTooShort": "请至少输入 4 个字符的流程说明",
+    "generating": "正在根据内容生成流程图…",
+    "startGenerate": "开始生成",
+    "originalText": "原始文本",
+    "regenerate": "重新生成",
     "dropTitle": "点击选择图片、拖拽到此处，或直接粘贴截图",
     "dropHint": "支持 PNG / JPG / WebP，自动压缩优化并保持字迹清晰",
     "previewAlt": "待识别草图预览",
@@ -378,7 +447,7 @@
     "processFailed": "图片处理失败",
     "recognizeFailed": "识别失败，请稍后重试或换一张更清晰的草图",
     "applyFailed": "写入画布失败，请稍后重试",
-    "notConfigured": "尚未配置可用的识图模型。请先到设置中添加并启用模型。",
+    "notConfigured": "尚未配置可用的 AI 模型。请先到设置中添加并启用模型。规范的 Mermaid 文本仍可直接解析。",
     "goToSettings": "前往设置"
   },
   "nodes": {
@@ -397,31 +466,88 @@
     "navHome": "首页",
     "navDocs": "文档",
     "openWorkspace": "进入工作台",
-    "footerTagline": "打开即画的协同流程图与评论评审画布",
+    "footerTagline": "打开即画的协同画布：流程图、白板草图和节点评论可以放在同一份文档里。",
+    "footerProduct": "产品",
+    "footerDocs": "文档",
     "notFoundTitle": "页面不存在",
     "notFoundBody": "这个地址没有对应内容。可以回到首页或打开文档。",
     "backHome": "返回首页"
   },
   "marketing": {
-    "kicker": "协同流程图",
-    "heroTitle": "给团队一块干净的流程图画布",
-    "heroBody": "Looma 用来一起画标准流程图、在节点上评论评审，并按权限分享。界面保持收起，画布始终是工作重心。",
+    "kicker": "协同画布",
+    "heroTitle": "给团队一块能一起画、一起评的画布",
+    "heroBody": "Looma 把标准流程图、轻量白板和节点评论放在同一张画布上。面板默认收起，快捷键就能开始绘制、协同和评审。",
+    "heroHint": "登录后进入工作台。分享链接上的访客只能查看。",
     "ctaStart": "开始使用",
     "ctaDocs": "阅读文档",
+    "ctaGuide": "快速开始",
     "previewLabel": "画布预览",
-    "previewMeta": "节点评论 · 实时协同",
+    "previewMeta": "流程图 · 便签 · 评论",
     "preview": {
       "start": "开始",
       "review": "提交评审",
       "decide": "通过？",
-      "done": "完成"
+      "done": "完成",
+      "note": "待确认范围",
+      "noteHint": "评审前补一句",
+      "peer": "林清"
     },
-    "featuresTitle": "围绕评审把流程画清楚",
-    "featuresBody": "首期聚焦标准流程图与轻量架构图，覆盖绘制、协同、评论、分享、导出和识图建图。",
-    "feature": {
+    "capability": {
+      "canvas": {
+        "title": "无限画布",
+        "body": "点阵背景、缩放平移、网格吸附"
+      },
+      "shortcuts": {
+        "title": "快捷键绘制",
+        "body": "R 矩形、D 判断、P 手绘、C 评论"
+      },
+      "library": {
+        "title": "图形库",
+        "body": "公共图形与个人保存的组合"
+      },
       "collab": {
         "title": "实时协同",
-        "body": "多人同时编辑同一张图，看到在线成员、远端光标和选区。撤销只作用于自己的操作。"
+        "body": "光标、选区、激光笔和本地撤销"
+      },
+      "selfHost": {
+        "title": "可自托管",
+        "body": "Docker Compose 一条命令启动"
+      }
+    },
+    "pillarsTitle": "画、协同、评审放在同一条工作流里",
+    "pillarsBody": "参考白板工具的打开即画，同时保留流程图评审需要的权限、评论和版本。",
+    "pillar": {
+      "create": {
+        "title": "画得快",
+        "body": "流程图图元、椭圆、便签、手绘、图片和嵌入页都可以直接放到画布上。"
+      },
+      "collab": {
+        "title": "一起改",
+        "body": "多人同时编辑，看到彼此的光标和选区。撤销只回退自己的操作。"
+      },
+      "review": {
+        "title": "评得清",
+        "body": "评论钉在节点或画布上，按查看、评论、编辑分配权限，再导出给下游。"
+      }
+    },
+    "featuresTitle": "画布上真正能用到的能力",
+    "featuresBody": "覆盖绘制、样式、图形库、协同、评论、分享、导出和 AI 建图，文档里有对应的操作说明。",
+    "feature": {
+      "drawing": {
+        "title": "流程图与白板工具",
+        "body": "开始/结束、流程、判断、输入输出、子流程、文本、分组，以及椭圆、便签、直线、手绘、橡皮和填充。"
+      },
+      "library": {
+        "title": "图形库与插入",
+        "body": "插入公共图形或自己保存的组合，也可以放入图片、裁剪，或嵌入网页。"
+      },
+      "styles": {
+        "title": "样式与排版",
+        "body": "低饱和色板、填充样式、手绘粗糙度、字体、透明度和对齐分布，当前样式会带到下一次创建。"
+      },
+      "collab": {
+        "title": "实时协同",
+        "body": "多人同时编辑同一张图，看到在线成员、远端光标和选区。激光笔可用来讲解。"
       },
       "comments": {
         "title": "评论评审",
@@ -433,18 +559,39 @@
       },
       "export": {
         "title": "导出与版本",
-        "body": "导出 SVG、PNG 和结构化 JSON。编辑过程自动存档，也可手动保存命名版本。"
+        "body": "导出 SVG、PNG、PDF、PPTX 和结构化 JSON，也可复制到剪贴板。支持自动快照与命名版本。"
       },
       "sketch": {
-        "title": "识图建图",
-        "body": "上传草图或截图，还原为可编辑的矢量流程图，确认后再写入画布。"
+        "title": "AI 建图",
+        "body": "上传草图或截图，或粘贴文字、Markdown 与 Mermaid，生成可编辑流程图后再写入画布。"
       }
     },
-    "stepsTitle": "三步开始一次评审",
+    "useTitle": "适合这些日常场景",
+    "useBody": "从流程评审到方案讲解，画布保持干净，需要时再打开样式和评论。",
+    "useLink": "查看相关文档",
+    "use": {
+      "review": {
+        "title": "流程评审",
+        "body": "把审批、发布或故障处理画成流程图，在节点上留下待处理意见。"
+      },
+      "architecture": {
+        "title": "轻量架构图",
+        "body": "用分组容器、连线和便签说明模块关系，不必先做成正式设计稿。"
+      },
+      "walkthrough": {
+        "title": "方案讲解",
+        "body": "跟随同事视角，或用激光笔指出当前讨论的节点。"
+      },
+      "brainstorm": {
+        "title": "草图与头脑风暴",
+        "body": "先用手绘和便签记下想法，再整理成可连线的流程图。"
+      }
+    },
+    "stepsTitle": "三步开始一次协作",
     "step": {
       "create": {
-        "title": "新建流程图",
-        "body": "从空白画布、示例模板或识图结果创建文档，马上开始排节点和连线。"
+        "title": "新建画布",
+        "body": "从空白画布、示例模板或 AI 建图结果创建文档，马上开始排节点和连线。"
       },
       "invite": {
         "title": "邀请同事",
@@ -452,26 +599,44 @@
       },
       "review": {
         "title": "评论并导出",
-        "body": "在节点上留下评审意见，处理完成后导出 SVG 或 PNG 给下游使用。"
+        "body": "在节点上留下评审意见，处理完成后导出图片、矢量或演示文件。"
       }
     },
     "selfHostTitle": "也可以自己部署",
     "selfHostBody": "仓库提供 Docker Compose，一条命令同时启动应用、MySQL 和 Redis。浏览器打开本机 3000 端口即可使用。",
-    "selfHostLink": "查看部署文档"
+    "selfHostLink": "查看部署文档",
+    "closeTitle": "打开画布，把流程讲清楚",
+    "closeBody": "先画一版，再邀请同事一起改和评论。文档里有工具、快捷键、权限和部署说明。"
   },
   "docs": {
     "sidebarTitle": "文档",
+    "mobileNav": "文档目录",
+    "onThisPage": "本页目录",
+    "prev": "上一篇",
+    "next": "下一篇",
+    "group": {
+      "start": "开始",
+      "draw": "绘制",
+      "collab": "协作",
+      "output": "产出",
+      "ops": "部署与帮助"
+    },
     "nav": {
       "index": "概览",
       "gettingStarted": "快速开始",
-      "drawing": "绘制流程图",
+      "workspace": "工作台",
+      "drawing": "绘制画布",
+      "styles": "样式与排版",
+      "library": "图形库",
+      "shortcuts": "快捷键",
       "collaboration": "实时协同",
       "comments": "评论评审",
       "sharing": "分享与权限",
       "exportVersions": "导出与版本",
-      "sketchAi": "识图建图",
+      "sketchAi": "AI 建图",
       "selfHost": "自托管部署",
-      "development": "本地开发"
+      "development": "本地开发",
+      "faq": "常见问题"
     },
     "missingTitle": "文档不存在",
     "missingBody": "没有找到这篇文档。请从左侧目录选择一篇，或返回概览。",
@@ -513,17 +678,19 @@
     "MAIL_BLOCKED": "测试环境不发送邮件",
     "MAIL_NOT_CONFIGURED": "邮件服务尚未配置",
     "MAIL_FAILED": "邮件发送失败，请稍后再试",
-    "AI_NOT_CONFIGURED": "尚未配置可用的识图模型，请先在设置中添加并启用模型",
-    "AI_ACCOUNT_BLOCKED": "当前项目 AI 服务受限，暂时无法使用识图功能",
+    "AI_NOT_CONFIGURED": "尚未配置可用的 AI 模型，请先在设置中添加并启用模型",
+    "AI_ACCOUNT_BLOCKED": "当前项目 AI 服务受限，暂时无法使用 AI 建图",
     "AI_QUOTA_EXHAUSTED": "当前项目 AI 额度已用尽，请站点管理员检查额度或余额后再试",
-    "AI_TEMP_UNAVAILABLE": "AI 视觉识别服务当前繁忙，请稍后重试",
-    "AI_RECOGNITION_FAILED": "图片识别失败，请稍后重试",
-    "AI_TIMEOUT": "图片识别超时，请尝试上传更清晰的局部截图",
-    "AI_CONNECT_FAILED": "连接 AI 视觉识别服务失败，请稍后重试",
-    "AI_EMPTY_OUTPUT": "视觉模型未返回识别结果，请换一张对比度更高的图片重试",
-    "AI_INVALID_JSON": "AI 识别结果格式异常，请重新尝试识别",
-    "AI_SCHEMA_MISMATCH": "AI 识别出的图形结构不完整，请尝试补充说明或上传更清晰的图片",
-    "NO_FLOWCHART_DETECTED": "未在图片中检测到可还原的流程图节点，请上传包含清晰图形和文字的草图或截图",
+    "AI_TEMP_UNAVAILABLE": "AI 服务当前繁忙，请稍后重试",
+    "AI_RECOGNITION_FAILED": "AI 生成失败，请稍后重试",
+    "AI_TIMEOUT": "AI 生成超时，请缩短内容或换一张更清晰的图片后重试",
+    "AI_CONNECT_FAILED": "连接 AI 服务失败，请稍后重试",
+    "AI_EMPTY_OUTPUT": "模型未返回生成结果，请补充更具体的内容后重试",
+    "AI_INVALID_JSON": "AI 生成结果格式异常，请重新尝试",
+    "AI_SCHEMA_MISMATCH": "AI 生成的图形结构不完整，请尝试补充说明后重试",
+    "NO_FLOWCHART_DETECTED": "未识别到可生成的流程图节点，请提供更清晰的图片或更具体的流程说明",
+    "TEXT_TOO_SHORT": "请至少输入 4 个字符的流程说明",
+    "TEXT_TOO_LONG": "文本过长，请精简到 12000 字以内",
     "INTERNAL_ERROR": "服务出现异常，请稍后重试",
     "AI_MODEL_LIMIT": "同时最多只能启用两个模型，一个主要、一个备用",
     "AI_MODEL_NOT_FOUND": "模型配置不存在",
@@ -544,7 +711,7 @@
     },
     "comingSoon": "这项设置即将推出，后续会在这里继续补充。",
     "modelsTitle": "AI 模型",
-    "modelsHint": "配置识图使用的多模态模型。同时最多启用两个：一个主要、一个备用。主要失败或超时后才会改用备用。",
+    "modelsHint": "配置 AI 建图使用的模型。图片识别需要多模态能力，文本生成只需文本能力。同时最多启用两个：一个主要、一个备用。",
     "addModel": "添加模型",
     "editModel": "编辑模型",
     "formHint": "密钥只保存在服务端。编辑时留空表示继续使用原来的 API Key。",
@@ -562,7 +729,7 @@
       "custom": "自定义兼容接口"
     },
     "emptyTitle": "还没有配置模型",
-    "emptyHint": "添加并启用至少一个模型后，识图功能才会可用。",
+    "emptyHint": "添加并启用至少一个模型后，AI 建图才会可用。",
     "rolePrimary": "主要",
     "roleBackup": "备用",
     "keyMasked": "密钥 {{key}}",

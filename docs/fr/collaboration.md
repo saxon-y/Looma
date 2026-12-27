@@ -1,25 +1,29 @@
 # Collaboration en direct
 
-Looma synchronise un document avec Yjs et Hocuspocus. Les attributs de nœud fusionnent par champ, et le texte fusionne par caractère.
+Looma synchronise un document avec Yjs et Hocuspocus. Les attributs de nœud fusionnent par champ, et le texte des nœuds fusionne caractère par caractère.
 
 ## Présence
 
-La barre supérieure affiche les membres en ligne. Le canevas montre les curseurs distants et les cadres de sélection. Un curseur s’estompe après environ 10 secondes d’immobilité. Cliquez l’avatar d’un membre pour suivre sa vue ; un déplacement ou un zoom local quitte ce mode.
+La barre supérieure montre les membres en ligne. Le canevas montre les curseurs distants et les contours de sélection. Un curseur s’estompe après environ 10 secondes d’immobilité. Cliquez l’avatar d’un membre pour suivre sa vue ; un déplacement ou un zoom local quitte le suivi.
+
+## Pointeur laser
+
+Appuyez sur `K` pour utiliser le pointeur laser. Pendant le glissement, les autres membres en ligne voient la trace. Le laser ne modifie pas le canevas, et un accès en lecture seule peut l’utiliser.
 
 ## État de synchro
 
-La barre supérieure affiche trois états :
+La barre supérieure montre trois états :
 
 - Synchronisé
 - Synchronisation
 - Hors ligne · enregistré localement
 
-Hors ligne, les modifications non envoyées restent sur l’appareil. Fermer la page demande alors une confirmation.
+Hors ligne, les changements non envoyés restent sur l’appareil. Fermer la page demande alors une confirmation.
 
 ## Annulation
 
-La pile d’annulation n’enregistre que les actions locales. `Ctrl/Cmd+Z` ne revient pas sur les modifications d’une autre personne. Un déplacement continu de nœud devient une seule étape d’annulation au relâchement du pointeur.
+La pile d’annulation n’enregistre que les actions locales. `Ctrl/Cmd+Z` ne revient pas sur les modifications de quelqu’un d’autre. Un déplacement continu de nœud devient une seule étape d’annulation au relâchement. Un schéma IA écrit en un lot peut aussi être annulé en une étape.
 
 ## Langue
 
-Chaque collaborateur peut utiliser sa propre langue d’interface. Le texte des nœuds, les commentaires et les titres restent dans la langue d’origine de l’auteur.
+Chaque collaborateur peut utiliser une langue d’interface différente. Le texte des nœuds, les commentaires et les titres restent dans la langue d’origine de l’auteur.

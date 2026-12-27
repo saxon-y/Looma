@@ -1,20 +1,27 @@
-# Sketch import
+# AI diagram
 
-Sketch import turns a whiteboard sketch, paper flowchart, or screenshot of an older diagram into an editable vector flowchart.
+AI diagram turns an image, Markdown, Mermaid, or a text description into an editable vector flowchart.
 
 ## Where to start
 
-- Workspace: **Sketch import**
-- Canvas top bar: **Restore from image** (edit access required)
+- Workspace: **AI diagram**
+- Canvas top bar: **AI diagram** (edit access required)
 
-You can drag and drop, pick a file, or paste with `Ctrl/Cmd+V`. Supported formats are PNG, JPEG, and WebP.
+The dialog has two tabs:
 
-## Recognition and confirm
+- **Image**: drag and drop, pick a file, or paste with `Ctrl/Cmd+V`. PNG, JPEG, and WebP are supported.
+- **Text**: paste a process description, Markdown steps, Mermaid, or describe the flowchart directly.
 
-The service detects shape types, text, groups, connectors, and branch labels, then normalizes the layout. Before writing to the canvas, you can compare the original image with the vector preview.
+You can add an optional hint, for example that dashed boxes are stage groups, or that English terms should be kept.
 
-On the canvas you can append to the current diagram or replace it. The whole batch can be undone in one step. From the workspace, recognition can create a new document directly.
+## Generate and confirm
+
+Images are recognized for shape types, text, groups, connectors, and branch labels. Text is turned into steps, decisions, and groups. Valid Mermaid flowcharts are parsed first; if parsing fails, the model interprets the source.
+
+Before writing to the canvas, you can compare the original material with the vector preview.
+
+On the canvas you can append to the current diagram or replace it. The whole batch can be undone in one step. From the workspace, generation can create a new document directly.
 
 ## Configuration
 
-Sketch import uses the multimodal models configured in Settings → AI models. The feature stays unavailable until at least one model is enabled. You can enable one primary model and one backup; if the primary model fails or times out, the server retries with the backup.
+AI diagram uses the models configured in Settings → AI models. Image recognition needs multimodal support; text generation only needs text. Image recognition and ordinary text generation stay unavailable until at least one model is enabled. Valid Mermaid text can still be parsed without a configured model. You can enable one primary model and one backup; if the primary model fails or times out, the server retries with the backup.

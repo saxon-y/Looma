@@ -2,7 +2,7 @@
 
 [中文](./README.md) | [English](./README.en.md) | [日本語](./README.ja.md) | Français
 
-Looma est une application web pour dessiner des organigrammes en collaboration temps réel et les relire avec des commentaires. Elle s’adresse aux équipes produit, ingénierie, QA et opérations. L’interface reste sobre, et les panneaux secondaires restent fermés pour laisser le canevas au centre.
+Looma est un canevas web de collaboration en temps réel. Les équipes produit, ingénierie, QA et opérations peuvent dessiner ensemble des organigrammes standard, ajouter des notes et des croquis, et relire les nœuds avec des commentaires. L’interface reste sobre, et les panneaux secondaires restent fermés pour laisser le canevas au centre.
 
 Dépôt : [saxon-y/Looma](https://github.com/saxon-y/Looma)
 
@@ -11,12 +11,12 @@ La page de présentation est `/`, et l’espace de travail est `/app`. La docume
 ## Fonctionnalités
 
 - **Espace de travail** : créer un organigramme vide, rechercher par titre, et basculer entre tous les documents / créés par moi / partagés avec moi / corbeille
-- **Dessin d’organigramme** : début/fin, processus, décision, entrée/sortie, sous-processus, texte et cadres de groupe, avec liaisons orthogonales, droites ou courbes
-- **Collaboration en direct** : synchronisation CRDT avec Yjs + Hocuspocus, membres en ligne, curseurs et sélections distants, pile d’annulation locale
+- **Dessin sur le canevas** : formes d’organigramme standard, plus ellipse, notes, lignes, crayon, images, intégrations web et bibliothèque de formes, avec liaisons orthogonales, droites ou courbes
+- **Collaboration en direct** : synchronisation CRDT avec Yjs + Hocuspocus, membres en ligne, curseurs et sélections distants, pointeur laser, pile d’annulation locale
 - **Commentaires de revue** : punaises sur un nœud ou une coordonnée du canevas, avec réponses, `@mentions`, et suivi ouvert / résolu
 - **Partage et droits** : lecture / commentaire / édition, partage par lien et invitations nominatives ; les invités non connectés peuvent seulement lire
-- **Export et versions** : import/export SVG / PNG / `.looma.json`, instantanés automatiques et versions nommées
-- **Import de croquis** : téléverser un croquis ou une capture et le restaurer en organigramme vectoriel éditable
+- **Export et versions** : import/export SVG / PNG / PDF / PPTX / `.looma.json`, instantanés automatiques et versions nommées
+- **Schéma IA** : téléverser un croquis ou une capture, ou coller du Markdown / Mermaid / une description, pour générer un organigramme vectoriel éditable
 
 Voir [requirements.md](./requirements.md) pour le périmètre produit et [architecture.md](./architecture.md) pour l’architecture et les règles visuelles. La documentation utilisateur est dans [docs/fr](./docs/fr/index.md).
 

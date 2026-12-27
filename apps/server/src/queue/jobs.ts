@@ -9,7 +9,9 @@ export interface MailJobData {
 
 export interface SketchJobData {
   actorId: string;
-  imageDataUrl: string;
+  source?: 'image' | 'text';
+  imageDataUrl?: string;
+  content?: string;
   hint?: string;
   detailLevel?: 'auto' | 'high';
   locale?: AppLocale;

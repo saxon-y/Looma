@@ -42,7 +42,7 @@ export function BottomControls({
   const canEdit = hasMinRole(myRole, 'editor');
 
   return (
-    <div className="absolute left-4 bottom-4 z-20 h-9 bg-white border border-[#E5E7EB] rounded-lg shadow-[0_2px_10px_rgba(0,0,0,0.05)] px-1.5 flex items-center gap-0.5 text-[#4B5563]">
+    <div className="absolute left-4 bottom-4 z-40 h-9 bg-white border border-[#E5E7EB] rounded-lg shadow-[0_2px_10px_rgba(0,0,0,0.05)] px-1.5 flex items-center gap-0.5 text-[#4B5563]">
       {canEdit && (
         <>
           <button

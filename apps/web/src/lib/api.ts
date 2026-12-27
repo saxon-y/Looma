@@ -165,6 +165,34 @@ export const api = {
       signal,
     }),
 
+  generateFlowchart: (
+    body:
+      | {
+          source: 'image';
+          imageDataUrl: string;
+          docId?: string;
+          shareToken?: string | null;
+          hint?: string;
+          detailLevel?: 'auto' | 'high';
+        }
+      | {
+          source: 'text';
+          content: string;
+          docId?: string;
+          shareToken?: string | null;
+          hint?: string;
+        },
+    signal?: AbortSignal,
+  ) =>
+    request<
+      | (NormalizedSketchResult & { model: string })
+      | { jobId: string; status: 'queued' | 'active' }
+    >('/api/ai/generate-flowchart', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      signal,
+    }),
+
   getAiStatus: () => request<AiStatusDTO>('/api/ai/status'),
 
   listAiModels: () => request<AiModelDTO[]>('/api/settings/ai-models'),

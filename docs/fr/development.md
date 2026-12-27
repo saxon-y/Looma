@@ -20,7 +20,7 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Le développement et la production écoutent tous deux le port `3000`. L’API HTTP, le WebSocket (`/ws`) et le frontend partagent une seule entrée.
+Le développement et la production écoutent tous deux le port `3000`. L’API HTTP, le WebSocket (`/ws`) et le frontend partagent une seule entrée. La page de présentation est `/`, l’espace est `/app`, et la documentation est `/docs`.
 
 ## Scripts
 
@@ -32,11 +32,11 @@ Le développement et la production écoutent tous deux le port `3000`. L’API H
 | `pnpm typecheck` | Vérifier TypeScript sur tout le dépôt |
 | `pnpm test` | Lancer les tests Vitest |
 
-## Docs et langues
+## Documentation et langues
 
-- Textes de l’interface produit : `apps/web/src/i18n/locales/`
-- Langues du site et de la documentation : la langue par défaut n’a pas de préfixe ; les autres utilisent `/en`, `/ja` et `/fr`
+- Textes de l’interface : `apps/web/src/i18n/locales/`
+- Langues de la présentation et de la documentation : la langue par défaut n’a pas de préfixe ; les autres utilisent `/en`, `/ja` et `/fr`
 - Sources de la documentation produit : `docs/{locale}/`
-- Spécifications techniques : `requirements.md`, `architecture.md`, `i18n.md`, `ai-settings.md`
+- Spécifications d’ingénierie : `requirements.md`, `architecture.md`, `i18n.md`, `ai-settings.md`
 
-Pour ajouter une langue, enregistrez-la d’abord dans `packages/shared/src/locale-registry.ts`, puis ajoutez le JSON d’interface, les chaînes système, les textes du site et `docs/{locale}/`.
+Pour ajouter une langue, enregistrez-la dans `packages/shared/src/locale-registry.ts`, puis ajoutez le JSON d’interface, les chaînes système, les textes de présentation et `docs/{locale}/`. Quand vous ajoutez une page de documentation, mettez aussi à jour `apps/web/src/docs/catalog.ts`.

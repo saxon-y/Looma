@@ -2,6 +2,9 @@ import * as Y from 'yjs';
 import {
   NODE_DEFAULTS,
   serializeDiagramToSvg,
+  normalizeFlowEdge,
+  normalizeFlowNode,
+  normalizeNodeStyle,
   type ArrowType,
   type EdgeRouteType,
   type FlowEdgeModel,
@@ -9,7 +12,6 @@ import {
   type FlowNodeType,
   type HandlePosition,
   type LineStyle,
-  type TextAlign,
   type AppLocale,
   DEFAULT_LOCALE,
   DEMO_DIAGRAM_TEXT,
@@ -43,26 +45,42 @@ export function readDiagramFromYDoc(ydoc: Y.Doc): {
           ? rawText
           : '';
 
-    nodes.push({
-      id: String(nMap.get('id') ?? id),
-      type,
-      x: Number(nMap.get('x') ?? 0),
-      y: Number(nMap.get('y') ?? 0),
-      width: Number(nMap.get('width') ?? def.width),
-      height: Number(nMap.get('height') ?? def.height),
-      text,
-      style: {
-        fill: getStyle('fill', def.fill),
-        stroke: getStyle('stroke', def.stroke),
-        textColor: getStyle('textColor', def.textColor),
-        strokeWidth: getStyle<1 | 1.5 | 2>('strokeWidth', 1.5),
-        lineStyle: getStyle<LineStyle>('lineStyle', def.lineStyle),
-        textAlign: getStyle<TextAlign>('textAlign', 'center'),
-      },
-      parentId: (nMap.get('parentId') as string | null) ?? null,
-      groupId: (nMap.get('groupId') as string | null) ?? null,
-      zIndex: Number(nMap.get('zIndex') ?? (type === 'frame' ? 0 : 10)),
-    });
+    nodes.push(
+      normalizeFlowNode({
+        id: String(nMap.get('id') ?? id),
+        type,
+        x: Number(nMap.get('x') ?? 0),
+        y: Number(nMap.get('y') ?? 0),
+        width: Number(nMap.get('width') ?? def.width),
+        height: Number(nMap.get('height') ?? def.height),
+        text,
+        style: normalizeNodeStyle(
+          {
+            fill: getStyle('fill', def.fill),
+            stroke: getStyle('stroke', def.stroke),
+            textColor: getStyle('textColor', def.textColor),
+            strokeWidth: getStyle<1 | 1.5 | 2>('strokeWidth', 1.5),
+            lineStyle: getStyle<LineStyle>('lineStyle', def.lineStyle),
+            textAlign: getStyle('textAlign', type === 'frame' ? 'left' : 'center'),
+            opacity: getStyle('opacity', 1),
+            fontFamily: getStyle('fontFamily', 'sans'),
+            fontSize: getStyle('fontSize', type === 'frame' ? 12 : 14),
+            fillStyle: getStyle('fillStyle', 'solid'),
+            roughness: getStyle('roughness', 0),
+          },
+          type,
+        ),
+        parentId: (nMap.get('parentId') as string | null) ?? null,
+        groupId: (nMap.get('groupId') as string | null) ?? null,
+        zIndex: Number(nMap.get('zIndex') ?? (type === 'frame' ? 0 : 10)),
+        hyperlink: (nMap.get('hyperlink') as string | null) ?? null,
+        points: nMap.get('points') as FlowNodeModel['points'],
+        imageSrc: (nMap.get('imageSrc') as string | null) ?? null,
+        crop: (nMap.get('crop') as FlowNodeModel['crop']) ?? null,
+        embedUrl: (nMap.get('embedUrl') as string | null) ?? null,
+        arrowEnd: Boolean(nMap.get('arrowEnd')),
+      }),
+    );
   });
 
   const edges: FlowEdgeModel[] = [];
@@ -76,20 +94,24 @@ export function readDiagramFromYDoc(ydoc: Y.Doc): {
           ? rawLabel
           : '';
 
-    edges.push({
-      id: String(eMap.get('id') ?? id),
-      source: String(eMap.get('source') ?? ''),
-      sourceHandle: (eMap.get('sourceHandle') as HandlePosition) ?? 'bottom',
-      target: String(eMap.get('target') ?? ''),
-      targetHandle: (eMap.get('targetHandle') as HandlePosition) ?? 'top',
-      routeType: (eMap.get('routeType') as EdgeRouteType) ?? 'smoothstep',
-      lineStyle: (eMap.get('lineStyle') as LineStyle) ?? 'solid',
-      stroke: String(eMap.get('stroke') ?? '#4B5563'),
-      strokeWidth: ((eMap.get('strokeWidth') as 1 | 1.5 | 2) ?? 1.5),
-      startArrow: (eMap.get('startArrow') as ArrowType) ?? 'none',
-      endArrow: (eMap.get('endArrow') as ArrowType) ?? 'arrowClosed',
-      label,
-    });
+    edges.push(
+      normalizeFlowEdge({
+        id: String(eMap.get('id') ?? id),
+        source: String(eMap.get('source') ?? ''),
+        sourceHandle: (eMap.get('sourceHandle') as HandlePosition) ?? 'bottom',
+        target: String(eMap.get('target') ?? ''),
+        targetHandle: (eMap.get('targetHandle') as HandlePosition) ?? 'top',
+        routeType: (eMap.get('routeType') as EdgeRouteType) ?? 'smoothstep',
+        lineStyle: (eMap.get('lineStyle') as LineStyle) ?? 'solid',
+        stroke: String(eMap.get('stroke') ?? '#4B5563'),
+        strokeWidth: ((eMap.get('strokeWidth') as 1 | 1.5 | 2) ?? 1.5),
+        startArrow: (eMap.get('startArrow') as ArrowType) ?? 'none',
+        endArrow: (eMap.get('endArrow') as ArrowType) ?? 'arrowClosed',
+        label,
+        opacity: Number(eMap.get('opacity') ?? 1),
+        roughness: (eMap.get('roughness') as FlowEdgeModel['roughness']) ?? 0,
+      }),
+    );
   });
 
   return { nodes, edges };
@@ -151,12 +173,24 @@ export function applyDiagramToYDoc(
         styleMap = new Y.Map<unknown>();
         nMap.set('style', styleMap);
       }
-      (styleMap as Y.Map<unknown>).set('fill', node.style.fill);
-      (styleMap as Y.Map<unknown>).set('stroke', node.style.stroke);
-      (styleMap as Y.Map<unknown>).set('textColor', node.style.textColor);
-      (styleMap as Y.Map<unknown>).set('strokeWidth', node.style.strokeWidth);
-      (styleMap as Y.Map<unknown>).set('lineStyle', node.style.lineStyle);
-      (styleMap as Y.Map<unknown>).set('textAlign', node.style.textAlign);
+      const style = normalizeNodeStyle(node.style, node.type);
+      (styleMap as Y.Map<unknown>).set('fill', style.fill);
+      (styleMap as Y.Map<unknown>).set('stroke', style.stroke);
+      (styleMap as Y.Map<unknown>).set('textColor', style.textColor);
+      (styleMap as Y.Map<unknown>).set('strokeWidth', style.strokeWidth);
+      (styleMap as Y.Map<unknown>).set('lineStyle', style.lineStyle);
+      (styleMap as Y.Map<unknown>).set('textAlign', style.textAlign);
+      (styleMap as Y.Map<unknown>).set('opacity', style.opacity ?? 1);
+      (styleMap as Y.Map<unknown>).set('fontFamily', style.fontFamily ?? 'sans');
+      (styleMap as Y.Map<unknown>).set('fontSize', style.fontSize ?? 14);
+      (styleMap as Y.Map<unknown>).set('fillStyle', style.fillStyle ?? 'solid');
+      (styleMap as Y.Map<unknown>).set('roughness', style.roughness ?? 0);
+      nMap.set('hyperlink', node.hyperlink ?? null);
+      nMap.set('points', node.points ?? null);
+      nMap.set('imageSrc', node.imageSrc ?? null);
+      nMap.set('crop', node.crop ?? null);
+      nMap.set('embedUrl', node.embedUrl ?? null);
+      nMap.set('arrowEnd', Boolean(node.arrowEnd));
     }
 
     const nextEdgeIds = new Set(edges.map((e) => e.id));
@@ -183,6 +217,8 @@ export function applyDiagramToYDoc(
       eMap.set('strokeWidth', edge.strokeWidth);
       eMap.set('startArrow', edge.startArrow);
       eMap.set('endArrow', edge.endArrow);
+      eMap.set('opacity', edge.opacity ?? 1);
+      eMap.set('roughness', edge.roughness ?? 0);
 
       let yLabel = eMap.get('label');
       if (!(yLabel instanceof Y.Text)) {

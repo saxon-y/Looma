@@ -13,14 +13,14 @@ pnpm install
 cp .env.example .env
 ```
 
-少なくとも `DATABASE_URL` を記入し、次を実行します。
+少なくとも `DATABASE_URL` を記入してから、次を実行します。
 
 ```bash
 pnpm db:migrate
 pnpm dev
 ```
 
-開発時も本番時も、同じプロセスが `3000` 番ポートで待ち受けます。HTTP API、WebSocket（`/ws`）、フロントエンドは 1 つの入口を共有します。
+開発時も本番時も、同じプロセスが `3000` 番ポートで待ち受けます。HTTP API、WebSocket（`/ws`）、フロントエンドは同じ入口を使います。紹介ページは `/`、ワークスペースは `/app`、ドキュメントは `/docs` です。
 
 ## よく使うスクリプト
 
@@ -32,11 +32,11 @@ pnpm dev
 | `pnpm typecheck` | リポジトリ全体の TypeScript 検査 |
 | `pnpm test` | Vitest テストを実行 |
 
-## ドキュメントと言語
+## ドキュメントと多言語
 
-- 製品画面の文言：`apps/web/src/i18n/locales/`
-- 紹介ページとドキュメントの言語：既定言語は接頭辞なし、その他は `/en`、`/ja`、`/fr`
-- 製品ドキュメントの原稿：`docs/{locale}/`
-- 技術仕様：`requirements.md`、`architecture.md`、`i18n.md`、`ai-settings.md`
+- 製品 UI 文言：`apps/web/src/i18n/locales/`
+- 紹介ページとドキュメントの言語：既定言語は接頭辞なし。ほかの言語は `/en`、`/ja`、`/fr`
+- 製品ドキュメントのソース：`docs/{locale}/`
+- エンジニアリング仕様：`requirements.md`、`architecture.md`、`i18n.md`、`ai-settings.md`
 
-言語を追加するときは、先に `packages/shared/src/locale-registry.ts` へ登録し、画面 JSON、システム文言、紹介ページ文言、`docs/{locale}/` を揃えます。
+言語を追加するときは、先に `packages/shared/src/locale-registry.ts` へ登録し、UI JSON、システム文言、紹介ページ文言、`docs/{locale}/` を揃えます。ドキュメントページを増やすときは `apps/web/src/docs/catalog.ts` も更新します。

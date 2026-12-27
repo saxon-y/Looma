@@ -24,7 +24,7 @@ docker compose down
 
 In production, set strong values for `MANUS_JWT_SECRET`, `AUTH_PEPPER`, `MYSQL_ROOT_PASSWORD`, and `MYSQL_PASSWORD`, and configure SMTP. To enable Gmail sign-in, fill in the Google OAuth client and set the callback URL to `https://your-domain/api/oauth/google/callback`.
 
-The host port can be changed with `LOOMA_PORT`.
+The host port can be changed with `LOOMA_PORT`. Diagram models are configured after sign-in in **Settings → AI models**, not through environment variables.
 
 ## App image only
 

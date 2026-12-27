@@ -17,6 +17,8 @@ import {
   canvasPath,
   canvasDocIdFromPath,
   serializeDiagramToSvg,
+  freedrawSvgPath,
+  prepareFreedrawPoints,
   untitledDocumentTitle,
   type FlowEdgeModel,
   type FlowNodeModel,
@@ -159,6 +161,34 @@ describe('Pure vector SVG serializer', () => {
     },
   ];
 
+  it('serializes ellipse, dotted strokes, opacity and hyperlinks', () => {
+    const nodes: FlowNodeModel[] = [
+      {
+        ...sampleNodes[0],
+        id: 'ell',
+        type: 'ellipse',
+        text: '圆',
+        hyperlink: 'https://example.com',
+        style: {
+          ...sampleNodes[0].style,
+          lineStyle: 'dotted',
+          opacity: 0.6,
+          fillStyle: 'hachure',
+        },
+      },
+    ];
+    const out = serializeDiagramToSvg(nodes, [], {
+      scope: 'all',
+      background: 'white',
+    });
+    expect(out.svg).toContain('stroke-dasharray="2 3"');
+    expect(out.svg).toContain('opacity="0.6"');
+    expect(out.svg).toContain('https://example.com');
+    expect(out.svg).toContain('<pattern');
+    expect(out.svg).not.toContain('font-family=""');
+    expect(out.svg).toContain('font-family="&apos;Inter&apos;');
+  });
+
   it('produces valid XML SVG containing nodes, escaped text, edges and labels', () => {
     const out = serializeDiagramToSvg(sampleNodes, sampleEdges, {
       scope: 'all',
@@ -172,6 +202,70 @@ describe('Pure vector SVG serializer', () => {
     expect(out.svg).toContain('校验');
     expect(out.width).toBeGreaterThan(150);
     expect(out.height).toBeGreaterThan(180);
+  });
+
+  it('renders freedraw as a smoothed filled outline', () => {
+    const d = freedrawSvgPath(
+      [
+        { x: 0, y: 0 },
+        { x: 12, y: 8 },
+        { x: 28, y: 4 },
+        { x: 40, y: 18 },
+      ],
+      1.5,
+    );
+    expect(d.startsWith('M ')).toBe(true);
+    expect(d).toContain(' Q ');
+    expect(d.endsWith(' Z')).toBe(true);
+
+    const noisy = Array.from({ length: 49 }, (_, i) => {
+      const angle = (i / 48) * Math.PI * 2;
+      return {
+        x: 80 + Math.cos(angle) * 60 + Math.sin(i * 12.9898) * 1.6,
+        y: 80 + Math.sin(angle) * 60 + Math.cos(i * 7.13) * 1.6,
+      };
+    });
+    const radialStd = (pts: Array<{ x: number; y: number }>) => {
+      const cx = pts.reduce((sum, p) => sum + p.x, 0) / pts.length;
+      const cy = pts.reduce((sum, p) => sum + p.y, 0) / pts.length;
+      const radii = pts.map((p) => Math.hypot(p.x - cx, p.y - cy));
+      const mean = radii.reduce((sum, r) => sum + r, 0) / radii.length;
+      return Math.sqrt(radii.reduce((sum, r) => sum + (r - mean) ** 2, 0) / radii.length);
+    };
+    const prepared = prepareFreedrawPoints(noisy);
+    expect(radialStd(prepared)).toBeLessThan(radialStd(noisy));
+
+    const node: FlowNodeModel = {
+      id: 'draw1',
+      type: 'freedraw',
+      x: 10,
+      y: 10,
+      width: 80,
+      height: 40,
+      text: '',
+      style: {
+        fill: 'transparent',
+        stroke: '#1F2937',
+        textColor: '#1F2937',
+        strokeWidth: 1.5,
+        lineStyle: 'solid',
+        textAlign: 'center',
+      },
+      parentId: null,
+      groupId: null,
+      zIndex: 1,
+      points: [
+        { x: 8, y: 12 },
+        { x: 24, y: 20 },
+        { x: 48, y: 10 },
+      ],
+    };
+    const out = serializeDiagramToSvg([node], [], {
+      scope: 'all',
+      background: 'white',
+    });
+    expect(out.svg).toContain('fill="#1F2937"');
+    expect(out.svg).toContain(' Q ');
   });
 
   it('supports selection-only export scope', () => {
@@ -280,6 +374,8 @@ describe('Locale helpers', () => {
     expect(withSiteLocale('ja', '/docs/drawing')).toBe('/ja/docs/drawing');
     expect(docsSlugFromPath('/docs')).toBe('index');
     expect(docsSlugFromPath('/docs/sharing')).toBe('sharing');
+    expect(docsSlugFromPath('/docs/shortcuts')).toBe('shortcuts');
+    expect(docsSlugFromPath('/docs/faq')).toBe('faq');
     expect(canvasPath('abc')).toBe('/canvas/abc');
     expect(canvasDocIdFromPath('/canvas/abc')).toBe('abc');
     expect(canvasDocIdFromPath('/doc/abc')).toBe('abc');

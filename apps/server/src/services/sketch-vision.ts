@@ -1,9 +1,15 @@
 import {
+  looksLikeMermaidFlowchart,
+  mermaidLayoutDirection,
+  normalizeGeneratedFlowchart,
   normalizeVlmFlowchart,
+  parseMermaidFlowchart,
+  rawGeneratedFlowchartSchema,
   rawVlmFlowchartSchema,
   type AiModelProvider,
   type AppLocale,
   type NormalizedSketchResult,
+  type RawGeneratedFlowchart,
   DEFAULT_LOCALE,
 } from '@looma/shared';
 import { outboundFetch } from '../net/outbound-proxy.js';
@@ -32,6 +38,12 @@ export interface SketchRecognitionInput {
 
 export interface SketchRecognitionOutput extends NormalizedSketchResult {
   model: string;
+}
+
+export interface TextGenerationInput {
+  content: string;
+  hint?: string;
+  locale?: AppLocale;
 }
 
 const VLM_SYSTEM_PROMPT = `你是一位专业的流程图与架构图视觉解析引擎，专门负责把用户上传的白板手绘草图、纸笔草图或静态流程图截图，精准还原为结构化的矢量流程图数据。
@@ -153,6 +165,105 @@ const VLM_JSON_SCHEMA = {
   additionalProperties: false,
 } as const;
 
+const TEXT_SYSTEM_PROMPT = `你是一位专业的流程图结构化生成引擎，负责把用户提供的文字描述、Markdown 步骤或流程说明，转换成可编辑的矢量流程图数据。
+
+严格遵守以下规则：
+1. 只根据用户给出的内容提取步骤、判断、输入输出、子流程和分组，不要编造原文没有的关键业务步骤。若原文缺少明确起点或终点，可以补充“开始”“结束”。
+2. 节点类型（type）必须精确映射到以下 7 种之一：
+   - "startEnd": 开始、结束、起点、终点
+   - "process": 普通处理步骤
+   - "decision": 条件判断、审批分叉
+   - "io": 输入、输出、表单、文档
+   - "subprocess": 独立子流程或外部服务
+   - "text": 说明文字或注释
+   - "frame": 阶段、角色、系统边界或泳道分组
+3. 保留原文语言，不要翻译节点文字。每个节点的 text 必须写成原文中的具体步骤或判断内容，不能留空，也不能只写“流程步骤”“条件判断”“输入数据”“开始/结束”这类类型名；起点和终点除外。
+4. 判断节点的分支条件写入对应连线的 label，例如“是”“否”“通过”“驳回”。
+5. 如果某个节点属于某个 frame，将其 parentFrameId 设为该 frame 的 id，否则设为 null。
+6. 坐标可省略。布局由后续排版引擎完成。
+7. 如果内容无法抽出任何流程步骤，返回空数组 nodes: [] 与 edges: []，并在 summary 中简短说明原因。`;
+
+const TEXT_JSON_SCHEMA = {
+  type: 'object',
+  properties: {
+    title: {
+      type: 'string',
+      description: '简洁准确的流程图标题（不超过 30 字）',
+    },
+    summary: {
+      type: 'string',
+      description: '一句话概括生成结果与关键流程节点',
+    },
+    nodes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          type: {
+            type: 'string',
+            enum: [
+              'startEnd',
+              'process',
+              'decision',
+              'io',
+              'subprocess',
+              'text',
+              'frame',
+            ],
+          },
+          text: { type: 'string' },
+          color: {
+            type: 'string',
+            enum: ['white', 'gray', 'blue', 'green', 'yellow', 'pink'],
+          },
+          parentFrameId: {
+            anyOf: [{ type: 'string' }, { type: 'null' }],
+          },
+        },
+        required: ['id', 'type', 'text', 'color', 'parentFrameId'],
+        additionalProperties: false,
+      },
+    },
+    edges: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          source: { type: 'string' },
+          target: { type: 'string' },
+          label: { type: 'string' },
+          lineStyle: { type: 'string', enum: ['solid', 'dashed'] },
+          routeType: {
+            type: 'string',
+            enum: ['smoothstep', 'straight', 'bezier'],
+          },
+          startArrow: {
+            type: 'string',
+            enum: ['none', 'arrowClosed', 'arrowOpen'],
+          },
+          endArrow: {
+            type: 'string',
+            enum: ['none', 'arrowClosed', 'arrowOpen'],
+          },
+        },
+        required: [
+          'source',
+          'target',
+          'label',
+          'lineStyle',
+          'routeType',
+          'startArrow',
+          'endArrow',
+        ],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['title', 'summary', 'nodes', 'edges'],
+  additionalProperties: false,
+} as const;
+
 export interface SketchModelTarget {
   provider: AiModelProvider;
   apiBaseUrl: string;
@@ -165,7 +276,12 @@ function chatCompletionsUrl(apiBaseUrl: string): string {
 }
 
 function shouldFallback(error: SketchVisionError): boolean {
-  return error.code !== 'NO_FLOWCHART_DETECTED' && error.code !== 'IMAGE_TOO_LARGE';
+  return (
+    error.code !== 'NO_FLOWCHART_DETECTED' &&
+    error.code !== 'IMAGE_TOO_LARGE' &&
+    error.code !== 'TEXT_TOO_SHORT' &&
+    error.code !== 'TEXT_TOO_LONG'
+  );
 }
 
 export function extractJsonFromLlmText(rawText: string): unknown {
@@ -234,7 +350,7 @@ function classifyUpstreamError(
     error: new SketchVisionError(
       502,
       'AI_RECOGNITION_FAILED',
-      '图片识别请求失败，请尝试换一张更清晰的草图或截图',
+      'AI 生成请求失败，请稍后重试',
     ),
     retryable: false,
   };
@@ -508,4 +624,299 @@ export async function recognizeSketchToFlowchart(
       );
     }
   }
+}
+
+async function callTextCompletion(
+  params: {
+    target: SketchModelTarget;
+    content: string;
+    hint?: string;
+    useJsonSchema: boolean;
+  },
+  fetchImpl: typeof fetch,
+): Promise<string> {
+  const userTextParts = [
+    '请把下面的文字描述、Markdown 步骤或流程说明转换成结构化流程图 JSON。',
+    params.content.trim(),
+  ];
+  if (params.hint && params.hint.trim()) {
+    userTextParts.push(`用户补充说明：${params.hint.trim()}`);
+  }
+  if (!params.useJsonSchema) {
+    userTextParts.push(
+      '仅返回合法 JSON 对象，字段包含 title, summary, nodes (id, type, text, color, parentFrameId), edges (source, target, label, lineStyle, routeType, startArrow, endArrow)，不要输出多余解释。',
+    );
+  }
+
+  const requestBody: Record<string, unknown> = {
+    model: params.target.modelId,
+    max_tokens: 8192,
+    messages: [
+      { role: 'system', content: TEXT_SYSTEM_PROMPT },
+      { role: 'user', content: userTextParts.join('\n\n') },
+    ],
+  };
+
+  if (params.target.provider === 'gemini') {
+    requestBody.reasoning_effort = 'low';
+  }
+
+  if (params.useJsonSchema) {
+    if (params.target.provider === 'deepseek') {
+      requestBody.response_format = { type: 'json_object' };
+    } else {
+      requestBody.response_format = {
+        type: 'json_schema',
+        json_schema: {
+          name: 'looma_text_flowchart',
+          strict: true,
+          schema: TEXT_JSON_SCHEMA,
+        },
+      };
+    }
+  }
+
+  const endpoint = chatCompletionsUrl(params.target.apiBaseUrl);
+  let lastError: SketchVisionError | null = null;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 75_000);
+
+    try {
+      const res = await fetchImpl(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${params.target.apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+        signal: controller.signal,
+      });
+
+      const body = (await res.json().catch(() => ({}))) as Record<
+        string,
+        unknown
+      >;
+
+      if (!res.ok || body.error) {
+        const { error, retryable } = classifyUpstreamError(
+          res.ok ? 502 : res.status,
+          body,
+        );
+        lastError = error;
+        if (retryable && attempt === 0) {
+          await new Promise((r) => setTimeout(r, 900));
+          continue;
+        }
+        throw error;
+      }
+
+      const choices = Array.isArray(body.choices)
+        ? (body.choices as Array<{
+            message?: { content?: string | null };
+          }>)
+        : [];
+      const content = choices[0]?.message?.content;
+      return typeof content === 'string' ? content.trim() : '';
+    } catch (err) {
+      if (err instanceof SketchVisionError) {
+        throw err;
+      }
+      const isAbort =
+        err instanceof Error &&
+        (err.name === 'AbortError' || err.message.includes('aborted'));
+      lastError = new SketchVisionError(
+        504,
+        'AI_TIMEOUT',
+        isAbort
+          ? '流程图生成超时，请缩短内容后重试'
+          : '连接 AI 生成服务失败，请稍后重试',
+      );
+      if (!isAbort && attempt === 0) {
+        await new Promise((r) => setTimeout(r, 800));
+        continue;
+      }
+      throw lastError;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  throw (
+    lastError ??
+    new SketchVisionError(502, 'AI_RECOGNITION_FAILED', '流程图生成失败')
+  );
+}
+
+function generatedNodesLackLabels(
+  nodes: Array<{ type: string; text: string }>,
+): boolean {
+  const labeled = nodes.filter((node) => node.type !== 'frame');
+  if (labeled.length === 0) return false;
+  const blank = labeled.filter((node) => !node.text.trim()).length;
+  return blank > 0 && blank >= Math.ceil(labeled.length / 2);
+}
+
+function parseGeneratedFlowchart(rawContent: string): RawGeneratedFlowchart {
+  let parsedJson: unknown;
+  try {
+    parsedJson = extractJsonFromLlmText(rawContent);
+  } catch {
+    throw new SketchVisionError(
+      502,
+      'AI_INVALID_JSON',
+      'AI 生成结果格式异常，请重新尝试',
+    );
+  }
+
+  const validated = rawGeneratedFlowchartSchema.safeParse(parsedJson);
+  if (!validated.success) {
+    throw new SketchVisionError(
+      502,
+      'AI_SCHEMA_MISMATCH',
+      'AI 生成的图形结构不完整，请尝试补充说明后重试',
+    );
+  }
+  if (generatedNodesLackLabels(validated.data.nodes)) {
+    throw new SketchVisionError(
+      502,
+      'AI_SCHEMA_MISMATCH',
+      'AI 生成的节点缺少具体步骤文字，请重新尝试',
+    );
+  }
+  return validated.data;
+}
+
+async function generateTextWithModel(
+  input: TextGenerationInput,
+  target: SketchModelTarget,
+  fetchImpl: typeof fetch,
+): Promise<SketchRecognitionOutput> {
+  let rawContent = await callTextCompletion(
+    {
+      target,
+      content: input.content,
+      hint: input.hint,
+      useJsonSchema: true,
+    },
+    fetchImpl,
+  );
+
+  let parsed: RawGeneratedFlowchart | null = null;
+  let lastParseError: SketchVisionError | null = null;
+  if (rawContent) {
+    try {
+      parsed = parseGeneratedFlowchart(rawContent);
+    } catch (err) {
+      if (err instanceof SketchVisionError) lastParseError = err;
+      else throw err;
+    }
+  }
+
+  if (!parsed) {
+    rawContent = await callTextCompletion(
+      {
+        target,
+        content: input.content,
+        hint: input.hint,
+        useJsonSchema: false,
+      },
+      fetchImpl,
+    );
+    if (!rawContent) {
+      throw (
+        lastParseError ??
+        new SketchVisionError(
+          502,
+          'AI_EMPTY_OUTPUT',
+          '模型未返回生成结果，请补充更具体的流程步骤后重试',
+        )
+      );
+    }
+    parsed = parseGeneratedFlowchart(rawContent);
+  }
+
+  const normalized = normalizeGeneratedFlowchart(
+    parsed,
+    input.locale ?? DEFAULT_LOCALE,
+  );
+  if (normalized.nodes.length === 0) {
+    throw new SketchVisionError(
+      422,
+      'NO_FLOWCHART_DETECTED',
+      normalized.summary ||
+        '未从文本中识别到可生成的流程图节点，请补充更具体的步骤或判断条件',
+    );
+  }
+
+  return {
+    ...normalized,
+    model: target.modelId,
+  };
+}
+
+function tryNormalizeMermaid(
+  content: string,
+  locale: AppLocale,
+): SketchRecognitionOutput | null {
+  if (!looksLikeMermaidFlowchart(content)) return null;
+  const parsed = parseMermaidFlowchart(content);
+  if (!parsed || parsed.nodes.length === 0) return null;
+  const normalized = normalizeGeneratedFlowchart(
+    parsed,
+    locale,
+    mermaidLayoutDirection(content),
+  );
+  if (normalized.nodes.length === 0) return null;
+  return {
+    ...normalized,
+    title: normalized.title === 'Mermaid flowchart' ? parsed.title : normalized.title,
+    model: 'mermaid',
+  };
+}
+
+export async function generateFlowchartFromText(
+  input: TextGenerationInput,
+  fetchImpl: typeof fetch = outboundFetch as typeof fetch,
+  models?: { primary: SketchModelTarget | null; backup: SketchModelTarget | null },
+): Promise<SketchRecognitionOutput> {
+  const locale = input.locale ?? DEFAULT_LOCALE;
+  const mermaid = tryNormalizeMermaid(input.content, locale);
+  if (mermaid) return mermaid;
+
+  const active = models ?? (await loadActiveAiModels());
+  const primary = active.primary ? toTarget(active.primary) : null;
+  const backup = active.backup ? toTarget(active.backup) : null;
+  if (!primary) {
+    throw new SketchVisionError(
+      503,
+      'AI_NOT_CONFIGURED',
+      '尚未配置可用的 AI 模型，请先在设置中添加并启用模型',
+    );
+  }
+
+  try {
+    return await generateTextWithModel(input, primary, fetchImpl);
+  } catch (err) {
+    if (!(err instanceof SketchVisionError) || !backup || !shouldFallback(err)) {
+      throw err;
+    }
+    try {
+      return await generateTextWithModel(input, backup, fetchImpl);
+    } catch (backupErr) {
+      if (backupErr instanceof SketchVisionError) {
+        throw backupErr;
+      }
+      throw new SketchVisionError(
+        502,
+        'AI_RECOGNITION_FAILED',
+        '主要模型与备用模型均生成失败，请稍后重试',
+      );
+    }
+  }
+}
+
+export function canGenerateTextWithoutModel(content: string): boolean {
+  return tryNormalizeMermaid(content, DEFAULT_LOCALE) !== null;
 }

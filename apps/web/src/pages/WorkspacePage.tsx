@@ -23,6 +23,7 @@ import {
 } from '@looma/shared';
 import { AiSketchImportModal } from '../components/AiSketchImportModal';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { UnderlineTabs } from '../components/UnderlineTabs';
 import { formatDateTime } from '../i18n/format';
 import { currentLocale } from '../i18n';
 import { api } from '../lib/api';
@@ -255,19 +256,13 @@ export function WorkspacePage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-1 mt-5 mb-6">
-          {TAB_KEYS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className={`px-3 py-1.5 rounded-md text-[13px] font-medium transition ${
-                tab === id
-                  ? 'bg-[#1F2937] text-white'
-                  : 'text-[#6B7280] hover:text-[#111827] hover:bg-[#F3F4F6]'
-              }`}
-            >
-              {t(
+        <div className="mt-5 mb-6">
+          <UnderlineTabs
+            value={tab}
+            onChange={setTab}
+            items={TAB_KEYS.map((id) => ({
+              id,
+              label: t(
                 id === 'all'
                   ? 'workspace.tabAll'
                   : id === 'mine'
@@ -275,9 +270,9 @@ export function WorkspacePage() {
                     : id === 'shared'
                       ? 'workspace.tabShared'
                       : 'workspace.tabTrash',
-              )}
-            </button>
-          ))}
+              ),
+            }))}
+          />
         </div>
 
         {!registered ? (

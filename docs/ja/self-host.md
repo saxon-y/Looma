@@ -2,7 +2,7 @@
 
 ## Docker Compose
 
-アプリ、MySQL、Redis をまとめて起動する方法を推奨します。
+アプリ、MySQL、Redis をまとめて起動するのが推奨です。
 
 ```bash
 cp .env.example .env
@@ -20,15 +20,15 @@ docker compose down
 
 `docker compose down` は MySQL のボリュームを残します。データを消す場合は `docker compose down -v` を使います。
 
-## 必須設定
+## 必要な設定
 
-本番では `MANUS_JWT_SECRET`、`AUTH_PEPPER`、`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD` に十分強い値を設定し、SMTP も構成してください。Gmail ログインを使う場合は Google OAuth クライアントを記入し、コールバック URL を `https://あなたのドメイン/api/oauth/google/callback` にします。
+本番では `.env` に十分強い `MANUS_JWT_SECRET`、`AUTH_PEPPER`、`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD` を設定し、SMTP も構成してください。Gmail ログインを使う場合は Google OAuth クライアントを記入し、コールバック URL を `https://あなたのドメイン/api/oauth/google/callback` にします。
 
-ホスト側ポートは `LOOMA_PORT` で変更できます。
+ホスト側ポートは `LOOMA_PORT` で変えられます。作図モデルはログイン後の「設定 → AI モデル」で登録し、環境変数では接続しません。
 
-## アプリイメージのみ
+## アプリイメージだけを使う
 
-データベースを外部で用意する場合：
+データベースを別に用意する場合：
 
 ```bash
 docker build -t looma .

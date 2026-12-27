@@ -8,8 +8,23 @@ import type {
 export type HandlePosition = 'top' | 'right' | 'bottom' | 'left';
 export type EdgeRouteType = 'smoothstep' | 'straight' | 'bezier';
 export type ArrowType = 'none' | 'arrowClosed' | 'arrowOpen';
-export type LineStyle = 'solid' | 'dashed';
+export type LineStyle = 'solid' | 'dashed' | 'dotted';
 export type TextAlign = 'left' | 'center' | 'right';
+export type FillStyle = 'solid' | 'hachure' | 'crossHatch' | 'none';
+export type FontFamily = 'sans' | 'serif' | 'mono' | 'hand';
+export type Roughness = 0 | 1 | 2;
+
+export interface Point2D {
+  x: number;
+  y: number;
+}
+
+export interface ImageCrop {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 export interface FlowNodeStyle {
   fill: string;
@@ -18,6 +33,11 @@ export interface FlowNodeStyle {
   strokeWidth: 1 | 1.5 | 2;
   lineStyle: LineStyle;
   textAlign: TextAlign;
+  opacity?: number;
+  fontFamily?: FontFamily;
+  fontSize?: number;
+  fillStyle?: FillStyle;
+  roughness?: Roughness;
 }
 
 export interface FlowNodeModel {
@@ -32,6 +52,12 @@ export interface FlowNodeModel {
   parentId: string | null;
   groupId: string | null;
   zIndex: number;
+  hyperlink?: string | null;
+  points?: Point2D[];
+  imageSrc?: string | null;
+  crop?: ImageCrop | null;
+  embedUrl?: string | null;
+  arrowEnd?: boolean;
 }
 
 export interface FlowEdgeModel {
@@ -47,6 +73,8 @@ export interface FlowEdgeModel {
   startArrow: ArrowType;
   endArrow: ArrowType;
   label: string;
+  opacity?: number;
+  roughness?: Roughness;
 }
 
 export interface Actor {
@@ -126,7 +154,7 @@ export interface VersionSnapshotDTO {
 }
 
 export interface DiagramJsonPayload {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   title: string;
   nodes: FlowNodeModel[];
   edges: FlowEdgeModel[];

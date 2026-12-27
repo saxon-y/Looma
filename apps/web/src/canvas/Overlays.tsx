@@ -55,6 +55,36 @@ export function AlignmentGuidesOverlay() {
   );
 }
 
+export function LaserTrailsOverlay() {
+  const peers = useEditorStore((s) => s.peers);
+  return (
+    <ViewportPortal>
+      <svg
+        className="pointer-events-none overflow-visible"
+        style={{ position: 'absolute', left: 0, top: 0, width: 1, height: 1, zIndex: 46 }}
+      >
+        {peers.map((peer) => {
+          if (!peer.laser || peer.laser.length < 2) return null;
+          const d = peer.laser
+            .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`)
+            .join(' ');
+          return (
+            <path
+              key={peer.clientId}
+              d={d}
+              fill="none"
+              stroke={peer.color}
+              strokeWidth={3}
+              strokeLinecap="round"
+              opacity={0.85}
+            />
+          );
+        })}
+      </svg>
+    </ViewportPortal>
+  );
+}
+
 export function RemoteCursorsOverlay() {
   const peers = useEditorStore((s) => s.peers);
   const [now, setNow] = useState(() => Date.now());

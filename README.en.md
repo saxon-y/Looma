@@ -2,7 +2,7 @@
 
 [中文](./README.md) | English | [日本語](./README.ja.md) | [Français](./README.fr.md)
 
-Looma is a web app for real-time collaborative flowcharts and review comments. It is built for product, engineering, QA, and operations teams. The interface stays plain, and extra panels stay closed so the canvas remains the focus.
+Looma is a web canvas for real-time collaboration. Product, engineering, QA, and operations teams can draw standard flowcharts together, add notes and sketches, and review nodes with comments. The interface stays plain, and extra panels stay closed so the canvas remains the focus.
 
 Repository: [saxon-y/Looma](https://github.com/saxon-y/Looma)
 
@@ -11,12 +11,12 @@ The introduction page is `/`, and the workspace is `/app`. Product docs live in 
 ## Features
 
 - **Workspace**: create a blank flowchart, search by title, and switch among all documents / created by me / shared with me / trash
-- **Flowchart drawing**: start/end, process, decision, input/output, subprocess, text, and group frames, with orthogonal, straight, and curved connectors
-- **Live collaboration**: CRDT sync with Yjs + Hocuspocus, online members, remote cursors and selections, and a local-only undo stack
+- **Canvas drawing**: standard flowchart shapes plus ellipse, sticky notes, lines, freehand, images, web embeds, and a shape library, with orthogonal, straight, and curved connectors
+- **Live collaboration**: CRDT sync with Yjs + Hocuspocus, online members, remote cursors and selections, a laser pointer, and a local-only undo stack
 - **Review comments**: pins on a node or a canvas coordinate, with replies, `@mentions`, and open / resolved flow
 - **Sharing and roles**: view / comment / edit, link sharing, and named invites; signed-out guests can only view
-- **Export and versions**: SVG / PNG / `.looma.json` import and export, automatic snapshots, and named versions
-- **Sketch import**: upload a sketch or screenshot and restore it as an editable vector flowchart
+- **Export and versions**: SVG / PNG / PDF / PPTX / `.looma.json` import and export, automatic snapshots, and named versions
+- **AI diagram**: upload a sketch or screenshot, or paste Markdown / Mermaid / a text description, to generate an editable vector flowchart
 
 See [requirements.md](./requirements.md) for product scope and [architecture.md](./architecture.md) for architecture and visual rules. User docs are in [docs/en](./docs/en/index.md).
 

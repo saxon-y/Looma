@@ -3,6 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import {
   AlertCircle,
   Check,
+  FileText,
   ImageUp,
   Loader2,
   RefreshCw,
@@ -11,8 +12,11 @@ import {
   X,
 } from 'lucide-react';
 import {
+  looksLikeMermaidFlowchart,
   serializeDiagramToSvg,
   systemString,
+  TEXT_FLOWCHART_MAX_CHARS,
+  TEXT_FLOWCHART_MIN_CHARS,
   type FlowEdgeModel,
   type FlowNodeModel,
   type NormalizedSketchResult,
@@ -22,6 +26,7 @@ import i18n, { currentLocale } from '../i18n';
 import { translateCaughtError } from '../i18n/errors';
 import { api, ApiError } from '../lib/api';
 import { Link } from '../lib/router';
+import { UnderlineTabs } from './UnderlineTabs';
 
 interface AiSketchImportModalProps {
   open: boolean;
@@ -174,7 +179,9 @@ export function AiSketchImportModal({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
+  const [source, setSource] = useState<'image' | 'text'>('image');
   const [prepared, setPrepared] = useState<PreparedImage | null>(null);
+  const [textContent, setTextContent] = useState('');
   const [hint, setHint] = useState('');
   const [recognizing, setRecognizing] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -194,6 +201,7 @@ export function AiSketchImportModal({
       setApplying(false);
       setDragOver(false);
       setAiConfigured(null);
+      setSource('image');
       return;
     }
     void api
@@ -208,6 +216,7 @@ export function AiSketchImportModal({
     setResult(null);
     try {
       const next = await compressImageFile(file);
+      setSource('image');
       setPrepared(next);
     } catch (err) {
       setErrorMsg(translateCaughtError(err, 'ai.processFailed'));
@@ -230,14 +239,40 @@ export function AiSketchImportModal({
           }
         }
       }
+      const pastedText = e.clipboardData?.getData('text/plain')?.trim();
+      if (pastedText) {
+        const target = e.target as HTMLElement | null;
+        const typingInField =
+          target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
+        if (!typingInField) {
+          e.preventDefault();
+          setSource('text');
+          setTextContent(pastedText.slice(0, TEXT_FLOWCHART_MAX_CHARS));
+          setResult(null);
+          setErrorMsg(null);
+        }
+      }
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
   }, [open, handleSelectFile]);
 
+  const trimmedText = textContent.trim();
+  const textReady = trimmedText.length >= TEXT_FLOWCHART_MIN_CHARS;
+  const mermaidReady = textReady && looksLikeMermaidFlowchart(trimmedText);
+  const canStart =
+    source === 'image'
+      ? Boolean(prepared) && aiConfigured !== false
+      : textReady && (aiConfigured !== false || mermaidReady);
+
   const handleRecognize = async () => {
-    if (!prepared || recognizing) return;
-    if (aiConfigured === false) {
+    if (recognizing) return;
+    if (source === 'image' && !prepared) return;
+    if (source === 'text' && !textReady) {
+      setErrorMsg(t('ai.textTooShort'));
+      return;
+    }
+    if (aiConfigured === false && !(source === 'text' && mermaidReady)) {
       setErrorMsg(t('ai.notConfigured'));
       return;
     }
@@ -248,14 +283,23 @@ export function AiSketchImportModal({
     abortRef.current = controller;
 
     try {
-      const submitted = await api.sketchToFlowchart(
-        {
-          imageDataUrl: prepared.dataUrl,
-          docId,
-          shareToken,
-          hint: hint.trim() || undefined,
-          detailLevel: 'high',
-        },
+      const submitted = await api.generateFlowchart(
+        source === 'image'
+          ? {
+              source: 'image',
+              imageDataUrl: prepared!.dataUrl,
+              docId,
+              shareToken,
+              hint: hint.trim() || undefined,
+              detailLevel: 'high',
+            }
+          : {
+              source: 'text',
+              content: trimmedText,
+              docId,
+              shareToken,
+              hint: hint.trim() || undefined,
+            },
         controller.signal,
       );
       const recognized =
@@ -297,8 +341,10 @@ export function AiSketchImportModal({
       });
       // Reset for next open
       setPrepared(null);
+      setTextContent('');
       setResult(null);
       setHint('');
+      setSource('image');
       onOpenChange(false);
     } catch (err) {
       setErrorMsg(
@@ -322,11 +368,7 @@ export function AiSketchImportModal({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/25 backdrop-blur-[1px] z-50" />
-        <Dialog.Content
-          className={`fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[94vw] ${
-            result ? 'max-w-[780px]' : 'max-w-[500px]'
-          } max-h-[90vh] overflow-y-auto bg-white border border-[#E5E7EB] rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.12)] p-5 z-50 transition-all`}
-        >
+        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[780px] max-w-[94vw] max-h-[90vh] overflow-y-auto bg-white border border-[#E5E7EB] rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.12)] p-5 z-50">
           {/* Header */}
           <div className="flex items-center justify-between mb-1.5">
             <div className="flex items-center gap-2">
@@ -377,7 +419,63 @@ export function AiSketchImportModal({
           {/* Step 1: Upload & Hint (or compact re-upload when result exists) */}
           {!result ? (
             <div className="space-y-3.5">
-              {!prepared ? (
+              <UnderlineTabs
+                value={source}
+                onChange={(next) => {
+                  setSource(next);
+                  setErrorMsg(null);
+                }}
+                items={[
+                  {
+                    id: 'image',
+                    label: (
+                      <span className="inline-flex items-center gap-1.5">
+                        <ImageUp className="w-3.5 h-3.5" />
+                        {t('ai.tabImage')}
+                      </span>
+                    ),
+                  },
+                  {
+                    id: 'text',
+                    label: (
+                      <span className="inline-flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5" />
+                        {t('ai.tabText')}
+                      </span>
+                    ),
+                  },
+                ]}
+              />
+
+              {source === 'text' ? (
+                <div className="relative">
+                  <textarea
+                    value={textContent}
+                    maxLength={TEXT_FLOWCHART_MAX_CHARS}
+                    disabled={recognizing}
+                    onChange={(e) => setTextContent(e.target.value)}
+                    placeholder={t('ai.textPlaceholder')}
+                    className="w-full min-h-[180px] px-3 py-2.5 text-[12.5px] leading-relaxed border border-[#E5E7EB] focus:border-[#2563EB] rounded-xl outline-none bg-white disabled:bg-[#F9FAFB] resize-y"
+                  />
+                  {recognizing && (
+                    <div className="absolute inset-0 rounded-xl bg-white/80 backdrop-blur-[1px] flex flex-col items-center justify-center gap-2.5">
+                      <Loader2 className="w-6 h-6 text-[#2563EB] animate-spin" />
+                      <div className="text-[13px] font-medium text-[#1F2937]">
+                        {t('ai.generating')}
+                      </div>
+                      <div className="text-[11.5px] text-[#6B7280]">
+                        {t('ai.recognizingHint')}
+                      </div>
+                    </div>
+                  )}
+                  <div className="mt-1 flex items-center justify-between text-[11.5px] text-[#9CA3AF]">
+                    <span>{mermaidReady ? t('ai.mermaidHint') : t('ai.textHint')}</span>
+                    <span>
+                      {trimmedText.length}/{TEXT_FLOWCHART_MAX_CHARS}
+                    </span>
+                  </div>
+                </div>
+              ) : !prepared ? (
                 <div
                   role="button"
                   tabIndex={0}
@@ -494,12 +592,12 @@ export function AiSketchImportModal({
                     </Dialog.Close>
                     <button
                       type="button"
-                      disabled={!prepared || aiConfigured === false}
+                      disabled={!canStart}
                       onClick={() => void handleRecognize()}
                       className="h-9 px-4 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-medium flex items-center gap-1.5 disabled:opacity-40 transition"
                     >
                       <ScanLine className="w-4 h-4" />
-                      {t('ai.start')}
+                      {source === 'text' ? t('ai.startGenerate') : t('ai.start')}
                     </button>
                   </>
                 )}
@@ -512,7 +610,7 @@ export function AiSketchImportModal({
                 {/* Original Sketch */}
                 <div className="rounded-xl border border-[#E5E7EB] overflow-hidden flex flex-col">
                   <div className="px-3 py-1.5 bg-[#F9FAFB] border-b border-[#E5E7EB] text-[11.5px] font-medium text-[#6B7280] flex items-center justify-between">
-                    <span>{t('ai.original')}</span>
+                    <span>{source === 'text' ? t('ai.originalText') : t('ai.original')}</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -525,13 +623,17 @@ export function AiSketchImportModal({
                     </button>
                   </div>
                   <div className="h-60 bg-[#FAFAFA] flex items-center justify-center p-2.5 overflow-hidden">
-                    {prepared && (
+                    {source === 'text' ? (
+                      <pre className="w-full h-full overflow-auto whitespace-pre-wrap text-left text-[12px] leading-relaxed text-[#374151] px-1">
+                        {trimmedText}
+                      </pre>
+                    ) : prepared ? (
                       <img
                         src={prepared.dataUrl}
                         alt={t('ai.originalAlt')}
                         className="max-h-full max-w-full object-contain rounded"
                       />
-                    )}
+                    ) : null}
                   </div>
                 </div>
 
@@ -587,32 +689,16 @@ export function AiSketchImportModal({
                     />
                   </div>
                 ) : hasExistingNodes ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <span className="text-[12px] text-[#6B7280]">{t('ai.insertMode')}</span>
-                    <div className="inline-flex rounded-md border border-[#E5E7EB] bg-white p-0.5 text-[12px]">
-                      <button
-                        type="button"
-                        onClick={() => setInsertMode('append')}
-                        className={`px-2.5 py-1 rounded transition ${
-                          insertMode === 'append'
-                            ? 'bg-[#1F2937] text-white font-medium'
-                            : 'text-[#4B5563] hover:text-[#111827]'
-                        }`}
-                      >
-                        {t('ai.append')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setInsertMode('replace')}
-                        className={`px-2.5 py-1 rounded transition ${
-                          insertMode === 'replace'
-                            ? 'bg-[#1F2937] text-white font-medium'
-                            : 'text-[#4B5563] hover:text-[#111827]'
-                        }`}
-                      >
-                        {t('ai.replace')}
-                      </button>
-                    </div>
+                  <div className="flex flex-wrap items-end justify-between gap-2 pt-1">
+                    <span className="pb-2 text-[12px] text-[#6B7280]">{t('ai.insertMode')}</span>
+                    <UnderlineTabs
+                      value={insertMode}
+                      onChange={setInsertMode}
+                      items={[
+                        { id: 'append', label: t('ai.append') },
+                        { id: 'replace', label: t('ai.replace') },
+                      ]}
+                    />
                   </div>
                 ) : null}
               </div>
@@ -634,7 +720,7 @@ export function AiSketchImportModal({
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${recognizing ? 'animate-spin' : ''}`}
                   />
-                  {t('ai.rerecognize')}
+                  {source === 'text' ? t('ai.regenerate') : t('ai.rerecognize')}
                 </button>
                 <div className="flex items-center gap-2">
                   <Dialog.Close asChild>

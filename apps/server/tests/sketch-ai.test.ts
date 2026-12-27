@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import {
+  looksLikeMermaidFlowchart,
+  normalizeGeneratedFlowchart,
   normalizeVlmFlowchart,
+  parseMermaidFlowchart,
   serializeDiagramToSvg,
   type RawVlmFlowchart,
 } from '@looma/shared';
@@ -9,6 +12,7 @@ import { createApp } from '../src/app.js';
 import { registerByEmail, sessionCookie } from './auth-helper.js';
 import {
   extractJsonFromLlmText,
+  generateFlowchartFromText,
   recognizeSketchToFlowchart,
   SketchVisionError,
   type SketchModelTarget,
@@ -509,5 +513,234 @@ describe('AI Sketch Route Auth & Seeded Document Creation (isolated DB)', () => 
     expect(detail.json().data.title).toBe('白板草图新建文档');
     expect(detail.json().data.thumbnailSvg).toContain('<svg ');
     expect(detail.json().data.thumbnailSvg).toContain('草图起点');
+  });
+});
+
+describe('Text and Mermaid flowchart generation', () => {
+  it('parses Mermaid flowchart syntax into typed nodes, branches, and groups', () => {
+    const source = `flowchart TD
+      subgraph review [审批阶段]
+        B{是否通过}
+        C[通知申请人]
+      end
+      A[开始] --> B
+      B -->|是| C
+      B -->|否| D[退回修改]
+    `;
+    expect(looksLikeMermaidFlowchart(source)).toBe(true);
+    const parsed = parseMermaidFlowchart(source);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.nodes.some((n) => n.type === 'decision' && n.text === '是否通过')).toBe(true);
+    expect(parsed!.nodes.some((n) => n.type === 'frame' && n.text === '审批阶段')).toBe(true);
+    expect(parsed!.edges.some((e) => e.label === '是')).toBe(true);
+
+    const normalized = normalizeGeneratedFlowchart(parsed!);
+    expect(normalized.nodes.length).toBeGreaterThanOrEqual(4);
+    expect(normalized.edges.length).toBeGreaterThanOrEqual(3);
+    expect(normalized.nodes.every((n) => Number.isFinite(n.x) && Number.isFinite(n.y))).toBe(true);
+  });
+
+  it('lays out generated text topology without relying on model coordinates', () => {
+    const normalized = normalizeGeneratedFlowchart({
+      title: '请假审批',
+      summary: '提交后判断天数',
+      nodes: [
+        { id: 's', type: 'startEnd', text: '提交申请' },
+        { id: 'd', type: 'decision', text: '是否超过三天' },
+        { id: 'm', type: 'process', text: '主管审批' },
+        { id: 'e', type: 'startEnd', text: '结束' },
+      ],
+      edges: [
+        { source: 's', target: 'd', label: '' },
+        { source: 'd', target: 'm', label: '是' },
+        { source: 'd', target: 'e', label: '否' },
+        { source: 'm', target: 'e', label: '' },
+      ],
+    });
+    const start = normalized.nodes.find((n) => n.text === '提交申请')!;
+    const decision = normalized.nodes.find((n) => n.text === '是否超过三天')!;
+    expect(decision.y).toBeGreaterThan(start.y);
+    expect(normalized.edges).toHaveLength(4);
+
+    const yes = normalized.edges.find((e) => e.label === '是')!;
+    const no = normalized.edges.find((e) => e.label === '否')!;
+    expect(yes.sourceHandle).toBe('bottom');
+    expect(no.sourceHandle === 'left' || no.sourceHandle === 'right').toBe(true);
+    expect(no.targetHandle).toBe(no.sourceHandle);
+  });
+
+  it('returns a local Mermaid result without calling the model', async () => {
+    const mockFetch = vi.fn();
+    const out = await generateFlowchartFromText(
+      {
+        content: 'flowchart TD\nA[开始] --> B[处理]\nB --> C[结束]',
+      },
+      mockFetch as unknown as typeof fetch,
+      { primary: null, backup: null },
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(out.model).toBe('mermaid');
+    expect(out.nodes.length).toBe(3);
+    expect(out.edges.length).toBe(2);
+  });
+
+  it('asks the text model for topology JSON and auto-layouts the result', async () => {
+    const mockFetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const sent = JSON.parse(String(init?.body ?? '{}')) as {
+        messages?: Array<{ content?: unknown }>;
+      };
+      expect(JSON.stringify(sent.messages)).toContain('请假审批');
+      expect(JSON.stringify(sent)).not.toContain('image_url');
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  title: '请假审批',
+                  summary: '提交后审批',
+                  nodes: [
+                    { id: 'n1', type: 'startEnd', text: '提交申请', color: 'green', parentFrameId: null },
+                    { id: 'n2', type: 'process', text: '主管审批', color: 'white', parentFrameId: null },
+                  ],
+                  edges: [
+                    {
+                      source: 'n1',
+                      target: 'n2',
+                      label: '',
+                      lineStyle: 'solid',
+                      routeType: 'smoothstep',
+                      startArrow: 'none',
+                      endArrow: 'arrowClosed',
+                    },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+
+    const out = await generateFlowchartFromText(
+      { content: '请假审批：员工提交申请，主管审批。' },
+      mockFetch,
+      TEST_MODELS,
+    );
+    expect(out.nodes).toHaveLength(2);
+    expect(out.edges).toHaveLength(1);
+    expect(out.nodes[1].y).toBeGreaterThan(out.nodes[0].y);
+  });
+
+  it('retries text generation when the model returns nodes without labels', async () => {
+    const mockFetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const sent = JSON.parse(String(init?.body ?? '{}')) as {
+        response_format?: { type?: string };
+      };
+      const unlabeled = sent.response_format?.type === 'json_schema';
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  title: '请假审批',
+                  summary: unlabeled ? '缺少文字' : '提交后审批',
+                  nodes: [
+                    {
+                      id: 'n1',
+                      type: 'startEnd',
+                      text: unlabeled ? '' : '提交申请',
+                      color: 'green',
+                      parentFrameId: null,
+                    },
+                    {
+                      id: 'n2',
+                      type: 'process',
+                      text: unlabeled ? '' : '主管审批',
+                      color: 'white',
+                      parentFrameId: null,
+                    },
+                  ],
+                  edges: [
+                    {
+                      source: 'n1',
+                      target: 'n2',
+                      label: '',
+                      lineStyle: 'solid',
+                      routeType: 'smoothstep',
+                      startArrow: 'none',
+                      endArrow: 'arrowClosed',
+                    },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+
+    const out = await generateFlowchartFromText(
+      { content: '请假审批：员工提交申请，主管审批。' },
+      mockFetch,
+      TEST_MODELS,
+    );
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(out.nodes.map((n) => n.text)).toEqual(['提交申请', '主管审批']);
+  });
+});
+
+describe('AI generate-flowchart route', () => {
+  let app: FastifyInstance;
+  let ownerCookie = '';
+
+  beforeAll(async () => {
+    app = await createApp({
+      enableFrontend: false,
+      enableWebSocket: false,
+      logger: false,
+    });
+    await app.ready();
+    const owner = await registerByEmail(app, `generate-owner-${Date.now()}@example.com`);
+    ownerCookie = owner.cookie;
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('rejects short text and generates a diagram from Mermaid without a configured model', async () => {
+    const tooShort = await app.inject({
+      method: 'POST',
+      url: '/api/ai/generate-flowchart',
+      cookies: sessionCookie(ownerCookie),
+      payload: { source: 'text', content: 'ab' },
+    });
+    expect(tooShort.statusCode).toBe(400);
+
+    const mermaid = await app.inject({
+      method: 'POST',
+      url: '/api/ai/generate-flowchart',
+      cookies: sessionCookie(ownerCookie),
+      payload: {
+        source: 'text',
+        content: 'flowchart TD\nA[开始] --> B[结束]',
+      },
+    });
+    expect(mermaid.statusCode).toBe(200);
+    expect(mermaid.json().data.model).toBe('mermaid');
+    expect(mermaid.json().data.nodes.length).toBe(2);
+
+    const plain = await app.inject({
+      method: 'POST',
+      url: '/api/ai/generate-flowchart',
+      cookies: sessionCookie(ownerCookie),
+      payload: { source: 'text', content: '员工提交请假申请，主管审批。' },
+    });
+    expect(plain.statusCode).toBe(503);
+    expect(plain.json().error.code).toBe('AI_NOT_CONFIGURED');
   });
 });

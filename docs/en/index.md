@@ -1,19 +1,30 @@
 # Looma docs
 
-Looma is a web app for real-time collaborative flowcharts and review comments. It is built for product, engineering, QA, and operations teams. The interface stays plain, and extra panels stay closed so the canvas remains the focus.
+Looma is a web canvas for real-time collaboration. Product, engineering, QA, and operations teams can draw standard flowcharts together, add notes and sketches, review nodes with comments, and share with clear roles. The interface stays plain, and extra panels stay closed so the canvas remains the focus.
 
 ## Start here
 
-- [Getting started](getting-started.md): create an account, open the workspace, and make the first flowchart
-- [Drawing flowcharts](drawing.md): shapes, connectors, alignment, and canvas controls
-- [Live collaboration](collaboration.md): presence, cursors, sync status, and local undo
+- [Getting started](getting-started.md): create an account, open the workspace, and make the first diagram
+- [Workspace](workspace.md): search, rename, duplicate, trash, and the sample template
+- [Drawing on the canvas](drawing.md): tools, shapes, connectors, inserts, and canvas controls
+- [Styles and layout](styles.md): palettes, fills, fonts, alignment, and the current style
+- [Shape library](library.md): public shapes and groups you save
+- [Keyboard shortcuts](shortcuts.md): drawing, selection, comments, and view
+
+## Collaboration and output
+
+- [Live collaboration](collaboration.md): presence, cursors, laser pointer, sync status, and local undo
 - [Review comments](comments.md): node pins, replies, mentions, and open/resolved flow
 - [Sharing and roles](sharing.md): link sharing, member invites, and guest viewing
-- [Export and versions](export-versions.md): SVG / PNG / JSON, plus snapshot restore
-- [Sketch import](sketch-ai.md): turn a sketch or screenshot into an editable flowchart
+- [Export and versions](export-versions.md): SVG / PNG / PDF / PPTX / JSON, plus snapshot restore
+- [AI diagram](sketch-ai.md): turn an image, Markdown, Mermaid, or a text description into an editable flowchart
+
+## Deploy and help
+
 - [Self-hosting](self-host.md): Docker Compose and environment variables
 - [Local development](development.md): install, run, and test
+- [FAQ](faq.md): guest access, AI setup, export, and language
 
 ## Product scope
 
-Looma focuses on standard flowcharts and light architecture diagrams. Node text, comments, and titles stay in the author’s language. Share links keep the form `/canvas/:id?shareToken=`, so teammates can open the same document in different interface languages.
+Looma fits standard flowcharts, light architecture diagrams, and sketches that later become a reviewable flow. Node text, comments, and titles stay in the author’s language. Share links keep the form `/canvas/:id?shareToken=`, so teammates can open the same document in different interface languages.

@@ -20,7 +20,7 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Development and production both listen on port `3000`. HTTP API, WebSocket (`/ws`), and the frontend share one entry.
+Development and production both listen on port `3000`. HTTP API, WebSocket (`/ws`), and the frontend share one entry. The introduction page is `/`, the workspace is `/app`, and the docs are `/docs`.
 
 ## Scripts
 
@@ -39,4 +39,4 @@ Development and production both listen on port `3000`. HTTP API, WebSocket (`/ws
 - Product docs source: `docs/{locale}/`
 - Engineering specs: `requirements.md`, `architecture.md`, `i18n.md`, `ai-settings.md`
 
-To add a language, register it in `packages/shared/src/locale-registry.ts`, then add UI JSON, system strings, marketing copy, and `docs/{locale}/`.
+To add a language, register it in `packages/shared/src/locale-registry.ts`, then add UI JSON, system strings, marketing copy, and `docs/{locale}/`. When you add a docs page, also update `apps/web/src/docs/catalog.ts`.

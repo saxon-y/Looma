@@ -24,7 +24,7 @@ docker compose down
 
 生产环境请在 `.env` 中设置足够强度的 `MANUS_JWT_SECRET`、`AUTH_PEPPER`、`MYSQL_ROOT_PASSWORD` 与 `MYSQL_PASSWORD`，并配置 SMTP。若要启用 Gmail 授权，还需填写 Google OAuth 客户端，并把回调地址设为 `https://你的域名/api/oauth/google/callback`。
 
-宿主机端口可通过 `LOOMA_PORT` 调整。
+宿主机端口可通过 `LOOMA_PORT` 调整。识图模型在登录后的「设置 → AI 模型」中配置，不通过环境变量接入。
 
 ## 仅构建应用镜像
 

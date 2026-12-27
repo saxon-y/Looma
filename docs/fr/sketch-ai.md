@@ -1,20 +1,27 @@
-# Import de croquis
+# Schéma IA
 
-L’import de croquis transforme un croquis de tableau blanc, un organigramme papier ou une capture d’un ancien schéma en organigramme vectoriel éditable.
+Le schéma IA transforme une image, du Markdown, du Mermaid ou une description en organigramme vectoriel éditable.
 
 ## Points d’entrée
 
-- Espace : **Import de croquis**
-- Barre supérieure du canevas : **Restaurer depuis une image** (droit d’édition requis)
+- Espace : **Schéma IA**
+- Barre supérieure du canevas : **Schéma IA** (droit d’édition requis)
 
-Vous pouvez glisser-déposer, choisir un fichier, ou coller avec `Ctrl/Cmd+V`. Les formats pris en charge sont PNG, JPEG et WebP.
+La boîte de dialogue a deux onglets :
 
-## Reconnaissance et confirmation
+- **Image** : glisser-déposer, choisir un fichier, ou coller avec `Ctrl/Cmd+V`. PNG, JPEG et WebP sont pris en charge.
+- **Texte** : collez une description, des étapes Markdown, du Mermaid, ou décrivez l’organigramme.
 
-Le service détecte les types de formes, le texte, les groupes, les liaisons et les libellés de branche, puis normalise la mise en page. Avant d’écrire sur le canevas, vous pouvez comparer l’image d’origine et l’aperçu vectoriel.
+Vous pouvez ajouter une indication facultative, par exemple que les cadres en pointillés sont des groupes d’étape, ou que les termes anglais doivent être conservés.
 
-Sur le canevas, vous pouvez ajouter au schéma actuel ou le remplacer. Tout le lot peut être annulé en une étape. Depuis l’espace, la reconnaissance peut créer directement un nouveau document.
+## Génération et confirmation
+
+Les images sont analysées pour les types de formes, le texte, les groupes, les liaisons et les libellés de branche. Le texte est converti en étapes, décisions et groupes. Un organigramme Mermaid valide est d’abord analysé ; si l’analyse échoue, le modèle interprète la source.
+
+Avant d’écrire sur le canevas, vous pouvez comparer le matériau d’origine et l’aperçu vectoriel.
+
+Sur le canevas, vous pouvez ajouter au schéma actuel ou le remplacer. Tout le lot peut être annulé en une étape. Depuis l’espace, la génération peut créer directement un nouveau document.
 
 ## Configuration
 
-L’import de croquis utilise les modèles multimodaux configurés dans Réglages → Modèles IA. La fonction reste indisponible tant qu’aucun modèle n’est activé. Vous pouvez activer un modèle principal et un modèle de secours ; si le principal échoue ou expire, le serveur réessaie avec le secours.
+Le schéma IA utilise les modèles configurés dans Réglages → Modèles IA. La reconnaissance d’image nécessite un modèle multimodal ; la génération de texte n’a besoin que du texte. La reconnaissance d’image et la génération de texte ordinaire restent indisponibles tant qu’aucun modèle n’est activé. Un texte Mermaid valide peut encore être analysé sans modèle configuré. Vous pouvez activer un modèle principal et un modèle de secours ; si le principal échoue ou expire, le serveur réessaie avec le secours.

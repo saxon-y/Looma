@@ -177,6 +177,20 @@ select {
   border: 0;
   border-top: 1px solid #e5e7eb;
 }
+.looma-docs blockquote {
+  margin: 0 0 14px;
+  border-left: 2px solid #2563eb;
+  background: #f8fafc;
+  padding: 10px 14px;
+  color: #374151;
+}
+.looma-docs blockquote p:last-child {
+  margin-bottom: 0;
+}
+.looma-docs h2,
+.looma-docs h3 {
+  scroll-margin-top: 84px;
+}
 
 /* Subtle slim scrollbars */
 ::-webkit-scrollbar {

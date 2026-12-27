@@ -1,3 +1,12 @@
+import { FONT_STACKS, lineDasharray } from './constants.js';
+import { normalizeFlowEdge, normalizeFlowNode } from './diagram-normalize.js';
+import { freedrawSvgPath } from './freedraw.js';
+import {
+  pointsToPath,
+  roughEllipsePath,
+  roughLinePath,
+  roughRectPath,
+} from './rough.js';
 import type {
   ArrowType,
   ExportOptions,
@@ -13,6 +22,10 @@ export function escapeXml(raw: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
+}
+
+function svgFontFamily(stack: string): string {
+  return escapeXml(stack.replace(/"/g, "'"));
 }
 
 function estimateCharWidth(ch: string, fontSize: number): number {
@@ -224,13 +237,14 @@ export function serializeDiagramToSvg(
       ? new Set(options.selectedNodeIds)
       : null;
 
-  const nodes = selectedSet
+  const nodes = (selectedSet
     ? allNodes.filter((n) => selectedSet.has(n.id))
-    : allNodes;
+    : allNodes
+  ).map(normalizeFlowNode);
   const nodeIds = new Set(nodes.map((n) => n.id));
-  const edges = allEdges.filter(
-    (e) => nodeIds.has(e.source) && nodeIds.has(e.target),
-  );
+  const edges = allEdges
+    .filter((e) => nodeIds.has(e.source) && nodeIds.has(e.target))
+    .map(normalizeFlowEdge);
 
   if (nodes.length === 0) {
     const emptySvg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">${
@@ -283,6 +297,11 @@ export function serializeDiagramToSvg(
       markerColors.add(edge.stroke || '#4B5563');
     }
   }
+  for (const node of nodes) {
+    if (node.type === 'line' && node.arrowEnd) {
+      markerColors.add(node.style.stroke || '#1F2937');
+    }
+  }
 
   const defsParts: string[] = [];
   for (const color of markerColors) {
@@ -294,8 +313,7 @@ export function serializeDiagramToSvg(
     );
   }
 
-  const fontStack =
-    "'Inter', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif";
+  const fontStack = svgFontFamily(FONT_STACKS.sans);
 
   const frames = nodes
     .filter((n) => n.type === 'frame')
@@ -304,30 +322,70 @@ export function serializeDiagramToSvg(
     .filter((n) => n.type !== 'frame')
     .sort((a, b) => a.zIndex - b.zIndex);
 
-  const renderNodeSvg = (node: FlowNodeModel): string => {
+  const fillPaint = (node: FlowNodeModel): string => {
+    const style = node.style;
+    if (style.fillStyle === 'none') return 'none';
+    if (style.fillStyle === 'hachure' || style.fillStyle === 'crossHatch') {
+      const pid = `fill-${style.fillStyle}-${colorId(style.fill)}`;
+      if (!defsParts.includes(`id="${pid}"`)) {
+        const hatch = escapeXml(style.stroke || '#1F2937');
+        const bg = escapeXml(style.fill || '#FFFFFF');
+        const cross =
+          style.fillStyle === 'crossHatch'
+            ? `<path d="M 0 8 L 8 0 M -2 2 L 2 -2 M 6 10 L 10 6" stroke="${hatch}" stroke-width="1"/>`
+            : '';
+        defsParts.push(
+          `<pattern id="${pid}" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="${bg}"/><path d="M 0 8 L 8 0 M -2 2 L 2 -2 M 6 10 L 10 6" stroke="${hatch}" stroke-width="1"/>${cross}</pattern>`,
+        );
+      }
+      return `url(#${pid})`;
+    }
+    return escapeXml(style.fill || '#FFFFFF');
+  };
+
+  const renderNodeSvg = (raw: FlowNodeModel): string => {
+    const node = raw;
     const p = absPos.get(node.id)!;
     const { width: w, height: h, style } = node;
-    const fill = escapeXml(style.fill || '#FFFFFF');
+    const fill = fillPaint(node);
     const stroke = escapeXml(style.stroke || '#1F2937');
     const textColor = escapeXml(style.textColor || '#1F2937');
     const sw = style.strokeWidth || 1.5;
-    const dash = style.lineStyle === 'dashed' ? ' stroke-dasharray="6 4"' : '';
+    const dashVal = lineDasharray(style.lineStyle);
+    const dash = dashVal ? ` stroke-dasharray="${dashVal}"` : '';
+    const opacity = style.opacity ?? 1;
+    const roughness = style.roughness ?? 0;
+    const nodeFont = svgFontFamily(FONT_STACKS[style.fontFamily ?? 'sans']);
 
     let shapeSvg = '';
     if (node.type === 'frame') {
-      shapeSvg = `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-dasharray="6 4"/>`;
+      shapeSvg =
+        roughness > 0
+          ? `<path d="${roughRectPath(p.x, p.y, w, h, node.id, roughness)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-dasharray="6 4"/>`
+          : `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-dasharray="6 4"/>`;
       if (!options.thumbnailMode && node.text.trim()) {
-        shapeSvg += `<text x="${p.x + 14}" y="${p.y + 22}" font-family="${fontStack}" font-size="12" font-weight="500" fill="${textColor}">${escapeXml(node.text)}</text>`;
+        shapeSvg += `<text x="${p.x + 14}" y="${p.y + 22}" font-family="${nodeFont}" font-size="${style.fontSize ?? 12}" font-weight="500" fill="${textColor}">${escapeXml(node.text)}</text>`;
       }
-      return shapeSvg;
+      return `<g opacity="${opacity}">${shapeSvg}</g>`;
     }
 
     switch (node.type) {
       case 'startEnd':
-        shapeSvg = `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="${Math.min(w, h) / 2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>`;
+        shapeSvg =
+          roughness > 0
+            ? `<path d="${roughEllipsePath(p.x + w / 2, p.y + h / 2, w / 2, h / 2, node.id, roughness)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>`
+            : `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="${Math.min(w, h) / 2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>`;
+        break;
+      case 'ellipse':
+        shapeSvg = `<path d="${roughEllipsePath(p.x + w / 2, p.y + h / 2, w / 2, h / 2, node.id, roughness)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>`;
         break;
       case 'process':
-        shapeSvg = `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>`;
+      case 'sticky':
+      case 'embed':
+        shapeSvg =
+          roughness > 0
+            ? `<path d="${roughRectPath(p.x, p.y, w, h, node.id, roughness)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>`
+            : `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="${node.type === 'sticky' ? 4 : 7}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>`;
         break;
       case 'decision': {
         const pts = `${p.x + w / 2},${p.y} ${p.x + w},${p.y + h / 2} ${p.x + w / 2},${p.y + h} ${p.x},${p.y + h / 2}`;
@@ -351,55 +409,123 @@ export function serializeDiagramToSvg(
       case 'text':
         shapeSvg = '';
         break;
+      case 'image': {
+        const src = node.imageSrc ? escapeXml(node.imageSrc) : '';
+        const crop = node.crop;
+        if (src) {
+          const clipId = `clip-${node.id.replace(/[^a-zA-Z0-9]/g, '')}`;
+          defsParts.push(
+            `<clipPath id="${clipId}"><rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="6"/></clipPath>`,
+          );
+          if (crop) {
+            const ix = p.x - (crop.x / crop.width) * w;
+            const iy = p.y - (crop.y / crop.height) * h;
+            const iw = w / crop.width;
+            const ih = h / crop.height;
+            shapeSvg = `<image href="${src}" x="${ix}" y="${iy}" width="${iw}" height="${ih}" clip-path="url(#${clipId})" preserveAspectRatio="none"/>`;
+          } else {
+            shapeSvg = `<image href="${src}" x="${p.x}" y="${p.y}" width="${w}" height="${h}" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid slice"/>`;
+          }
+        } else {
+          shapeSvg = `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        }
+        break;
+      }
+      case 'freedraw': {
+        const d = freedrawSvgPath(node.points ?? [], sw, p.x, p.y);
+        shapeSvg = d ? `<path d="${d}" fill="${stroke}" stroke="none"/>` : '';
+        break;
+      }
+      case 'line': {
+        const pts = node.points && node.points.length >= 2
+          ? node.points
+          : [
+              { x: 0, y: h / 2 },
+              { x: w, y: h / 2 },
+            ];
+        const d = pts
+          .map((pt, i) =>
+            i === 0
+              ? `M ${p.x + pt.x} ${p.y + pt.y}`
+              : roughness > 0
+                ? roughLinePath(
+                    p.x + pts[i - 1].x,
+                    p.y + pts[i - 1].y,
+                    p.x + pt.x,
+                    p.y + pt.y,
+                    `${node.id}-${i}`,
+                    roughness,
+                  ).replace(/^M [^ ]+ [^ ]+ /, 'L ')
+                : `L ${p.x + pt.x} ${p.y + pt.y}`,
+          )
+          .join(' ');
+        const marker = node.arrowEnd
+          ? ` marker-end="url(#arrowClosed-${colorId(style.stroke || '#1F2937')})"`
+          : '';
+        if (node.arrowEnd) {
+          markerColors.add(style.stroke || '#1F2937');
+        }
+        shapeSvg = `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"${dash}${marker}/>`;
+        break;
+      }
     }
 
-    if (options.thumbnailMode || !node.text.trim()) {
-      return shapeSvg;
+    if (node.type === 'embed' && !options.thumbnailMode) {
+      const label = escapeXml(node.embedUrl || node.text || 'embed');
+      shapeSvg += `<text x="${p.x + 12}" y="${p.y + 22}" font-family="${nodeFont}" font-size="12" fill="${textColor}">${label}</text>`;
     }
 
-    const fontSize = 14;
-    const lineHeight = 20;
-    const textMaxW =
-      node.type === 'decision'
-        ? w * 0.56
-        : node.type === 'io'
-          ? w - 42
-          : node.type === 'subprocess'
-            ? w - 36
-            : w - 20;
-    const lines = wrapTextLines(
-      node.text,
-      textMaxW,
-      fontSize,
-      measureText ? (s) => measureText(s, fontSize) : undefined,
-    );
+    let body = shapeSvg;
+    if (!options.thumbnailMode && node.text.trim() && node.type !== 'freedraw' && node.type !== 'line' && node.type !== 'image') {
+      const fontSize = style.fontSize ?? 14;
+      const lineHeight = Math.round(fontSize * 1.4);
+      const textMaxW =
+        node.type === 'decision'
+          ? w * 0.56
+          : node.type === 'io'
+            ? w - 42
+            : node.type === 'subprocess'
+              ? w - 36
+              : w - 20;
+      const lines = wrapTextLines(
+        node.text,
+        textMaxW,
+        fontSize,
+        measureText ? (s) => measureText(s, fontSize) : undefined,
+      );
 
-    const anchor =
-      style.textAlign === 'left'
-        ? 'start'
-        : style.textAlign === 'right'
-          ? 'end'
-          : 'middle';
-    const textX =
-      style.textAlign === 'left'
-        ? p.x + 12
-        : style.textAlign === 'right'
-          ? p.x + w - 12
-          : p.x + w / 2;
+      const anchor =
+        style.textAlign === 'left'
+          ? 'start'
+          : style.textAlign === 'right'
+            ? 'end'
+            : 'middle';
+      const textX =
+        style.textAlign === 'left'
+          ? p.x + 12
+          : style.textAlign === 'right'
+            ? p.x + w - 12
+            : p.x + w / 2;
 
-    const totalTextH = lines.length * lineHeight;
-    const firstBaselineY = p.y + (h - totalTextH) / 2 + fontSize + 1;
-    const tspans = lines
-      .map(
-        (line, idx) =>
-          `<tspan x="${textX.toFixed(1)}" dy="${idx === 0 ? 0 : lineHeight}">${escapeXml(line)}</tspan>`,
-      )
-      .join('');
+      const totalTextH = lines.length * lineHeight;
+      const firstBaselineY =
+        node.type === 'sticky'
+          ? p.y + 22
+          : p.y + (h - totalTextH) / 2 + fontSize + 1;
+      const tspans = lines
+        .map(
+          (line, idx) =>
+            `<tspan x="${textX.toFixed(1)}" dy="${idx === 0 ? 0 : lineHeight}">${escapeXml(line)}</tspan>`,
+        )
+        .join('');
 
-    return (
-      shapeSvg +
-      `<text x="${textX.toFixed(1)}" y="${firstBaselineY.toFixed(1)}" text-anchor="${anchor}" font-family="${fontStack}" font-size="${fontSize}" font-weight="500" fill="${textColor}">${tspans}</text>`
-    );
+      body += `<text x="${textX.toFixed(1)}" y="${firstBaselineY.toFixed(1)}" text-anchor="${anchor}" font-family="${nodeFont}" font-size="${fontSize}" font-weight="500" fill="${textColor}">${tspans}</text>`;
+    }
+
+    if (node.hyperlink) {
+      body = `<a href="${escapeXml(node.hyperlink)}" target="_blank">${body}</a>`;
+    }
+    return `<g opacity="${opacity}">${body}</g>`;
   };
 
   const renderEdgeSvg = ({
@@ -411,14 +537,16 @@ export function serializeDiagramToSvg(
   }): string => {
     const stroke = escapeXml(edge.stroke || '#4B5563');
     const sw = edge.strokeWidth || 1.5;
-    const dash = edge.lineStyle === 'dashed' ? ' stroke-dasharray="6 4"' : '';
+    const dashVal = lineDasharray(edge.lineStyle);
+    const dash = dashVal ? ` stroke-dasharray="${dashVal}"` : '';
     const mStart = markerRef(edge.startArrow, edge.stroke || '#4B5563');
     const mEnd = markerRef(edge.endArrow, edge.stroke || '#4B5563');
     const markerAttrs =
       (mStart ? ` marker-start="${mStart}"` : '') +
       (mEnd ? ` marker-end="${mEnd}"` : '');
+    const opacity = edge.opacity ?? 1;
 
-    let svg = `<path d="${geom.d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${dash}${markerAttrs}/>`;
+    let svg = `<path d="${geom.d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}"${dash}${markerAttrs}/>`;
 
     if (!options.thumbnailMode && edge.label.trim()) {
       const fontSize = 12.5;
@@ -440,13 +568,17 @@ export function serializeDiagramToSvg(
       ? `<rect x="${vbX}" y="${vbY}" width="${vbW}" height="${vbH}" fill="#FFFFFF"/>`
       : '';
 
+  const frameSvg = frames.map(renderNodeSvg).join('');
+  const edgeSvg = edgeGeoms.map(renderEdgeSvg).join('');
+  const nodeSvg = regularNodes.map(renderNodeSvg).join('');
+
   const svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${vbW}" height="${vbH}" viewBox="${vbX} ${vbY} ${vbW} ${vbH}">`,
     defsParts.length ? `<defs>${defsParts.join('')}</defs>` : '',
     bgRect,
-    frames.map(renderNodeSvg).join(''),
-    edgeGeoms.map(renderEdgeSvg).join(''),
-    regularNodes.map(renderNodeSvg).join(''),
+    frameSvg,
+    edgeSvg,
+    nodeSvg,
     '</svg>',
   ].join('');
 

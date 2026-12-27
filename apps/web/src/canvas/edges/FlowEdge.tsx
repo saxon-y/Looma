@@ -7,7 +7,7 @@ import {
   getStraightPath,
   type EdgeProps,
 } from '@xyflow/react';
-import { hasMinRole, type ArrowType, type FlowEdgeModel } from '@looma/shared';
+import { hasMinRole, lineDasharray, type ArrowType, type FlowEdgeModel } from '@looma/shared';
 import { useTranslation } from 'react-i18next';
 import { useEditorStore } from '../../stores/useEditorStore';
 
@@ -87,7 +87,8 @@ function FlowEdgeInner(props: EdgeProps) {
         style={{
           stroke,
           strokeWidth: model.strokeWidth || 1.5,
-          strokeDasharray: model.lineStyle === 'dashed' ? '6 4' : undefined,
+          strokeDasharray: lineDasharray(model.lineStyle),
+          opacity: model.opacity ?? 1,
         }}
       />
 

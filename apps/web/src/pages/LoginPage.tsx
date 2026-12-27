@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WORKSPACE_PATH } from '@looma/shared';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { UnderlineTabs } from '../components/UnderlineTabs';
 import { translateCaughtError } from '../i18n/errors';
 import { api, ApiError } from '../lib/api';
 import { Link, navigate } from '../lib/router';
@@ -144,34 +145,22 @@ export function LoginPage({ intent = 'login' }: { intent?: 'login' | 'register' 
         </p>
 
         {intent === 'login' && (
-          <div className="grid grid-cols-2 gap-1 p-1 mb-4 rounded-lg bg-[#F3F4F6]">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('otp');
-                setError('');
+          <UnderlineTabs
+            className="mb-4"
+            value={mode}
+            onChange={(next) => {
+              setMode(next);
+              setError('');
+              if (next === 'otp') {
                 setCodeSent(false);
                 setMailed(false);
-              }}
-              className={`h-8 rounded-md text-[12.5px] font-medium ${
-                mode === 'otp' ? 'bg-white text-[#111827] shadow-xs' : 'text-[#6B7280]'
-              }`}
-            >
-              {t('auth.otpTab')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('password');
-                setError('');
-              }}
-              className={`h-8 rounded-md text-[12.5px] font-medium ${
-                mode === 'password' ? 'bg-white text-[#111827] shadow-xs' : 'text-[#6B7280]'
-              }`}
-            >
-              {t('auth.passwordTab')}
-            </button>
-          </div>
+              }
+            }}
+            items={[
+              { id: 'otp', label: t('auth.otpTab') },
+              { id: 'password', label: t('auth.passwordTab') },
+            ]}
+          />
         )}
 
         <label className="block mb-3">

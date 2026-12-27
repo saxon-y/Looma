@@ -1,0 +1,30 @@
+# Workspace
+
+After signing in, open `/app` to reach the workspace. Guests cannot enter a personal workspace; they can only view a document through a share link.
+
+## Views and search
+
+The workspace has four views:
+
+- All documents
+- Created by me
+- Shared with me
+- Trash
+
+The top bar can search by title. Cards show a thumbnail, title, last edit time, and collaborator count.
+
+## Create a document
+
+You can:
+
+- Create a blank flowchart
+- Start from the sample **User registration and verification flow**
+- Use [AI diagram](sketch-ai.md) to create a document from an image or text
+
+## Document actions
+
+The card menu can rename, duplicate, or move a document to trash. Items in trash can be restored or deleted permanently. Trash keeps documents for 30 days.
+
+## Settings
+
+Open **Settings** from the workspace to configure the models used by AI diagram. Image recognition and ordinary text generation stay unavailable until at least one model is enabled. Valid Mermaid text can still be parsed without a configured model.

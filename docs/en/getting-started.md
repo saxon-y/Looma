@@ -4,7 +4,7 @@
 
 After deployment, the site root shows the introduction page. Choose **Get started** to sign in. Signed-in users can open the workspace directly.
 
-In local development the default address is [http://localhost:3000](http://localhost:3000). The workspace lives at `/app`.
+In local development the default address is [http://localhost:3000](http://localhost:3000). The workspace lives at `/app`, and the docs live at `/docs`.
 
 ## Sign in
 
@@ -19,12 +19,15 @@ If SMTP is not configured locally, the API returns a development code for debugg
 ## Create the first diagram
 
 1. Open the workspace
-2. Choose **New blank flowchart**, **Create from sample**, or **Sketch import**
+2. Choose **New blank flowchart**, **Create from sample**, or **AI diagram**
 3. On the canvas, pick a shape from the left toolbar and click or drag to create it
 
-The workspace also supports title search and four views: all documents, created by me, shared with me, and trash.
+Useful shortcuts: `R` process rectangle, `D` decision, `O` start/end, `T` text, `L` connector, `C` comment. The full list is in [Keyboard shortcuts](shortcuts.md).
+
+The workspace also supports title search and four views: all documents, created by me, shared with me, and trash. See [Workspace](workspace.md).
 
 ## Next
 
-- Learn [drawing flowcharts](drawing.md)
+- Learn [drawing on the canvas](drawing.md)
+- Adjust [styles and layout](styles.md)
 - [Share](sharing.md) the document with teammates for review

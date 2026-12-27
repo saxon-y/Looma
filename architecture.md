@@ -26,7 +26,7 @@
 严格落实 Spec 锁定栈并适配 Manus 托管运行环境：
 
 - **前端底座**：React 19 + TypeScript + Vite 6 + `@xyflow/react`（React Flow）+ Tailwind CSS + Radix UI + Zustand + `yjs` + `@hocuspocus/provider` + `y-indexeddb`。
-- **后端与实时协同**：Fastify 5 + `@hocuspocus/server` + `@hocuspocus/extension-database` + Drizzle ORM。配置 `REDIS_URL` 后，会话缓存与接口限流走 Redis，验证码邮件和 AI 识图进入 BullMQ 队列，Worker 与 API 同进程运行，识图并发上限为 2。
+- **后端与实时协同**：Fastify 5 + `@hocuspocus/server` + `@hocuspocus/extension-database` + Drizzle ORM。配置 `REDIS_URL` 后，会话缓存与接口限流走 Redis，验证码邮件和 AI 建图进入 BullMQ 队列，Worker 与 API 同进程运行，生成并发上限为 2。
 - **数据库适配**：使用 Manus 托管 MySQL 兼容数据库（`$DATABASE_URL`），对应 Drizzle `drizzle-orm/mysql-core` + `mysql2/promise` 连接池（`connectionLimit: 10`, `maxIdle: 5`, `idleTimeout: 240_000` 避开 340s 空闲断开限制，二进制 CRDT 状态存 `LONGBLOB`，`@mentions` 存 `JSON`）。
 - **认证与访客双通道**：正式账号通过邮箱验证码、密码或 Google 授权注册/登录，会话令牌写入 `looma_session` HttpOnly Cookie，库内只保存哈希；免登录访客通过 `/api/auth/guest` 签发独立 `looma_guest_session` Cookie（`SameSite=None; Secure`）并同步返回 Bearer Token 以兼容跨站 iframe 第三方 Cookie 限制。访客只能凭分享链接查看，不能评论、编辑或进入个人工作台。
 - **单端口同进程服务（Port 3000）**：
@@ -61,4 +61,4 @@ looma/
 │       └── src/
 └── tests/                          # Vitest 单元测试与集成测试
 ```
-- **多模态识图还原服务**：站点在设置页配置自己的多模态模型（Gemini、DeepSeek 或 OpenAI 兼容接口）。服务端按主要 / 备用模型调用 `{apiBaseUrl}/chat/completions`，主要失败或超时后降级到备用；使用严格 JSON Schema（配合无 `response_format` 降级容错）提取归一化 `[0, 1000]` 拓扑与布局；再由 `@looma/shared` 中的确定性几何排版归一化器转化为符合画布规范的 `FlowNodeModel[]` 与 `FlowEdgeModel[]`。API 凭据加密后仅存于服务端，且接口强制鉴权与编辑权限校验。
+- **AI 建图服务**：站点在设置页配置自己的模型（Gemini、DeepSeek 或 OpenAI 兼容接口）。图片走多模态识别，文本 / Markdown 走纯文本生成；规范 Mermaid 优先本地解析。服务端按主要 / 备用模型调用 `{apiBaseUrl}/chat/completions`，主要失败或超时后降级到备用；使用严格 JSON Schema（配合无 `response_format` 降级容错）提取拓扑。图片结果按 `[0, 1000]` 坐标归一化，文本结果由确定性自动布局排版，再转化为符合画布规范的 `FlowNodeModel[]` 与 `FlowEdgeModel[]`。API 凭据加密后仅存于服务端，且接口强制鉴权与编辑权限校验。

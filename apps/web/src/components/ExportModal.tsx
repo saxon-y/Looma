@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Download, Upload, X } from 'lucide-react';
+import { Copy, Download, Upload, X } from 'lucide-react';
 import {
   hasMinRole,
   type EffectiveRole,
@@ -10,8 +10,11 @@ import {
 import { useTranslation } from 'react-i18next';
 import { translateCaughtError } from '../i18n/errors';
 import {
+  copyDiagramToClipboard,
   exportDiagramAsJson,
+  exportDiagramAsPdf,
   exportDiagramAsPng,
+  exportDiagramAsPptx,
   exportDiagramAsSvg,
   parseImportedDiagramJson,
 } from '../export/exporter';
@@ -40,7 +43,7 @@ export function ExportModal({
 }: ExportModalProps) {
   const { t } = useTranslation();
   const showToast = useEditorStore((s) => s.showToast);
-  const [format, setFormat] = useState<'png' | 'svg' | 'json'>('png');
+  const [format, setFormat] = useState<'png' | 'svg' | 'json' | 'pdf' | 'pptx'>('png');
   const [scale, setScale] = useState<1 | 2>(2);
   const [background, setBackground] = useState<'white' | 'transparent'>('white');
   const [scope, setScope] = useState<'all' | 'selection'>('all');
@@ -72,6 +75,24 @@ export function ExportModal({
           selectedNodeIds:
             effectiveScope === 'selection' ? selectedNodeIds : undefined,
           background,
+          padding: 36,
+        });
+      } else if (format === 'pdf') {
+        await exportDiagramAsPdf(title, nodes, edges, {
+          scope: effectiveScope,
+          selectedNodeIds:
+            effectiveScope === 'selection' ? selectedNodeIds : undefined,
+          background: 'white',
+          scale,
+          padding: 36,
+        });
+      } else if (format === 'pptx') {
+        await exportDiagramAsPptx(title, nodes, edges, {
+          scope: effectiveScope,
+          selectedNodeIds:
+            effectiveScope === 'selection' ? selectedNodeIds : undefined,
+          background: 'white',
+          scale,
           padding: 36,
         });
       } else {
@@ -145,6 +166,8 @@ export function ExportModal({
                     { id: 'png', label: t('export.png'), sub: t('export.pngHint') },
                     { id: 'svg', label: t('export.svg'), sub: t('export.svgHint') },
                     { id: 'json', label: t('export.json'), sub: t('export.jsonHint') },
+                    { id: 'pdf', label: t('export.pdf'), sub: t('export.pdfHint') },
+                    { id: 'pptx', label: t('export.pptx'), sub: t('export.pptxHint') },
                   ] as const
                 ).map((item) => (
                   <button
@@ -166,7 +189,7 @@ export function ExportModal({
               </div>
             </div>
 
-            {format === 'png' && (
+            {(format === 'png' || format === 'pdf' || format === 'pptx') && (
               <div>
                 <div className="text-[12px] font-medium text-[#4B5563] mb-1.5">
                   {t('export.scale')}
@@ -190,7 +213,7 @@ export function ExportModal({
               </div>
             )}
 
-            {format !== 'json' && (
+            {format !== 'json' && format !== 'pdf' && format !== 'pptx' && (
               <div>
                 <div className="text-[12px] font-medium text-[#4B5563] mb-1.5">
                   {t('export.background')}
@@ -259,6 +282,36 @@ export function ExportModal({
               <Download className="w-4 h-4" />
               {exporting ? t('export.generating') : t('export.download', { format: format.toUpperCase() })}
             </button>
+
+            {(format === 'png' || format === 'svg') && (
+              <button
+                type="button"
+                disabled={exporting || nodes.length === 0}
+                onClick={() => {
+                  const effectiveScope: 'all' | 'selection' =
+                    scope === 'selection' && hasSelection ? 'selection' : 'all';
+                  void copyDiagramToClipboard(
+                    nodes,
+                    edges,
+                    {
+                      scope: effectiveScope,
+                      selectedNodeIds:
+                        effectiveScope === 'selection' ? selectedNodeIds : undefined,
+                      background,
+                      scale,
+                      padding: 36,
+                    },
+                    format,
+                  )
+                    .then(() => showToast(t('export.copied')))
+                    .catch(() => showToast(t('export.copyFailed')));
+                }}
+                className="w-full h-8 rounded-md border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] flex items-center justify-center gap-1.5 disabled:opacity-40"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                {t('export.copyClipboard')}
+              </button>
+            )}
 
             {canEdit && (
               <div className="pt-3 border-t border-[#F3F4F6]">

@@ -1,11 +1,11 @@
 {
   "app": {
-    "title": "Looma — Real-time collaborative flowcharts",
+    "title": "Looma — Real-time collaborative canvas",
     "workspaceTitle": "Looma workspace",
     "editorTitle": "Flowchart canvas",
     "loginTitle": "Sign in",
     "registerTitle": "Create account",
-    "marketingTitle": "Looma — Real-time collaborative flowcharts",
+    "marketingTitle": "Looma — Real-time collaborative canvas",
     "docsTitle": "Looma docs",
     "notFoundTitle": "Page not found",
     "settingsTitle": "Settings"
@@ -37,7 +37,7 @@
     "searchPlaceholder": "Search flowchart titles…",
     "heading": "Flowchart workspace",
     "subtitle": "A quiet black-on-white canvas for real-time collaboration, node comments, and vector export.",
-    "aiCreate": "Sketch to diagram",
+    "aiCreate": "AI diagram",
     "fromTemplate": "Create from sample",
     "demoDocTitle": "User registration and verification flow",
     "createBlank": "New blank flowchart",
@@ -144,8 +144,8 @@
     "versionsShort": "Versions",
     "export": "Export or import",
     "exportShort": "Export",
-    "aiHint": "Upload a sketch or screenshot and rebuild it as an editable flowchart",
-    "aiShort": "Sketch restore",
+    "aiHint": "Generate an editable flowchart from an image, Markdown, or a text description",
+    "aiShort": "AI diagram",
     "share": "Share",
     "comments": "Comments panel"
   },
@@ -161,6 +161,18 @@
     "subprocess": "Subprocess",
     "text": "Text",
     "frame": "Group",
+    "ellipse": "Ellipse",
+    "sticky": "Sticky note",
+    "lasso": "Lasso select",
+    "line": "Line",
+    "freedraw": "Draw",
+    "eraser": "Eraser",
+    "laser": "Laser pointer",
+    "bucket": "Fill",
+    "image": "Image",
+    "embed": "Web embed",
+    "library": "Library",
+    "more": "More",
     "shapeHint": "{{label}} (click or drag in)"
   },
   "controls": {
@@ -177,7 +189,7 @@
   },
   "canvas": {
     "emptyTitle": "Drag a shape from the left, or click one to start drawing",
-    "emptyHint": "Shortcuts: R process · D decision · O start/end · C comment",
+    "emptyHint": "Shortcuts: R rectangle · Shift+O ellipse · N note · P draw · C comment",
     "addNodeComment": "Comment on node",
     "duplicate": "Duplicate node (⌘D)",
     "bringFront": "Bring to front",
@@ -192,7 +204,8 @@
     "branchPlaceholder": "Branch label",
     "frameFallback": "Group",
     "quickExtend": "Extend and connect a downstream node",
-    "unnamedNode": "Untitled node"
+    "unnamedNode": "Untitled node",
+    "embedPrompt": "Enter the URL to embed"
   },
   "style": {
     "tab": "Style",
@@ -203,6 +216,33 @@
     "borderStyle": "Border style",
     "solid": "Solid",
     "dashed": "Dashed",
+    "dotted": "Dotted",
+    "fillColor": "Fill color",
+    "strokeColor": "Stroke color",
+    "opacity": "Opacity",
+    "fontFamily": "Font",
+    "fontSans": "Sans",
+    "fontSerif": "Serif",
+    "fontMono": "Mono",
+    "fontHand": "Hand",
+    "fontSize": "Font size",
+    "fillStyle": "Fill style",
+    "fill_solid": "Solid",
+    "fill_hachure": "Hachure",
+    "fill_crossHatch": "Cross",
+    "fill_none": "None",
+    "roughness": "Roughness",
+    "rough_0": "Clean",
+    "rough_1": "Light",
+    "rough_2": "Rough",
+    "hyperlink": "Hyperlink",
+    "crop": "Crop image",
+    "crop_x": "Left",
+    "crop_y": "Top",
+    "crop_width": "Width",
+    "crop_height": "Height",
+    "cropReset": "Reset crop",
+    "lineArrow": "End arrow",
     "textAlign": "Text align",
     "layer": "Layer order",
     "bringFront": "Bring to front",
@@ -232,7 +272,8 @@
     "arrowClosed": "Filled arrow",
     "arrowOpen": "Open arrow",
     "lineColor": "Line color",
-    "empty": "Select a node or connector on the canvas to edit style and layout."
+    "empty": "Select a node or connector on the canvas to edit style and layout.",
+    "currentHint": "These styles apply to the next nodes, text, and connectors you create. You can still change a selected item on its own."
   },
   "palette": {
     "white": "White",
@@ -320,7 +361,25 @@
     "parseFailed": "Could not parse the JSON file",
     "import": "Import .looma.json into this canvas",
     "jsonInvalid": "JSON validation failed: {{reason}}",
-    "jsonMismatch": "Structure mismatch"
+    "jsonMismatch": "Structure mismatch",
+    "pdf": "PDF document",
+    "pdfHint": "Easy to print and share",
+    "pptx": "PPTX slide",
+    "pptxHint": "Single-slide deck",
+    "copyClipboard": "Copy to clipboard",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Copy failed"
+  },
+  "library": {
+    "title": "Shape library",
+    "public": "Public shapes",
+    "personal": "My shapes",
+    "saveSelection": "Save selection to my library",
+    "needSelection": "Select shapes before saving",
+    "saved": "Saved to your library",
+    "untitled": "Untitled group",
+    "empty": "No public shapes",
+    "emptyPersonal": "No personal shapes yet"
   },
   "versions": {
     "title": "Version history",
@@ -341,9 +400,19 @@
     "restoreBackup": "Backup before restore"
   },
   "ai": {
-    "workspaceTitle": "Sketch to diagram",
-    "editorTitle": "Rebuild sketch as vector flowchart",
-    "intro": "Upload a whiteboard sketch or a static flowchart screenshot (Ctrl/Cmd+V also works). AI rebuilds shapes, text, and connectors as editable nodes.",
+    "workspaceTitle": "AI diagram",
+    "editorTitle": "Generate an editable flowchart",
+    "intro": "Upload a sketch or screenshot, or paste Markdown, Mermaid, or a plain description. Confirm the preview before writing to the canvas.",
+    "tabImage": "Image",
+    "tabText": "Text",
+    "textPlaceholder": "Paste a process description, Markdown steps, Mermaid, or describe the flowchart",
+    "textHint": "Natural language, Markdown steps, and Mermaid flowcharts are supported",
+    "mermaidHint": "Mermaid syntax detected. The flowchart will be parsed from the diagram source.",
+    "textTooShort": "Enter at least 4 characters of process description",
+    "generating": "Generating a flowchart from the text…",
+    "startGenerate": "Generate",
+    "originalText": "Original text",
+    "regenerate": "Generate again",
     "dropTitle": "Click to choose an image, drop it here, or paste a screenshot",
     "dropHint": "PNG / JPG / WebP supported. Images are compressed while keeping text readable.",
     "previewAlt": "Sketch preview",
@@ -378,7 +447,7 @@
     "processFailed": "Image processing failed",
     "recognizeFailed": "Recognition failed. Try again or upload a clearer sketch.",
     "applyFailed": "Could not write to the canvas. Try again later.",
-    "notConfigured": "No sketch model is configured yet. Add and enable a model in Settings first.",
+    "notConfigured": "No AI model is configured yet. Add and enable a model in Settings first. Valid Mermaid text can still be parsed directly.",
     "goToSettings": "Open settings"
   },
   "nodes": {
@@ -397,31 +466,88 @@
     "navHome": "Home",
     "navDocs": "Docs",
     "openWorkspace": "Open workspace",
-    "footerTagline": "A quiet canvas for collaborative flowcharts and review comments",
+    "footerTagline": "A quiet canvas for flowcharts, whiteboard sketches, and review comments in the same document.",
+    "footerProduct": "Product",
+    "footerDocs": "Docs",
     "notFoundTitle": "Page not found",
     "notFoundBody": "This address does not match a page. Return home or open the docs.",
     "backHome": "Back to home"
   },
   "marketing": {
-    "kicker": "Collaborative flowcharts",
-    "heroTitle": "A clean flowchart canvas for your team",
-    "heroBody": "Looma is for drawing standard flowcharts together, reviewing them with comments, and sharing with clear permissions. Extra panels stay closed so the canvas remains the focus.",
+    "kicker": "Collaborative canvas",
+    "heroTitle": "A canvas your team can draw on and review together",
+    "heroBody": "Looma keeps standard flowcharts, light whiteboard tools, and node comments on one canvas. Extra panels stay closed, and shortcuts get you drawing, collaborating, and reviewing quickly.",
+    "heroHint": "Sign in to open the workspace. Guests on a share link can only view.",
     "ctaStart": "Get started",
     "ctaDocs": "Read the docs",
+    "ctaGuide": "Getting started",
     "previewLabel": "Canvas preview",
-    "previewMeta": "Node comments · live collaboration",
+    "previewMeta": "Flowchart · note · comments",
     "preview": {
       "start": "Start",
       "review": "Submit review",
       "decide": "Approved?",
-      "done": "Done"
+      "done": "Done",
+      "note": "Scope to confirm",
+      "noteHint": "Add a note first",
+      "peer": "Lin"
     },
-    "featuresTitle": "Draw the process clearly enough to review",
-    "featuresBody": "The first release focuses on standard flowcharts and light architecture diagrams: drawing, collaboration, comments, sharing, export, and sketch import.",
-    "feature": {
+    "capability": {
+      "canvas": {
+        "title": "Infinite canvas",
+        "body": "Dot grid, zoom, pan, and snap"
+      },
+      "shortcuts": {
+        "title": "Keyboard tools",
+        "body": "R rectangle, D decision, P draw, C comment"
+      },
+      "library": {
+        "title": "Shape library",
+        "body": "Public shapes and your saved groups"
+      },
       "collab": {
         "title": "Live collaboration",
-        "body": "Edit the same diagram together, with presence, remote cursors, and selections. Undo only affects your own changes."
+        "body": "Cursors, selections, laser, local undo"
+      },
+      "selfHost": {
+        "title": "Self-hostable",
+        "body": "Start with one Docker Compose command"
+      }
+    },
+    "pillarsTitle": "Draw, collaborate, and review in one workflow",
+    "pillarsBody": "Open-and-draw speed from whiteboard tools, plus the roles, comments, and versions a flowchart review needs.",
+    "pillar": {
+      "create": {
+        "title": "Draw quickly",
+        "body": "Place flowchart shapes, ellipses, notes, freehand strokes, images, and embeds directly on the canvas."
+      },
+      "collab": {
+        "title": "Edit together",
+        "body": "Several people can edit at once and see each other’s cursors and selections. Undo only reverts your own work."
+      },
+      "review": {
+        "title": "Review clearly",
+        "body": "Pin comments to nodes or the canvas, assign view, comment, or edit access, then export for the next step."
+      }
+    },
+    "featuresTitle": "What the canvas actually does",
+    "featuresBody": "Drawing, styles, libraries, collaboration, comments, sharing, export, and AI diagrams, each with a matching docs page.",
+    "feature": {
+      "drawing": {
+        "title": "Flowchart and whiteboard tools",
+        "body": "Start/end, process, decision, input/output, subprocess, text, and frames, plus ellipse, sticky notes, lines, freehand, eraser, and fill."
+      },
+      "library": {
+        "title": "Library and inserts",
+        "body": "Insert public shapes or groups you saved, drop in images and crop them, or embed a web page."
+      },
+      "styles": {
+        "title": "Style and layout",
+        "body": "Muted palettes, fill styles, roughness, fonts, opacity, alignment, and distribution. The current style applies to the next shape you create."
+      },
+      "collab": {
+        "title": "Live collaboration",
+        "body": "Edit the same diagram together, with presence, remote cursors, and selections. Use the laser pointer while walking through a diagram."
       },
       "comments": {
         "title": "Review comments",
@@ -433,18 +559,39 @@
       },
       "export": {
         "title": "Export and versions",
-        "body": "Export SVG, PNG, and structured JSON. Looma snapshots work automatically and lets you save named versions."
+        "body": "Export SVG, PNG, PDF, PPTX, and structured JSON, or copy to the clipboard. Automatic snapshots and named versions are included."
       },
       "sketch": {
-        "title": "Sketch to diagram",
-        "body": "Upload a sketch or screenshot and turn it into an editable vector flowchart after you confirm the preview."
+        "title": "AI diagram",
+        "body": "Upload a sketch or screenshot, or paste text, Markdown, and Mermaid, then confirm the preview before writing to the canvas."
       }
     },
-    "stepsTitle": "Start a review in three steps",
+    "useTitle": "Made for everyday team work",
+    "useBody": "From process review to a walkthrough, the canvas stays quiet until you open styles or comments.",
+    "useLink": "Read the related docs",
+    "use": {
+      "review": {
+        "title": "Process review",
+        "body": "Draw approval, release, or incident flows, then leave open comments on the nodes that still need a decision."
+      },
+      "architecture": {
+        "title": "Light architecture diagrams",
+        "body": "Use frames, connectors, and notes to explain module relationships before a formal design exists."
+      },
+      "walkthrough": {
+        "title": "Walkthroughs",
+        "body": "Follow a teammate’s viewport, or use the laser pointer to mark the node under discussion."
+      },
+      "brainstorm": {
+        "title": "Sketches and brainstorming",
+        "body": "Capture ideas with freehand strokes and sticky notes, then turn them into a connected flowchart."
+      }
+    },
+    "stepsTitle": "Start collaborating in three steps",
     "step": {
       "create": {
-        "title": "Create a flowchart",
-        "body": "Start from a blank canvas, the sample template, or a recognized sketch, then place nodes and connectors."
+        "title": "Create a canvas",
+        "body": "Start from a blank canvas, the sample template, or an AI-generated diagram, then place nodes and connectors."
       },
       "invite": {
         "title": "Invite teammates",
@@ -452,26 +599,44 @@
       },
       "review": {
         "title": "Comment and export",
-        "body": "Leave review notes on nodes, then export SVG or PNG for the next step of the work."
+        "body": "Leave review notes on nodes, then export an image, vector file, or slide for the next step."
       }
     },
     "selfHostTitle": "Or host it yourself",
     "selfHostBody": "The repository includes Docker Compose for the app, MySQL, and Redis. Open port 3000 in the browser after the stack starts.",
-    "selfHostLink": "Read the deployment docs"
+    "selfHostLink": "Read the deployment docs",
+    "closeTitle": "Open a canvas and make the process clear",
+    "closeBody": "Draw a first version, then invite teammates to edit and comment. The docs cover tools, shortcuts, roles, and deployment."
   },
   "docs": {
     "sidebarTitle": "Docs",
+    "mobileNav": "Docs menu",
+    "onThisPage": "On this page",
+    "prev": "Previous",
+    "next": "Next",
+    "group": {
+      "start": "Start",
+      "draw": "Drawing",
+      "collab": "Collaboration",
+      "output": "Output",
+      "ops": "Deploy and help"
+    },
     "nav": {
       "index": "Overview",
       "gettingStarted": "Getting started",
-      "drawing": "Drawing flowcharts",
+      "workspace": "Workspace",
+      "drawing": "Drawing on the canvas",
+      "styles": "Styles and layout",
+      "library": "Shape library",
+      "shortcuts": "Keyboard shortcuts",
       "collaboration": "Live collaboration",
       "comments": "Review comments",
       "sharing": "Sharing and roles",
       "exportVersions": "Export and versions",
-      "sketchAi": "Sketch import",
+      "sketchAi": "AI diagram",
       "selfHost": "Self-hosting",
-      "development": "Local development"
+      "development": "Local development",
+      "faq": "FAQ"
     },
     "missingTitle": "Document not found",
     "missingBody": "This document is not in the catalog. Choose a page from the sidebar or return to the overview.",
@@ -513,17 +678,19 @@
     "MAIL_BLOCKED": "Mail is disabled in the test environment",
     "MAIL_NOT_CONFIGURED": "Mail service is not configured",
     "MAIL_FAILED": "Could not send email. Try again later.",
-    "AI_NOT_CONFIGURED": "No sketch model is configured. Add and enable a model in Settings.",
+    "AI_NOT_CONFIGURED": "No AI model is configured. Add and enable a model in Settings.",
     "AI_ACCOUNT_BLOCKED": "AI service is restricted for this project",
     "AI_QUOTA_EXHAUSTED": "AI quota is exhausted. Ask the site admin to check quota or balance.",
-    "AI_TEMP_UNAVAILABLE": "The vision service is busy. Try again later.",
-    "AI_RECOGNITION_FAILED": "Image recognition failed. Try again later.",
-    "AI_TIMEOUT": "Recognition timed out. Try a clearer cropped screenshot.",
-    "AI_CONNECT_FAILED": "Could not reach the vision service. Try again later.",
-    "AI_EMPTY_OUTPUT": "The vision model returned no result. Try a higher-contrast image.",
-    "AI_INVALID_JSON": "The recognition result was invalid. Try again.",
-    "AI_SCHEMA_MISMATCH": "The recognized structure was incomplete. Add a hint or upload a clearer image.",
-    "NO_FLOWCHART_DETECTED": "No flowchart nodes were found. Upload a sketch with clear shapes and text.",
+    "AI_TEMP_UNAVAILABLE": "The AI service is busy. Try again later.",
+    "AI_RECOGNITION_FAILED": "AI generation failed. Try again later.",
+    "AI_TIMEOUT": "Generation timed out. Shorten the text or try a clearer image.",
+    "AI_CONNECT_FAILED": "Could not reach the AI service. Try again later.",
+    "AI_EMPTY_OUTPUT": "The model returned no result. Add more specific steps and try again.",
+    "AI_INVALID_JSON": "The generation result was invalid. Try again.",
+    "AI_SCHEMA_MISMATCH": "The generated structure was incomplete. Add a hint and try again.",
+    "NO_FLOWCHART_DETECTED": "No flowchart nodes were found. Provide a clearer image or a more specific process description.",
+    "TEXT_TOO_SHORT": "Enter at least 4 characters of process description",
+    "TEXT_TOO_LONG": "The text is too long. Keep it within 12,000 characters.",
     "INTERNAL_ERROR": "Something went wrong. Try again later.",
     "AI_MODEL_LIMIT": "At most two models can be enabled: one primary and one backup.",
     "AI_MODEL_NOT_FOUND": "Model configuration not found",
@@ -544,7 +711,7 @@
     },
     "comingSoon": "This section is reserved and will be filled in later.",
     "modelsTitle": "AI models",
-    "modelsHint": "Configure multimodal models for sketch recognition. At most two can be enabled: one primary and one backup. The backup is used only after the primary model fails or times out.",
+    "modelsHint": "Configure models for AI diagrams. Image recognition needs multimodal support; text generation only needs text. At most two can be enabled: one primary and one backup.",
     "addModel": "Add model",
     "editModel": "Edit model",
     "formHint": "Keys stay on the server. Leave the key blank while editing to keep the current API key.",
@@ -562,7 +729,7 @@
       "custom": "Custom compatible API"
     },
     "emptyTitle": "No models configured",
-    "emptyHint": "Add and enable at least one model before sketch recognition can run.",
+    "emptyHint": "Add and enable at least one model before AI diagrams can run.",
     "rolePrimary": "Primary",
     "roleBackup": "Backup",
     "keyMasked": "Key {{key}}",

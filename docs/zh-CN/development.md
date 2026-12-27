@@ -20,7 +20,7 @@ pnpm db:migrate
 pnpm dev
 ```
 
-开发态与生产态都由同一进程监听 `3000` 端口。HTTP API、WebSocket（`/ws`）和前端页面共用一个入口。
+开发态与生产态都由同一进程监听 `3000` 端口。HTTP API、WebSocket（`/ws`）和前端页面共用一个入口。介绍页是 `/`，工作台是 `/app`，文档是 `/docs`。
 
 ## 常用脚本
 
@@ -39,4 +39,4 @@ pnpm dev
 - 产品文档源文件：`docs/{locale}/`
 - 工程规格：`requirements.md`、`architecture.md`、`i18n.md`、`ai-settings.md`
 
-新增语言时，先在 `packages/shared/src/locale-registry.ts` 登记，再补齐界面 JSON、系统文案、官网文案和 `docs/{locale}/`。
+新增语言时，先在 `packages/shared/src/locale-registry.ts` 登记，再补齐界面 JSON、系统文案、官网文案和 `docs/{locale}/`。新增文档页时，同步更新 `apps/web/src/docs/catalog.ts`。

@@ -35,6 +35,7 @@ import {
 } from '@looma/shared';
 import { useTranslation } from 'react-i18next';
 import type { YjsDocumentApi } from '../collab/useYjsDocument';
+import { styleForNewNode } from '../lib/currentStyle';
 import { useEditorStore, type AlignmentGuide } from '../stores/useEditorStore';
 import { FLOW_EDGE_TYPES, type CustomFlowEdgeData } from './edges/FlowEdge';
 import { FLOW_NODE_TYPES, type CustomFlowNodeData } from './nodes/FlowNodes';
@@ -43,7 +44,12 @@ import {
   CommentPinsLayer,
   computeThreadPinPosition,
   RemoteCursorsOverlay,
+  LaserTrailsOverlay,
 } from './Overlays';
+import { CanvasTools } from './CanvasTools';
+import { ShapeCreateLayer } from './ShapeCreateLayer';
+import { compressImageFile } from './shapePaint';
+import { LibraryPanel } from '../components/LibraryPanel';
 
 export interface FlowCanvasHandle {
   fitToContent: () => void;
@@ -69,6 +75,16 @@ const NODE_TOOL_SET = new Set<string>([
   'subprocess',
   'text',
   'frame',
+  'ellipse',
+  'sticky',
+]);
+const DRAW_TOOL_SET = new Set<string>([
+  'freedraw',
+  'line',
+  'eraser',
+  'lasso',
+  'laser',
+  'bucket',
 ]);
 
 const SNAP_GRID: [number, number] = [10, 10];
@@ -160,13 +176,13 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
     nodeMapRef.current = nodeMap;
 
     const draggingIdsRef = useRef<Set<string>>(new Set());
+    const resizingIdsRef = useRef<Set<string>>(new Set());
     const dragInitialRef = useRef<Map<string, { x: number; y: number }>>(
       new Map(),
     );
     const dragFinalRef = useRef<Map<string, { x: number; y: number }>>(
       new Map(),
     );
-    const lastLiveSyncRef = useRef(0);
     const didInitialFitRef = useRef(false);
 
     // Stable node/edge data callbacks (never recreate across renders)
@@ -174,9 +190,14 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
       yjsRef.current.updateNodeText(nodeId, text);
     }, []);
 
+    const stableResizeStart = useCallback((nodeId: string) => {
+      resizingIdsRef.current.add(nodeId);
+    }, []);
+
     const stableResizeEnd = useCallback(
       (nodeId: string, width: number, height: number, x: number, y: number) => {
         yjsRef.current.updateNodeDimensions(nodeId, width, height, x, y);
+        resizingIdsRef.current.delete(nodeId);
       },
       [],
     );
@@ -228,16 +249,18 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
         return sorted.map((m) => {
           const existing = prevMap.get(m.id);
           const isBeingDragged = draggingIdsRef.current.has(m.id);
+          const isBeingResized = resizingIdsRef.current.has(m.id);
+          const keepLocalGeometry = Boolean(existing) && (isBeingDragged || isBeingResized);
           return {
             ...(existing ?? {}),
             id: m.id,
             type: m.type,
             position:
-              isBeingDragged && existing
+              keepLocalGeometry && existing
                 ? existing.position
                 : { x: m.x, y: m.y },
-            width: m.width,
-            height: m.height,
+            width: keepLocalGeometry && existing?.width != null ? existing.width : m.width,
+            height: keepLocalGeometry && existing?.height != null ? existing.height : m.height,
             parentId:
               m.parentId && nodeMap.has(m.parentId) ? m.parentId : undefined,
             selected: existing ? Boolean(existing.selected) : selSet.has(m.id),
@@ -247,6 +270,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
             data: {
               model: m,
               onTextChange: stableTextChange,
+              onResizeStart: stableResizeStart,
               onResizeEnd: stableResizeEnd,
               onQuickExtend: stableQuickExtend,
               onAddComment: stableAddCommentOnNode,
@@ -261,6 +285,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
       activeTool,
       spaceHeld,
       stableTextChange,
+      stableResizeStart,
       stableResizeEnd,
       stableQuickExtend,
       stableAddCommentOnNode,
@@ -432,7 +457,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
       });
     }, []);
 
-    // Drag lifecycle with 6px alignment snapping + throttled live Yjs broadcast + single Undo step + Frame auto-containment
+    // Drag lifecycle: local animation while moving, Yjs commit on pointer up, single Undo step, Frame auto-containment
     const handleNodeDragStart = useCallback(
       (_e: unknown, _node: Node, draggedNodes: Node[]) => {
         const init = new Map<string, { x: number; y: number }>();
@@ -528,7 +553,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
           return { id: dn.id, x: nx, y: ny };
         });
 
-        // Apply magnetic snap visually if active
+        // Apply magnetic snap visually if active. Document writes wait until drag stop.
         if (snapDx !== 0 || snapDy !== 0) {
           const snapMap = new Map(updates.map((u) => [u.id, u]));
           setRfNodes((prev) =>
@@ -538,27 +563,23 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
             }),
           );
         }
-
-        // Throttle live CRDT broadcast to 30Hz so peers see smooth movement without thrashing React
-        const now = Date.now();
-        if (now - lastLiveSyncRef.current >= 33) {
-          lastLiveSyncRef.current = now;
-          yjsRef.current.updateNodeLivePositions(updates);
-        }
       },
       [],
     );
 
     const handleNodeDragStop = useCallback(
       (_e: unknown, _node: Node, draggedNodes: Node[]) => {
-        draggingIdsRef.current.clear();
         useEditorStore.getState().setAlignmentGuides([]);
-        if (!canEditRef.current) return;
+        if (!canEditRef.current) {
+          draggingIdsRef.current.clear();
+          return;
+        }
 
         yjsRef.current.commitNodeDragPositions(
           dragInitialRef.current,
           dragFinalRef.current,
         );
+        draggingIdsRef.current.clear();
 
         // Frame auto-containment for single dragged non-frame node
         if (draggedNodes.length === 1) {
@@ -628,20 +649,29 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
           return;
         }
 
-        if (NODE_TOOL_SET.has(curTool) && canEditRef.current) {
-          const shapeType = curTool as FlowNodeType;
-          const def = NODE_DEFAULTS[shapeType];
-          const created = yjsRef.current.addNode(
-            shapeType,
-            flowPos.x - def.width / 2,
-            flowPos.y - def.height / 2,
-          );
-          if (created) {
-            setSelection([created], []);
-            setActiveTool('select');
-            setEditingNodeId(created);
+        if (curTool === 'embed' && canEditRef.current) {
+          const url = window.prompt(t('canvas.embedPrompt'), 'https://');
+          if (url) {
+            const def = NODE_DEFAULTS.embed;
+            const created = yjsRef.current.insertNode({
+              type: 'embed',
+              x: flowPos.x - def.width / 2,
+              y: flowPos.y - def.height / 2,
+              width: def.width,
+              height: def.height,
+              text: '',
+              style: styleForNewNode('embed', useEditorStore.getState().currentNodeStyle),
+              parentId: null,
+              groupId: null,
+              embedUrl: url,
+            });
+            if (created) setSelection([created], []);
           }
+          setActiveTool('select');
+          return;
         }
+
+        // Shape tools create by drag on ShapeCreateLayer.
       },
       [
         reactFlow,
@@ -680,14 +710,35 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
       (e: React.DragEvent) => {
         e.preventDefault();
         if (!canEditRef.current) return;
-        const type = e.dataTransfer.getData(
-          'application/x-looma-node-type',
-        ) as FlowNodeType;
-        if (!type || !NODE_TOOL_SET.has(type)) return;
+        const imageFile = Array.from(e.dataTransfer.files).find((f) =>
+          f.type.startsWith('image/'),
+        );
         const pos = reactFlow.screenToFlowPosition({
           x: e.clientX,
           y: e.clientY,
         });
+        if (imageFile) {
+          void compressImageFile(imageFile).then((img) => {
+            const created = yjsRef.current.insertNode({
+              type: 'image',
+              x: pos.x - img.width / 4,
+              y: pos.y - img.height / 4,
+              width: Math.min(420, img.width),
+              height: Math.min(280, img.height),
+              text: '',
+              style: styleForNewNode('image', useEditorStore.getState().currentNodeStyle),
+              parentId: null,
+              groupId: null,
+              imageSrc: img.dataUrl,
+            });
+            if (created) setSelection([created], []);
+          });
+          return;
+        }
+        const type = e.dataTransfer.getData(
+          'application/x-looma-node-type',
+        ) as FlowNodeType;
+        if (!type || !NODE_TOOL_SET.has(type)) return;
         const def = NODE_DEFAULTS[type];
         const created = yjsRef.current.addNode(
           type,
@@ -826,33 +877,107 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
         }
 
         if (mod) return;
-        if (k === 'v') st.setActiveTool('select');
+        if (k === 'v' && e.shiftKey) st.setActiveTool('lasso');
+        else if (k === 'v') st.setActiveTool('select');
         else if (k === 'h') st.setActiveTool('pan');
+        else if (k === 'l' && e.shiftKey && canEditRef.current) st.setActiveTool('line');
         else if (k === 'l' && canEditRef.current) st.setActiveTool('connector');
         else if (k === 'c' && canCommentRef.current) st.setActiveTool('comment');
         else if (k === 'r' && canEditRef.current) st.setActiveTool('process');
         else if (k === 'd' && canEditRef.current) st.setActiveTool('decision');
+        else if (k === 'o' && e.shiftKey && canEditRef.current) st.setActiveTool('ellipse');
         else if (k === 'o' && canEditRef.current) st.setActiveTool('startEnd');
         else if (k === 't' && canEditRef.current) st.setActiveTool('text');
         else if (k === 'f' && canEditRef.current) st.setActiveTool('frame');
+        else if (k === 'n' && canEditRef.current) st.setActiveTool('sticky');
+        else if (k === 'p' && canEditRef.current) st.setActiveTool('freedraw');
+        else if (k === 'e' && canEditRef.current) st.setActiveTool('eraser');
+        else if (k === 'k') st.setActiveTool('laser');
+        else if (k === 'b' && canEditRef.current) st.setActiveTool('bucket');
+        else if (k === 'i' && canEditRef.current) st.setActiveTool('image');
       };
 
       const onKeyUp = (e: KeyboardEvent) => {
         if (e.code === 'Space') setSpaceHeld(false);
       };
 
+      const onPaste = (e: ClipboardEvent) => {
+        if (!canEditRef.current) return;
+        const file = Array.from(e.clipboardData?.files ?? []).find((f) =>
+          f.type.startsWith('image/'),
+        );
+        if (!file) return;
+        e.preventDefault();
+        const center = reactFlow.screenToFlowPosition({
+          x: window.innerWidth / 2,
+          y: window.innerHeight / 2,
+        });
+        void compressImageFile(file).then((img) => {
+          const created = yjsRef.current.insertNode({
+            type: 'image',
+            x: center.x - 140,
+            y: center.y - 90,
+            width: Math.min(420, img.width),
+            height: Math.min(280, img.height),
+            text: '',
+            style: styleForNewNode('image', useEditorStore.getState().currentNodeStyle),
+            parentId: null,
+            groupId: null,
+            imageSrc: img.dataUrl,
+          });
+          if (created) useEditorStore.getState().setSelection([created], []);
+        });
+      };
+
       window.addEventListener('keydown', onKeyDown);
       window.addEventListener('keyup', onKeyUp);
+      window.addEventListener('paste', onPaste);
       return () => {
         window.removeEventListener('keydown', onKeyDown);
         window.removeEventListener('keyup', onKeyUp);
+        window.removeEventListener('paste', onPaste);
       };
     }, [reactFlow]);
+
+    useEffect(() => {
+      if (activeTool !== 'image' || !canEdit) return;
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/png,image/jpeg,image/webp';
+      input.onchange = () => {
+        const file = input.files?.[0];
+        if (!file) {
+          setActiveTool('select');
+          return;
+        }
+        const center = reactFlow.screenToFlowPosition({
+          x: window.innerWidth / 2,
+          y: window.innerHeight / 2,
+        });
+        void compressImageFile(file).then((img) => {
+          const created = yjsRef.current.insertNode({
+            type: 'image',
+            x: center.x - 140,
+            y: center.y - 90,
+            width: Math.min(420, img.width),
+            height: Math.min(280, img.height),
+            text: '',
+            style: styleForNewNode('image', useEditorStore.getState().currentNodeStyle),
+            parentId: null,
+            groupId: null,
+            imageSrc: img.dataUrl,
+          });
+          if (created) setSelection([created], []);
+          setActiveTool('select');
+        });
+      };
+      input.click();
+    }, [activeTool, canEdit, reactFlow, setActiveTool, setSelection]);
 
     const cursorClass =
       activeTool === 'pan' || spaceHeld
         ? 'cursor-grab active:cursor-grabbing'
-        : activeTool === 'comment' || NODE_TOOL_SET.has(activeTool)
+        : activeTool === 'comment' || NODE_TOOL_SET.has(activeTool) || DRAW_TOOL_SET.has(activeTool)
           ? 'cursor-crosshair'
           : '';
 
@@ -886,6 +1011,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
           maxZoom={4}
           panOnDrag={panOnDragProp}
           selectionOnDrag={activeTool === 'select' && !spaceHeld}
+          nodesDraggable={canEdit && activeTool === 'select' && !spaceHeld}
           selectionMode={SelectionMode.Partial}
           panOnScroll
           deleteKeyCode={null}
@@ -955,6 +1081,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
 
           <AlignmentGuidesOverlay />
           <RemoteCursorsOverlay />
+          <LaserTrailsOverlay />
           <CommentPinsLayer
             docId={docId}
             shareToken={shareToken}
@@ -963,6 +1090,16 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
             onNeedGuestName={onNeedGuestName}
           />
         </ReactFlow>
+
+        <CanvasTools yjs={yjs} canEdit={canEdit} />
+        <ShapeCreateLayer yjs={yjs} canEdit={canEdit} />
+        <LibraryPanel
+          yjs={yjs}
+          origin={reactFlow.screenToFlowPosition({
+            x: window.innerWidth / 2,
+            y: window.innerHeight / 2,
+          })}
+        />
 
         {/* Empty canvas minimalist welcome hint */}
         {yjs.nodes.length === 0 && (

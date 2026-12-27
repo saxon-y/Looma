@@ -30,7 +30,7 @@ const SYSTEM_STRINGS = {
     defaultUser: '用户',
     aiDocTitle: 'AI 还原流程图',
     nextStep: '下一步骤',
-    sketchEmpty: '未在图片中识别到有效的流程图节点',
+    sketchEmpty: '未识别到有效的流程图节点',
     otpSubject: 'Looma 登录验证码',
   },
   en: {
@@ -49,7 +49,7 @@ const SYSTEM_STRINGS = {
     defaultUser: 'User',
     aiDocTitle: 'AI reconstructed flowchart',
     nextStep: 'Next step',
-    sketchEmpty: 'No flowchart nodes were recognized in the image',
+    sketchEmpty: 'No flowchart nodes were recognized',
     otpSubject: 'Looma sign-in code',
   },
   ja: {
@@ -68,7 +68,7 @@ const SYSTEM_STRINGS = {
     defaultUser: 'ユーザー',
     aiDocTitle: 'AI で復元したフローチャート',
     nextStep: '次のステップ',
-    sketchEmpty: '画像から有効なフローチャートノードを認識できませんでした',
+    sketchEmpty: '有効なフローチャートノードを認識できませんでした',
     otpSubject: 'Looma ログイン確認コード',
   },
   fr: {
@@ -87,7 +87,7 @@ const SYSTEM_STRINGS = {
     defaultUser: 'Utilisateur',
     aiDocTitle: 'Organigramme reconstruit par IA',
     nextStep: 'Étape suivante',
-    sketchEmpty: 'Aucun nœud d’organigramme n’a été reconnu dans l’image',
+    sketchEmpty: 'Aucun nœud d’organigramme n’a été reconnu',
     otpSubject: 'Code de connexion Looma',
   },
 } as const satisfies Record<AppLocale, Record<string, string>>;
@@ -162,7 +162,19 @@ export const SYSTEM_RESTORE_BACKUP_LABELS = new Set<string>(
 export const NODE_DEFAULT_TEXT: Record<
   AppLocale,
   Record<
-    'startEnd' | 'process' | 'decision' | 'io' | 'subprocess' | 'text' | 'frame',
+    | 'startEnd'
+    | 'process'
+    | 'decision'
+    | 'io'
+    | 'subprocess'
+    | 'text'
+    | 'frame'
+    | 'ellipse'
+    | 'sticky'
+    | 'image'
+    | 'embed'
+    | 'freedraw'
+    | 'line',
     string
   >
 > = {
@@ -174,6 +186,12 @@ export const NODE_DEFAULT_TEXT: Record<
     subprocess: '子流程模块',
     text: '说明文本',
     frame: '阶段分组',
+    ellipse: '椭圆',
+    sticky: '便签',
+    image: '',
+    embed: '',
+    freedraw: '',
+    line: '',
   },
   en: {
     startEnd: 'Start',
@@ -183,6 +201,12 @@ export const NODE_DEFAULT_TEXT: Record<
     subprocess: 'Subprocess',
     text: 'Note',
     frame: 'Group',
+    ellipse: 'Ellipse',
+    sticky: 'Note',
+    image: '',
+    embed: '',
+    freedraw: '',
+    line: '',
   },
   ja: {
     startEnd: '開始',
@@ -192,6 +216,12 @@ export const NODE_DEFAULT_TEXT: Record<
     subprocess: 'サブプロセス',
     text: 'メモ',
     frame: 'グループ',
+    ellipse: '楕円',
+    sticky: '付箋',
+    image: '',
+    embed: '',
+    freedraw: '',
+    line: '',
   },
   fr: {
     startEnd: 'Début',
@@ -201,6 +231,12 @@ export const NODE_DEFAULT_TEXT: Record<
     subprocess: 'Sous-processus',
     text: 'Note',
     frame: 'Groupe',
+    ellipse: 'Ellipse',
+    sticky: 'Note',
+    image: '',
+    embed: '',
+    freedraw: '',
+    line: '',
   },
 };
 
