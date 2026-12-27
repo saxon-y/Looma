@@ -14,5 +14,3 @@
 
 - Expand the canvas with whiteboard tools, a shape library, richer export, and text-based AI diagram generation.
 - Initial commit
-
-版本发布后，同一份说明会出现在 [GitHub Releases](https://github.com/saxon-y/Looma/releases)。

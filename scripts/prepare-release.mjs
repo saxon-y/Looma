@@ -68,7 +68,9 @@ function prependChangelog(version, notes) {
   const previous = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
   if (previous.includes(`## ${version}\n`)) return;
   const body = notes.replace(/^# Looma v[^\n]+\n+/, `## ${version}\n\n`);
-  const rest = previous.replace(/^# 更新记录\n+(?:版本发布后[\s\S]*?\n\n)?/, '');
+  const rest = previous
+    .replace(/^# 更新记录\n+/, '')
+    .replace(/^版本发布后，同一份说明会出现在 \[GitHub Releases\]\(https:\/\/github.com\/saxon-y\/Looma\/releases\)。\n+/, '');
   fs.writeFileSync(file, `${header}${body}\n${rest}`.replace(/\n{3,}/g, '\n\n'));
 }
 
