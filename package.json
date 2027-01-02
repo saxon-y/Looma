@@ -1,6 +1,6 @@
 {
   "name": "looma",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "Looma — 多人实时协同流程图与评论评审画布",
   "packageManager": "pnpm@11.25.0",
