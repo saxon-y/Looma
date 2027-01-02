@@ -1,9 +1,12 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
+  diagramTypeOrDefault,
   generateFlowchartRequestSchema,
+  getDiagramTypeSpec,
   hasMinRole,
   sketchToFlowchartRequestSchema,
   type Actor,
+  type DiagramType,
 } from '@looma/shared';
 import { resolveActor } from '../auth/index.js';
 import { localeFromRequest } from '../i18n/locale.js';
@@ -60,6 +63,35 @@ async function assertDocEditor(
     return false;
   }
   return true;
+}
+
+async function resolveDiagramType(
+  docId: string | undefined,
+  requested: DiagramType | undefined,
+  reply: FastifyReply,
+): Promise<DiagramType | null> {
+  const requestedType = diagramTypeOrDefault(requested);
+  if (!docId) {
+    if (requested && !getDiagramTypeSpec(requestedType).features.aiDiagram) {
+      reply.code(400).send({
+        error: { code: 'VALIDATION_ERROR', message: '当前图类型不支持 AI 建图' },
+      });
+      return null;
+    }
+    return requestedType;
+  }
+  const db = getDb();
+  const doc = await db.query.documents.findFirst({
+    where: eq(documents.id, docId),
+  });
+  const current = diagramTypeOrDefault(doc?.diagramType);
+  if (requested && requested !== current) {
+    reply.code(400).send({
+      error: { code: 'DIAGRAM_TYPE_MISMATCH', message: '生成类型与当前文档不一致' },
+    });
+    return null;
+  }
+  return current;
 }
 
 async function resolveAiWorkspace(
@@ -178,8 +210,15 @@ export async function registerAiRoutes(
     }
 
     const locale = localeFromRequest(req);
+    const diagramType = await resolveDiagramType(
+      parsed.data.docId,
+      parsed.data.diagramType,
+      reply,
+    );
+    if (!diagramType) return;
     const skipQueue =
-      parsed.data.source === 'text' && canGenerateTextWithoutModel(parsed.data.content);
+      parsed.data.source === 'text' &&
+      canGenerateTextWithoutModel(parsed.data.content, diagramType);
 
     if (isQueueEnabled() && !options.recognizeSketch && !options.generateFromText && !skipQueue) {
       try {
@@ -193,6 +232,7 @@ export async function registerAiRoutes(
           detailLevel:
             parsed.data.source === 'image' ? parsed.data.detailLevel : undefined,
           locale,
+          diagramType,
           workspaceType: workspace.type,
           workspaceId: workspace.id,
         });
@@ -218,11 +258,13 @@ export async function registerAiRoutes(
               hint: parsed.data.hint,
               detailLevel: parsed.data.detailLevel,
               locale,
+              diagramType,
             })
           : await generateTextFn({
               content: parsed.data.content,
               hint: parsed.data.hint,
               locale,
+              diagramType,
             });
       await recordAiGenerationUsage({
         actorUserId: actor.id,
@@ -260,6 +302,8 @@ export async function registerAiRoutes(
     const { imageDataUrl, docId, shareToken, hint, detailLevel } = parsed.data;
     const allowed = await assertDocEditor(docId, actor, shareToken, reply);
     if (!allowed) return;
+    const diagramType = await resolveDiagramType(docId, parsed.data.diagramType, reply);
+    if (!diagramType) return;
 
     let workspace: WorkspaceRef;
     try {
@@ -282,6 +326,7 @@ export async function registerAiRoutes(
           hint,
           detailLevel,
           locale: localeFromRequest(req),
+          diagramType,
           workspaceType: workspace.type,
           workspaceId: workspace.id,
         });
@@ -305,6 +350,7 @@ export async function registerAiRoutes(
         hint,
         detailLevel,
         locale: localeFromRequest(req),
+        diagramType,
       });
       await recordAiGenerationUsage({
         actorUserId: actor.id,

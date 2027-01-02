@@ -1,13 +1,18 @@
 import { z } from 'zod';
 import { AI_MODEL_PROVIDERS } from './ai-models.js';
+import { DIAGRAM_TYPES } from './diagram-types.js';
+import { NODE_KINDS } from './node-kinds.js';
 
 export const guestSessionSchema = z.object({
   nickname: z.string().trim().min(1, 'NICKNAME_REQUIRED').max(32, 'NICKNAME_TOO_LONG'),
 });
 
+export const diagramTypeSchema = z.enum(DIAGRAM_TYPES);
+
 export const createDocumentSchema = z.object({
   title: z.string().trim().min(1).max(120).optional(),
   template: z.enum(['blank', 'registration-demo']).optional(),
+  diagramType: diagramTypeSchema.optional(),
   workspaceType: z.enum(['personal', 'organization']).optional(),
   workspaceId: z.string().trim().min(1).max(36).optional(),
   initialDiagram: z
@@ -82,21 +87,7 @@ const pointSchema = z.object({
 
 export const flowNodeSchema = z.object({
   id: z.string().min(1).max(64),
-  type: z.enum([
-    'startEnd',
-    'process',
-    'decision',
-    'io',
-    'subprocess',
-    'text',
-    'frame',
-    'ellipse',
-    'sticky',
-    'image',
-    'embed',
-    'freedraw',
-    'line',
-  ]),
+  type: z.enum(NODE_KINDS as [typeof NODE_KINDS[number], ...typeof NODE_KINDS[number][]]),
   x: z.number().finite(),
   y: z.number().finite(),
   width: z.number().positive().max(5000),
@@ -140,8 +131,9 @@ export const flowEdgeSchema = z.object({
 });
 
 export const diagramJsonSchema = z.object({
-  schemaVersion: z.union([z.literal(1), z.literal(2)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   title: z.string().min(1).max(120),
+  diagramType: diagramTypeSchema.optional(),
   nodes: z.array(flowNodeSchema).max(2000),
   edges: z.array(flowEdgeSchema).max(4000),
 });
@@ -190,6 +182,7 @@ export const sketchToFlowchartRequestSchema = z.object({
   workspaceId: z.string().trim().min(1).max(36).optional(),
   hint: z.string().trim().max(240).optional(),
   detailLevel: z.enum(['auto', 'high']).optional().default('high'),
+  diagramType: diagramTypeSchema.optional(),
 });
 
 export const TEXT_FLOWCHART_MIN_CHARS = 4;
@@ -205,6 +198,7 @@ export const generateFlowchartRequestSchema = z.discriminatedUnion('source', [
     workspaceId: z.string().trim().min(1).max(36).optional(),
     hint: z.string().trim().max(240).optional(),
     detailLevel: z.enum(['auto', 'high']).optional().default('high'),
+    diagramType: diagramTypeSchema.optional(),
   }),
   z.object({
     source: z.literal('text'),
@@ -218,5 +212,6 @@ export const generateFlowchartRequestSchema = z.discriminatedUnion('source', [
     workspaceType: z.enum(['personal', 'organization']).optional(),
     workspaceId: z.string().trim().min(1).max(36).optional(),
     hint: z.string().trim().max(240).optional(),
+    diagramType: diagramTypeSchema.optional(),
   }),
 ]);

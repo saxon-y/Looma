@@ -102,6 +102,7 @@ export const documents = mysqlTable(
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     title: varchar('title', { length: 120 }).notNull().default('未命名流程图'),
+    diagramType: varchar('diagram_type', { length: 24 }).notNull().default('flowchart'),
     ownerId: varchar('owner_id', { length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),

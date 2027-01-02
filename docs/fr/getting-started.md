@@ -19,10 +19,10 @@ Si SMTP n’est pas configuré en local, l’API renvoie un code de développeme
 ## Créer le premier schéma
 
 1. Ouvrez l’espace
-2. Choisissez **Nouvel organigramme vide**, **Créer depuis le modèle**, ou **Schéma IA**
+2. Choisissez **Nouveau** et un type de schéma, ou utilisez **Créer depuis le modèle** pour un organigramme, ou **Schéma IA** après avoir choisi un type
 3. Sur le canevas, choisissez une forme dans la barre de gauche, puis cliquez ou faites glisser pour la créer
 
-Raccourcis utiles : `R` rectangle de processus, `D` décision, `O` début/fin, `T` texte, `L` liaison, `C` commentaire. La liste complète est dans [Raccourcis clavier](shortcuts.md).
+Raccourcis utiles pour un organigramme : `R` rectangle de processus, `D` décision, `O` début/fin, `T` texte, `L` liaison, `C` commentaire. Les autres types sont décrits dans [Dessiner sur le canevas](drawing.md) et [Raccourcis clavier](shortcuts.md).
 
 L’espace propose aussi la recherche par titre et quatre vues : tous les documents, créés par moi, partagés avec moi, et corbeille. Voir [Espace de travail](workspace.md). Les règles d’offre pour l’espace personnel et l’espace d’organisation sont dans [Offres et quotas](billing.md).
 

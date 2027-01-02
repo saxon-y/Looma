@@ -1,22 +1,22 @@
 # Schéma IA
 
-Le schéma IA transforme une image, du Markdown, du Mermaid ou une description en organigramme vectoriel éditable.
+Le schéma IA transforme une image, du Markdown ou une description en schéma vectoriel éditable du type choisi. Mermaid n’est analysé localement que pour les organigrammes.
 
 ## Points d’entrée
 
-- Espace : **Schéma IA**
-- Barre supérieure du canevas : **Schéma IA** (droit d’édition requis)
+- Espace : **Schéma IA**, puis choisir un type
+- Barre supérieure du canevas : **Schéma IA** (droit d’édition requis ; suit le type du document)
 
 La boîte de dialogue a deux onglets :
 
 - **Image** : glisser-déposer, choisir un fichier, ou coller avec `Ctrl/Cmd+V`. PNG, JPEG et WebP sont pris en charge.
-- **Texte** : collez une description, des étapes Markdown, du Mermaid, ou décrivez l’organigramme.
+- **Texte** : décrivez le schéma, ou collez du Markdown / Mermaid.
 
 Vous pouvez ajouter une indication facultative, par exemple que les cadres en pointillés sont des groupes d’étape, ou que les termes anglais doivent être conservés.
 
 ## Génération et confirmation
 
-Les images sont analysées pour les types de formes, le texte, les groupes, les liaisons et les libellés de branche. Le texte est converti en étapes, décisions et groupes. Un organigramme Mermaid valide est d’abord analysé ; si l’analyse échoue, le modèle interprète la source.
+Les images sont analysées pour les formes, le texte, les groupes et les liaisons du type choisi. Le texte est converti en nœuds et relations de ce type. Les cartes mentales et organigrammes hiérarchiques utilisent une disposition en arbre ; le Gantt utilise des barres de tâches. Un organigramme Mermaid valide est d’abord analysé ; si l’analyse échoue, le modèle interprète la source. Les autres types n’utilisent pas l’analyse Mermaid locale.
 
 Avant d’écrire sur le canevas, vous pouvez comparer le matériau d’origine et l’aperçu vectoriel.
 

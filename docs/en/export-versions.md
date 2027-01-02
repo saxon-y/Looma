@@ -12,7 +12,7 @@ The editor can export:
 
 You can also copy the current canvas to the clipboard. Export runs in the browser.
 
-Importing `.looma.json` merges the content into the current canvas. Edit access is required.
+Importing `.looma.json` merges the content into the current canvas. Edit access is required. The file type must match the current document.
 
 ## Automatic snapshots
 

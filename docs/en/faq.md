@@ -1,5 +1,9 @@
 # FAQ
 
+## Can I change the diagram type later?
+
+No. The type is chosen when the document is created. Create another document if you need a different kind. When you import `.looma.json`, the file type must match the current document.
+
 ## Why can guests only view?
 
 A share link can open the document, but commenting and editing require a registered account. Even if the link is set to comment or edit, a signed-out guest can only view. See [Sharing and roles](sharing.md).

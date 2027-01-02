@@ -1,4 +1,5 @@
 import { NODE_DEFAULTS, type FlowNodeType } from './constants.js';
+import { getNodeKindSpec, isNodeKind } from './node-kinds.js';
 import type {
   FillStyle,
   FlowEdgeModel,
@@ -44,7 +45,9 @@ export function normalizeNodeStyle(
   style: Partial<FlowNodeStyle> | undefined,
   type: FlowNodeType,
 ): FlowNodeStyle {
-  const def = NODE_DEFAULTS[type] ?? NODE_DEFAULTS.process;
+  const kind = isNodeKind(type) ? type : 'process';
+  const spec = getNodeKindSpec(kind);
+  const def = NODE_DEFAULTS[kind];
   const strokeWidth = style?.strokeWidth;
   return {
     fill: style?.fill ?? def.fill,
@@ -55,14 +58,12 @@ export function normalizeNodeStyle(
     textAlign:
       style?.textAlign === 'left' || style?.textAlign === 'right'
         ? style.textAlign
-        : type === 'frame' || type === 'sticky'
-          ? 'left'
-          : 'center',
+        : spec.defaults.textAlign,
     opacity: normalizeOpacity(style?.opacity, 1),
     fontFamily: FONT_FAMILIES.has(style?.fontFamily as FontFamily)
       ? (style?.fontFamily as FontFamily)
       : 'sans',
-    fontSize: normalizeFontSize(style?.fontSize, type === 'frame' ? 12 : 14),
+    fontSize: normalizeFontSize(style?.fontSize, spec.defaults.fontSize),
     fillStyle: FILL_STYLES.has(style?.fillStyle as FillStyle)
       ? (style?.fillStyle as FillStyle)
       : 'solid',
@@ -112,7 +113,7 @@ export function sanitizeHyperlink(value: unknown): string | null {
 }
 
 export function normalizeFlowNode(node: FlowNodeModel): FlowNodeModel {
-  const type = NODE_DEFAULTS[node.type] ? node.type : 'process';
+  const type = isNodeKind(node.type) ? node.type : 'process';
   return {
     ...node,
     type,

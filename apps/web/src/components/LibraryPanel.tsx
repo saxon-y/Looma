@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PUBLIC_LIBRARY_ITEMS, type FlowEdgeModel, type FlowNodeModel, type LibraryItem } from '@looma/shared';
+import { publicLibraryItemsFor, type FlowEdgeModel, type FlowNodeModel, type LibraryItem } from '@looma/shared';
 import { useTranslation } from 'react-i18next';
 import type { YjsDocumentApi } from '../collab/useYjsDocument';
 import { useEditorStore } from '../stores/useEditorStore';
@@ -33,6 +33,8 @@ export function LibraryPanel({ yjs, origin }: LibraryPanelProps) {
   const setActiveTool = useEditorStore((s) => s.setActiveTool);
   const setSelection = useEditorStore((s) => s.setSelection);
   const showToast = useEditorStore((s) => s.showToast);
+  const diagramType = useEditorStore((s) => s.diagramType);
+  const publicItems = publicLibraryItemsFor(diagramType);
   const [personal, setPersonal] = useState<LibraryItem[]>([]);
 
   useEffect(() => {
@@ -80,7 +82,7 @@ export function LibraryPanel({ yjs, origin }: LibraryPanelProps) {
             onClick={() => insert(item)}
             className="w-full text-left px-2.5 py-2 rounded-md border border-[#E5E7EB] hover:border-[#2563EB] hover:bg-[#EFF6FF] text-[12.5px] text-[#1F2937]"
           >
-            {item.name}
+            {t(`library.${item.id}`, { defaultValue: item.name })}
             <span className="block text-[11px] text-[#9CA3AF]">
               {item.nodes.length} · {item.edges.length}
             </span>
@@ -109,7 +111,7 @@ export function LibraryPanel({ yjs, origin }: LibraryPanelProps) {
         {t('library.saveSelection')}
       </button>
       <div className="text-[11.5px] font-medium text-[#6B7280] mb-1.5">{t('library.public')}</div>
-      {renderList(PUBLIC_LIBRARY_ITEMS, t('library.empty'))}
+      {renderList(publicItems, t('library.empty'))}
       <div className="text-[11.5px] font-medium text-[#6B7280] mt-3 mb-1.5">{t('library.personal')}</div>
       {renderList(personal, t('library.emptyPersonal'))}
     </aside>

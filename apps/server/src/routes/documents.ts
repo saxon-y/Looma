@@ -19,6 +19,11 @@ import {
   isOrganizationAdmin,
   systemString,
   untitledDocumentTitle,
+  createSeedDiagram,
+  diagramTypeOrDefault,
+  getDiagramTypeSpec,
+  isDiagramType,
+  type DiagramType,
 } from '@looma/shared';
 import { resolveActor } from '../auth/index.js';
 import { localeFromRequest } from '../i18n/locale.js';
@@ -87,6 +92,7 @@ async function seedWelcomeDocumentIfFirstTime(
     id: docId,
     title: systemString(locale, 'demoWelcomeTitle'),
     ownerId: userId,
+    diagramType: 'flowchart',
     workspaceType: 'personal',
     workspaceId: userId,
     linkToken: nanoid(16),
@@ -295,6 +301,7 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
       return {
         id: d.id,
         title: d.title,
+        diagramType: diagramTypeOrDefault(d.diagramType),
         ownerId: d.ownerId,
         ownerName:
           ownerNameMap.get(d.ownerId) ??
@@ -355,7 +362,28 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
     const id = crypto.randomUUID();
     const linkToken = nanoid(16);
     const locale = localeFromRequest(req);
+    const diagramType: DiagramType = parsed.data.diagramType ?? 'flowchart';
+    if (!isDiagramType(diagramType) || !getDiagramTypeSpec(diagramType).enabled) {
+      return reply.code(400).send({
+        error: { code: 'VALIDATION_ERROR', message: '参数格式错误' },
+      });
+    }
     const isDemo = parsed.data.template === 'registration-demo';
+    if (isDemo && diagramType !== 'flowchart') {
+      return reply.code(400).send({
+        error: { code: 'VALIDATION_ERROR', message: '示例模板仅适用于流程图' },
+      });
+    }
+    if (parsed.data.initialDiagram) {
+      const allowed = new Set(getDiagramTypeSpec(diagramType).allowedNodeKinds);
+      const invalid = parsed.data.initialDiagram.nodes.some((node) => !allowed.has(node.type));
+      if (invalid) {
+        return reply.code(400).send({
+          error: { code: 'VALIDATION_ERROR', message: '图元类型与文档类型不匹配' },
+        });
+      }
+    }
+    const seed = createSeedDiagram(diagramType, locale);
     const seeded = parsed.data.initialDiagram
       ? createDiagramState(
           parsed.data.initialDiagram.nodes,
@@ -363,7 +391,9 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
         )
       : isDemo
         ? createDemoDiagramState(locale)
-        : null;
+        : seed.nodes.length > 0
+          ? createDiagramState(seed.nodes, seed.edges)
+          : null;
 
     await db.insert(documents).values({
       id,
@@ -371,8 +401,9 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
         parsed.data.title ||
         (isDemo
           ? systemString(locale, 'demoDocTitle')
-          : untitledDocumentTitle(locale)),
+          : untitledDocumentTitle(locale, diagramType)),
       ownerId: actor.id,
+      diagramType,
       workspaceType: workspace.type,
       workspaceId: workspace.id,
       linkToken,
@@ -443,6 +474,7 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
     const detail: DocumentDetailDTO = {
       id: access.doc.id,
       title: access.doc.title,
+      diagramType: diagramTypeOrDefault(access.doc.diagramType),
       ownerId: access.doc.ownerId,
       ownerName: owner?.name ?? systemString(localeFromRequest(req), 'docOwner'),
       workspaceType:
@@ -550,6 +582,7 @@ export async function registerDocumentRoutes(app: FastifyInstance): Promise<void
       id: newId,
       title: duplicateDocumentTitle(access.doc.title, localeFromRequest(req)),
       ownerId: actor.id,
+      diagramType: diagramTypeOrDefault(access.doc.diagramType),
       workspaceType: workspace.type,
       workspaceId: workspace.id,
       linkToken: nanoid(16),

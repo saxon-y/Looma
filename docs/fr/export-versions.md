@@ -12,7 +12,7 @@ L’éditeur peut exporter :
 
 Vous pouvez aussi copier le canevas actuel dans le presse-papiers. L’export s’exécute dans le navigateur.
 
-Importer un `.looma.json` fusionne le contenu dans le canevas actuel. Le droit d’édition est requis.
+Importer un `.looma.json` fusionne le contenu dans le canevas actuel. Le droit d’édition est requis. Le type du fichier doit correspondre au document actuel.
 
 ## Instantanés automatiques
 

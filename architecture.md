@@ -16,8 +16,8 @@
 - **Interaction Philosophy**：点击即画、双击即写、悬停即连；常用操作全部配有直观单键快捷键（`V/H/L/T/C`、`Shift+1`、`Shift+C`、`Ctrl/Cmd+Z`）。
 - **Animation**：极简微动效，面板展开与画布定位采用 `150ms–350ms ease-out`，评论定位使用一次 1.5s 柔和蓝色外环脉冲，节点拖拽与平移零延迟跟手。
 - **Typography System**：无衬线系统字体栈 `"Inter", "PingFang SC", "Noto Sans CJK SC", -apple-system, sans-serif`；文档标题 15px/600，节点正文 14px/500，连线标签 12.5px/400，工具与徽标 12px/500。
-- **Brand Essence**：为团队提供打开即画、清爽无干扰的在线多人实时协同流程图与评论评审画布。核心气质：**素净、克制、利落**。
-- **Brand Voice**：简短直白、工具导向、去修饰化。示例文案：“新建流程图”、“点击节点或空白处添加评论，输入 @ 提及协作者”。
+- **Brand Essence**：为团队提供打开即画、清爽无干扰的在线多人实时协同画布与评论评审。核心气质：**素净、克制、利落**。
+- **Brand Voice**：简短直白、工具导向、去修饰化。示例文案：“新建”、“点击节点或空白处添加评论，输入 @ 提及协作者”。
 - **Wordmark & Logo**：几何线条构成的“简流节点”方形图标（两个以正交折线相连的圆角矩形与一个小圆点锚标，深炭灰 `#1F2937` 与点睛蓝 `#2563EB`）搭配清晰无衬线字标「Looma」。
 - **Signature Brand Color**：沉稳钴蓝 `#2563EB`（搭配浅雾蓝 `#EFF6FF` 激活态衬底）。
 
@@ -61,4 +61,5 @@ looma/
 │       └── src/
 └── tests/                          # Vitest 单元测试与集成测试
 ```
+- **多类型画布**：`documents.diagram_type` 记录文档类型，缺省 `flowchart`。`@looma/shared` 的 `DIAGRAM_TYPE_SPECS` 与 `NODE_KIND_SPECS` 是工具条、快捷键、默认值、种子图和导出的事实来源。新建节点走 `createNodeModel` / `createEdgeModel`。示例模板仍只生成流程图。AI 建图按所选或当前文档类型生成。
 - **AI 建图服务**：站点在设置页配置自己的模型（Gemini、DeepSeek 或 OpenAI 兼容接口）。图片走多模态识别，文本 / Markdown 走纯文本生成；规范 Mermaid 优先本地解析。服务端按主要 / 备用模型调用 `{apiBaseUrl}/chat/completions`，主要失败或超时后降级到备用；使用严格 JSON Schema（配合无 `response_format` 降级容错）提取拓扑。图片结果按 `[0, 1000]` 坐标归一化，文本结果由确定性自动布局排版，再转化为符合画布规范的 `FlowNodeModel[]` 与 `FlowEdgeModel[]`。API 凭据加密后仅存于服务端，且接口强制鉴权与编辑权限校验。

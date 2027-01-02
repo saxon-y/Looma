@@ -2,6 +2,9 @@ import React, { useCallback, useRef, useState } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import {
   NODE_DEFAULTS,
+  getDiagramTypeSpec,
+  getNodeKindSpec,
+  isPlaceableTool,
   localizedNodeDefaultText,
   type FlowNodeType,
 } from '@looma/shared';
@@ -10,18 +13,6 @@ import type { YjsDocumentApi } from '../collab/useYjsDocument';
 import { styleForNewNode } from '../lib/currentStyle';
 import { useEditorStore } from '../stores/useEditorStore';
 import { cssFill } from './shapePaint';
-
-const PLACEABLE = new Set<string>([
-  'startEnd',
-  'process',
-  'decision',
-  'io',
-  'subprocess',
-  'text',
-  'frame',
-  'ellipse',
-  'sticky',
-]);
 
 const DRAG_THRESHOLD = 10;
 
@@ -38,10 +29,8 @@ interface DraftRect {
 }
 
 function minSize(type: FlowNodeType): { width: number; height: number } {
-  if (type === 'frame') return { width: 200, height: 140 };
-  if (type === 'sticky') return { width: 80, height: 80 };
-  if (type === 'decision') return { width: 72, height: 56 };
-  return { width: 48, height: 32 };
+  const spec = getNodeKindSpec(type);
+  return { width: spec.defaults.minWidth, height: spec.defaults.minHeight };
 }
 
 function snapValue(value: number, enabled: boolean): number {
@@ -85,7 +74,10 @@ export function ShapeCreateLayer({ yjs, canEdit }: ShapeCreateLayerProps) {
   const activeTool = useEditorStore((s) => s.activeTool);
   const snapToGrid = useEditorStore((s) => s.snapToGrid);
   const currentNodeStyle = useEditorStore((s) => s.currentNodeStyle);
-  const placing = PLACEABLE.has(activeTool);
+  const diagramType = useEditorStore((s) => s.diagramType);
+  const placing =
+    isPlaceableTool(activeTool) &&
+    getDiagramTypeSpec(diagramType).allowedNodeKinds.includes(activeTool as FlowNodeType);
   const originRef = useRef<{ x: number; y: number; screenX: number; screenY: number } | null>(null);
   const [draft, setDraft] = useState<DraftRect | null>(null);
 
@@ -192,14 +184,15 @@ function ShapePreview({
   const fill = cssFill(style);
   const border = `${style.strokeWidth}px ${style.lineStyle} ${style.stroke}`;
 
+  const render = getNodeKindSpec(type).render;
   let body: React.ReactNode = (
     <div className="w-full h-full rounded-[7px]" style={{ background: fill, border }} />
   );
-  if (type === 'startEnd') {
+  if (render === 'capsule' || render === 'bpmnEvent' || render === 'bpmnEnd') {
     body = <div className="w-full h-full rounded-full" style={{ background: fill, border }} />;
-  } else if (type === 'ellipse') {
+  } else if (render === 'ellipse') {
     body = <div className="w-full h-full" style={{ background: fill, border, borderRadius: '50%' }} />;
-  } else if (type === 'decision') {
+  } else if (render === 'diamond' || render === 'bpmnGateway' || render === 'bpmnParallel' || render === 'ganttMilestone') {
     body = (
       <svg className="w-full h-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
         <polygon
@@ -223,11 +216,14 @@ function ShapePreview({
         />
       </svg>
     );
-  } else if (type === 'frame') {
+  } else if (render === 'frame' || render === 'pool' || render === 'lane' || render === 'ganttAxis') {
     body = (
       <div
         className="w-full h-full rounded-[10px]"
-        style={{ background: fill, border: `${style.strokeWidth}px dashed ${style.stroke}` }}
+        style={{
+          background: fill,
+          border: `${style.strokeWidth}px ${render === 'frame' ? 'dashed' : 'solid'} ${style.stroke}`,
+        }}
       />
     );
   } else if (type === 'text') {

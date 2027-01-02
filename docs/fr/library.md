@@ -8,7 +8,7 @@ Choisissez **Bibliothèque** dans **Plus** de la barre de gauche. Le droit d’�
 
 La bibliothèque a deux listes :
 
-- **Formes publiques** : groupes intégrés comme début/fin, une branche de décision, une note et une ellipse
+- **Formes publiques** : groupes intégrés du type de document courant, par exemple début/fin et une branche de décision sur un organigramme, ou une note et un rectangle sur un tableau blanc
 - **Mes formes** : groupes personnels stockés dans ce navigateur, jusqu’à 40 éléments
 
 Cliquez un élément pour l’insérer près de la vue actuelle. Les nœuds insérés sont sélectionnés automatiquement.

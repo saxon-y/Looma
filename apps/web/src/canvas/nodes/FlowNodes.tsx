@@ -13,6 +13,9 @@ import {
   pointsToPath,
   roughEllipsePath,
   roughRectPath,
+  getNodeKindSpec,
+  getDiagramTypeSpec,
+  NODE_KINDS,
   type FlowNodeModel,
   type HandlePosition,
 } from '@looma/shared';
@@ -62,6 +65,7 @@ function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveH
   const remotePeer = useEditorStore((s) =>
     s.peers.find((p) => p.selectedNodeIds.includes(id)),
   );
+  const diagramType = useEditorStore((s) => s.diagramType);
 
   const canEdit = hasMinRole(myRole, 'editor');
   const isEditing = editingNodeId === id && canEdit;
@@ -77,11 +81,7 @@ function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveH
   // Auto-expand height when multiline text overflows standard rectangular shapes
   useEffect(() => {
     if (!isEditing || !textareaRef.current) return;
-    if (
-      model.type === 'decision' ||
-      model.type === 'frame' ||
-      model.type === 'startEnd'
-    ) {
+    if (!getNodeKindSpec(model.type).interaction.autoGrowText) {
       return;
     }
     const scrollH = textareaRef.current.scrollHeight + 18;
@@ -94,18 +94,17 @@ function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveH
   const width = liveWidth ?? model.width;
   const height = liveHeight ?? model.height;
   const strokeDash = lineDasharray(style.lineStyle);
-  const isFrame = type === 'frame';
+  const kindSpec = getNodeKindSpec(type);
+  const typeFeatures = getDiagramTypeSpec(diagramType).features;
+  const isFrame = kindSpec.interaction.container;
   const isLinear = type === 'freedraw' || type === 'line';
   const showQuickExtend =
     selected &&
     selectedCount === 1 &&
     canEdit &&
     !isEditing &&
-    !isFrame &&
-    type !== 'text' &&
-    type !== 'image' &&
-    type !== 'embed' &&
-    !isLinear &&
+    typeFeatures.quickExtend &&
+    kindSpec.interaction.quickExtend &&
     activeTool === 'select';
 
   const alignClass =
@@ -135,19 +134,27 @@ function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveH
   );
 
   const renderShapeBackground = () => {
-    if (isFrame) {
+    const render = kindSpec.render;
+    if (render === 'frame' || render === 'pool' || render === 'lane' || render === 'ganttAxis') {
       return (
         <div
-          className="w-full h-full rounded-[10px] transition-colors"
+          className="w-full h-full rounded-[10px] transition-colors relative"
           style={{
             background: fillCss,
-            border: `${style.strokeWidth}px dashed ${strokeColor}`,
+            border: `${style.strokeWidth}px ${render === 'frame' ? 'dashed' : 'solid'} ${strokeColor}`,
           }}
-        />
+        >
+          {(render === 'pool' || render === 'lane') && (
+            <div
+              className="absolute left-0 top-0 bottom-0 w-7 rounded-l-[10px]"
+              style={{ background: strokeColor, opacity: 0.08 }}
+            />
+          )}
+        </div>
       );
     }
 
-    if (type === 'startEnd') {
+    if (render === 'capsule' || type === 'startEnd') {
       if (roughness > 0) {
         return renderRoughPath(
           roughEllipsePath(width / 2, height / 2, width / 2, height / 2, id, roughness),
@@ -164,7 +171,7 @@ function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveH
       );
     }
 
-    if (type === 'ellipse') {
+    if (render === 'ellipse' || type === 'ellipse') {
       if (roughness > 0) {
         return renderRoughPath(
           roughEllipsePath(width / 2, height / 2, width / 2, height / 2, id, roughness),
@@ -182,7 +189,15 @@ function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveH
       );
     }
 
-    if (type === 'process' || type === 'sticky' || type === 'embed') {
+    if (
+      type === 'process' ||
+      type === 'rect' ||
+      type === 'topic' ||
+      type === 'bpmnTask' ||
+      type === 'ganttTask' ||
+      type === 'sticky' ||
+      type === 'embed'
+    ) {
       if (roughness > 0) {
         return renderRoughPath(roughRectPath(1, 1, width - 2, height - 2, id, roughness));
       }
@@ -279,7 +294,7 @@ function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveH
       );
     }
 
-    if (type === 'decision') {
+    if (render === 'diamond' || render === 'bpmnGateway' || render === 'bpmnParallel' || render === 'ganttMilestone') {
       return (
         <svg
           className="w-full h-full overflow-visible block"
@@ -295,6 +310,17 @@ function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveH
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
           />
+          {(render === 'bpmnGateway' || render === 'bpmnParallel') && (
+            <text
+              x="50"
+              y="58"
+              textAnchor="middle"
+              fontSize="28"
+              fill={style.textColor}
+            >
+              {render === 'bpmnParallel' ? '+' : '×'}
+            </text>
+          )}
         </svg>
       );
     }
@@ -316,6 +342,58 @@ function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveH
             vectorEffect="non-scaling-stroke"
           />
         </svg>
+      );
+    }
+
+    if (render === 'umlClass' || render === 'orgPerson' || render === 'erEntity' || render === 'umlPackage' || render === 'umlNote' || render === 'umlComponent') {
+      return (
+        <div
+          className="w-full h-full rounded-[7px] relative overflow-hidden"
+          style={{ background: fillCss, border: borderCss }}
+        >
+          {(render === 'umlClass' || render === 'orgPerson') && (
+            <div className="absolute left-0 right-0 top-[28px] h-px" style={{ background: strokeColor }} />
+          )}
+          {render === 'umlClass' && (
+            <div className="absolute left-0 right-0 top-[62%] h-px" style={{ background: strokeColor }} />
+          )}
+          {render === 'umlPackage' && (
+            <div
+              className="absolute left-0 top-0 h-[18px] w-[72px] rounded-tl-[7px]"
+              style={{ borderRight: borderCss, borderBottom: borderCss, background: fillCss }}
+            />
+          )}
+          {render === 'umlNote' && (
+            <div
+              className="absolute top-0 right-0 w-0 h-0"
+              style={{
+                borderTop: `12px solid ${strokeColor}`,
+                borderLeft: '12px solid transparent',
+              }}
+            />
+          )}
+        </div>
+      );
+    }
+
+    if (render === 'umlActor') {
+      return (
+        <svg className="w-full h-full overflow-visible block" viewBox="0 0 72 112">
+          <circle cx="36" cy="16" r="10" fill={style.fill === 'transparent' ? 'none' : style.fill} stroke={strokeColor} strokeWidth={style.strokeWidth} />
+          <path d="M36 26v36M18 40h36M22 86 36 62l14 24" fill="none" stroke={strokeColor} strokeWidth={style.strokeWidth} />
+        </svg>
+      );
+    }
+
+    if (render === 'bpmnEvent' || render === 'bpmnEnd') {
+      return (
+        <div
+          className="w-full h-full rounded-full"
+          style={{
+            background: fillCss,
+            border: `${render === 'bpmnEnd' ? Math.max(style.strokeWidth, 3) : style.strokeWidth}px solid ${strokeColor}`,
+          }}
+        />
       );
     }
 
@@ -343,8 +421,8 @@ function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveH
       {canEdit && (
         <NodeResizer
           isVisible={selected && !isEditing}
-          minWidth={isFrame ? 200 : 72}
-          minHeight={isFrame ? 140 : 32}
+          minWidth={kindSpec.defaults.minWidth}
+          minHeight={kindSpec.defaults.minHeight}
           lineStyle={{ borderColor: '#2563EB', borderWidth: 1 }}
           handleStyle={{
             width: 7,
@@ -406,13 +484,19 @@ function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveH
             />
           ) : (
             <span className="text-[12px] font-medium text-[#64748B]">
-              {model.text || t('canvas.frameFallback')}
+              {model.text || t(`toolbar.${type}`, { defaultValue: t('canvas.frameFallback') })}
             </span>
           )}
         </div>
       ) : (
         <div
-          className={`absolute inset-0 flex items-center ${alignClass} ${
+          className={`absolute inset-0 flex ${
+            type === 'umlActor'
+              ? 'items-end justify-center pb-0.5'
+              : type === 'umlClass' || type === 'orgPerson'
+                ? `items-start pt-8 ${alignClass}`
+                : `items-center ${alignClass}`
+          } ${
             type === 'decision'
               ? 'px-7 py-3'
               : type === 'io'
@@ -486,7 +570,7 @@ function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveH
       )}
 
       {/* Four-direction connection handles (hidden until hover or connector tool) */}
-      {!isFrame &&
+      {kindSpec.interaction.connectable &&
         type !== 'freedraw' &&
         type !== 'line' &&
         HANDLE_SPECS.map((h) => (
@@ -526,18 +610,6 @@ function BaseFlowNodeInner({ id, data, selected, width: liveWidth, height: liveH
 
 export const BaseFlowNode = memo(BaseFlowNodeInner);
 
-export const FLOW_NODE_TYPES = {
-  startEnd: BaseFlowNode,
-  process: BaseFlowNode,
-  decision: BaseFlowNode,
-  io: BaseFlowNode,
-  subprocess: BaseFlowNode,
-  text: BaseFlowNode,
-  frame: BaseFlowNode,
-  ellipse: BaseFlowNode,
-  sticky: BaseFlowNode,
-  image: BaseFlowNode,
-  embed: BaseFlowNode,
-  freedraw: BaseFlowNode,
-  line: BaseFlowNode,
-} as const;
+export const FLOW_NODE_TYPES = Object.fromEntries(
+  NODE_KINDS.map((kind) => [kind, BaseFlowNode]),
+);

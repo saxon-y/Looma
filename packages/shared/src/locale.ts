@@ -17,6 +17,15 @@ export {
 const SYSTEM_STRINGS = {
   'zh-CN': {
     untitledDoc: '未命名流程图',
+    untitledFlowchart: '未命名流程图',
+    untitledWhiteboard: '未命名白板',
+    untitledSwimlane: '未命名泳道图',
+    untitledMindmap: '未命名思维导图',
+    untitledOrgchart: '未命名组织结构图',
+    untitledUml: '未命名 UML 图',
+    untitledEr: '未命名 ER 图',
+    untitledBpmn: '未命名 BPMN 图',
+    untitledGantt: '未命名甘特图',
     demoDocTitle: '用户注册与验证流程',
     demoWelcomeTitle: '用户注册与审核流程图（示例）',
     demoWelcomeComment: '老用户误点注册时，建议保留已填手机号并直接带入登录页。',
@@ -28,13 +37,22 @@ const SYSTEM_STRINGS = {
     docOwner: '文档所有者',
     guest: '访客',
     defaultUser: '用户',
-    aiDocTitle: 'AI 还原流程图',
+    aiDocTitle: 'AI 还原图',
     nextStep: '下一步骤',
-    sketchEmpty: '未识别到有效的流程图节点',
+    sketchEmpty: '未识别到有效的图元',
     otpSubject: 'Looma 登录验证码',
   },
   en: {
     untitledDoc: 'Untitled flowchart',
+    untitledFlowchart: 'Untitled flowchart',
+    untitledWhiteboard: 'Untitled whiteboard',
+    untitledSwimlane: 'Untitled swimlane diagram',
+    untitledMindmap: 'Untitled mind map',
+    untitledOrgchart: 'Untitled organization chart',
+    untitledUml: 'Untitled UML diagram',
+    untitledEr: 'Untitled ER diagram',
+    untitledBpmn: 'Untitled BPMN diagram',
+    untitledGantt: 'Untitled Gantt chart',
     demoDocTitle: 'User registration and verification flow',
     demoWelcomeTitle: 'User registration and review flowchart (sample)',
     demoWelcomeComment:
@@ -47,13 +65,22 @@ const SYSTEM_STRINGS = {
     docOwner: 'Document owner',
     guest: 'Guest',
     defaultUser: 'User',
-    aiDocTitle: 'AI reconstructed flowchart',
+    aiDocTitle: 'AI reconstructed diagram',
     nextStep: 'Next step',
-    sketchEmpty: 'No flowchart nodes were recognized',
+    sketchEmpty: 'No diagram nodes were recognized',
     otpSubject: 'Looma sign-in code',
   },
   ja: {
     untitledDoc: '無題のフローチャート',
+    untitledFlowchart: '無題のフローチャート',
+    untitledWhiteboard: '無題のホワイトボード',
+    untitledSwimlane: '無題のスイムレーン図',
+    untitledMindmap: '無題のマインドマップ',
+    untitledOrgchart: '無題の組織図',
+    untitledUml: '無題の UML 図',
+    untitledEr: '無題の ER 図',
+    untitledBpmn: '無題の BPMN 図',
+    untitledGantt: '無題のガントチャート',
     demoDocTitle: 'ユーザー登録と認証フロー',
     demoWelcomeTitle: 'ユーザー登録と審査フローチャート（サンプル）',
     demoWelcomeComment:
@@ -66,13 +93,22 @@ const SYSTEM_STRINGS = {
     docOwner: 'ドキュメント所有者',
     guest: 'ゲスト',
     defaultUser: 'ユーザー',
-    aiDocTitle: 'AI で復元したフローチャート',
+    aiDocTitle: 'AI で復元した図',
     nextStep: '次のステップ',
-    sketchEmpty: '有効なフローチャートノードを認識できませんでした',
+    sketchEmpty: '有効な図形を認識できませんでした',
     otpSubject: 'Looma ログイン確認コード',
   },
   fr: {
     untitledDoc: 'Organigramme sans titre',
+    untitledFlowchart: 'Organigramme sans titre',
+    untitledWhiteboard: 'Tableau blanc sans titre',
+    untitledSwimlane: 'Diagramme de couloirs sans titre',
+    untitledMindmap: 'Carte mentale sans titre',
+    untitledOrgchart: 'Organigramme hiérarchique sans titre',
+    untitledUml: 'Diagramme UML sans titre',
+    untitledEr: 'Diagramme ER sans titre',
+    untitledBpmn: 'Diagramme BPMN sans titre',
+    untitledGantt: 'Diagramme de Gantt sans titre',
     demoDocTitle: 'Parcours d’inscription et de vérification',
     demoWelcomeTitle: 'Organigramme d’inscription et de validation (exemple)',
     demoWelcomeComment:
@@ -85,9 +121,9 @@ const SYSTEM_STRINGS = {
     docOwner: 'Propriétaire du document',
     guest: 'Invité',
     defaultUser: 'Utilisateur',
-    aiDocTitle: 'Organigramme reconstruit par IA',
+    aiDocTitle: 'Schéma reconstruit par IA',
     nextStep: 'Étape suivante',
-    sketchEmpty: 'Aucun nœud d’organigramme n’a été reconnu',
+    sketchEmpty: 'Aucun nœud de schéma n’a été reconnu',
     otpSubject: 'Code de connexion Looma',
   },
 } as const satisfies Record<AppLocale, Record<string, string>>;
@@ -98,8 +134,23 @@ export function systemString(locale: AppLocale, key: SystemStringKey): string {
   return SYSTEM_STRINGS[locale][key];
 }
 
-export function untitledDocumentTitle(locale: AppLocale): string {
-  return systemString(locale, 'untitledDoc');
+const UNTITLED_KEY_BY_TYPE = {
+  flowchart: 'untitledFlowchart',
+  whiteboard: 'untitledWhiteboard',
+  swimlane: 'untitledSwimlane',
+  mindmap: 'untitledMindmap',
+  orgchart: 'untitledOrgchart',
+  uml: 'untitledUml',
+  er: 'untitledEr',
+  bpmn: 'untitledBpmn',
+  gantt: 'untitledGantt',
+} as const;
+
+export function untitledDocumentTitle(
+  locale: AppLocale,
+  diagramType: keyof typeof UNTITLED_KEY_BY_TYPE = 'flowchart',
+): string {
+  return systemString(locale, UNTITLED_KEY_BY_TYPE[diagramType] ?? 'untitledFlowchart');
 }
 
 export function duplicateDocumentTitle(title: string, locale: AppLocale): string {
@@ -159,25 +210,14 @@ export const SYSTEM_RESTORE_BACKUP_LABELS = new Set<string>(
   SUPPORTED_LOCALES.map((locale) => SYSTEM_STRINGS[locale].restoreBackup),
 );
 
-export const NODE_DEFAULT_TEXT: Record<
-  AppLocale,
-  Record<
-    | 'startEnd'
-    | 'process'
-    | 'decision'
-    | 'io'
-    | 'subprocess'
-    | 'text'
-    | 'frame'
-    | 'ellipse'
-    | 'sticky'
-    | 'image'
-    | 'embed'
-    | 'freedraw'
-    | 'line',
-    string
-  >
-> = {
+const EMPTY_MEDIA = {
+  image: '',
+  embed: '',
+  freedraw: '',
+  line: '',
+} as const;
+
+export const NODE_DEFAULT_TEXT: Record<AppLocale, Record<string, string>> = {
   'zh-CN': {
     startEnd: '开始',
     process: '流程步骤',
@@ -186,12 +226,32 @@ export const NODE_DEFAULT_TEXT: Record<
     subprocess: '子流程模块',
     text: '说明文本',
     frame: '阶段分组',
+    rect: '矩形',
     ellipse: '椭圆',
     sticky: '便签',
-    image: '',
-    embed: '',
-    freedraw: '',
-    line: '',
+    pool: '泳池',
+    lane: '泳道',
+    topic: '主题',
+    orgPerson: '岗位',
+    umlClass: 'ClassName\n---\n+ field\n---\n+ method()',
+    umlActor: '参与者',
+    umlUseCase: '用例',
+    umlPackage: '包',
+    umlNote: '注释',
+    umlComponent: '组件',
+    erEntity: '实体',
+    erAttribute: '属性',
+    erRelation: '关系',
+    bpmnStart: '',
+    bpmnEnd: '',
+    bpmnTask: '任务',
+    bpmnGateway: '',
+    bpmnParallel: '',
+    bpmnEvent: '',
+    ganttTask: '任务',
+    ganttMilestone: '',
+    ganttAxis: '时间轴',
+    ...EMPTY_MEDIA,
   },
   en: {
     startEnd: 'Start',
@@ -201,12 +261,32 @@ export const NODE_DEFAULT_TEXT: Record<
     subprocess: 'Subprocess',
     text: 'Note',
     frame: 'Group',
+    rect: 'Rectangle',
     ellipse: 'Ellipse',
     sticky: 'Note',
-    image: '',
-    embed: '',
-    freedraw: '',
-    line: '',
+    pool: 'Pool',
+    lane: 'Lane',
+    topic: 'Topic',
+    orgPerson: 'Role',
+    umlClass: 'ClassName\n---\n+ field\n---\n+ method()',
+    umlActor: 'Actor',
+    umlUseCase: 'Use case',
+    umlPackage: 'Package',
+    umlNote: 'Note',
+    umlComponent: 'Component',
+    erEntity: 'Entity',
+    erAttribute: 'Attribute',
+    erRelation: 'Relation',
+    bpmnStart: '',
+    bpmnEnd: '',
+    bpmnTask: 'Task',
+    bpmnGateway: '',
+    bpmnParallel: '',
+    bpmnEvent: '',
+    ganttTask: 'Task',
+    ganttMilestone: '',
+    ganttAxis: 'Timeline',
+    ...EMPTY_MEDIA,
   },
   ja: {
     startEnd: '開始',
@@ -216,12 +296,32 @@ export const NODE_DEFAULT_TEXT: Record<
     subprocess: 'サブプロセス',
     text: 'メモ',
     frame: 'グループ',
+    rect: '矩形',
     ellipse: '楕円',
     sticky: '付箋',
-    image: '',
-    embed: '',
-    freedraw: '',
-    line: '',
+    pool: 'プール',
+    lane: 'レーン',
+    topic: 'トピック',
+    orgPerson: '役割',
+    umlClass: 'ClassName\n---\n+ field\n---\n+ method()',
+    umlActor: 'アクター',
+    umlUseCase: 'ユースケース',
+    umlPackage: 'パッケージ',
+    umlNote: 'ノート',
+    umlComponent: 'コンポーネント',
+    erEntity: 'エンティティ',
+    erAttribute: '属性',
+    erRelation: '関連',
+    bpmnStart: '',
+    bpmnEnd: '',
+    bpmnTask: 'タスク',
+    bpmnGateway: '',
+    bpmnParallel: '',
+    bpmnEvent: '',
+    ganttTask: 'タスク',
+    ganttMilestone: '',
+    ganttAxis: 'タイムライン',
+    ...EMPTY_MEDIA,
   },
   fr: {
     startEnd: 'Début',
@@ -231,20 +331,37 @@ export const NODE_DEFAULT_TEXT: Record<
     subprocess: 'Sous-processus',
     text: 'Note',
     frame: 'Groupe',
+    rect: 'Rectangle',
     ellipse: 'Ellipse',
     sticky: 'Note',
-    image: '',
-    embed: '',
-    freedraw: '',
-    line: '',
+    pool: 'Piscine',
+    lane: 'Couloir',
+    topic: 'Sujet',
+    orgPerson: 'Poste',
+    umlClass: 'ClassName\n---\n+ field\n---\n+ method()',
+    umlActor: 'Acteur',
+    umlUseCase: 'Cas d’utilisation',
+    umlPackage: 'Paquetage',
+    umlNote: 'Note',
+    umlComponent: 'Composant',
+    erEntity: 'Entité',
+    erAttribute: 'Attribut',
+    erRelation: 'Relation',
+    bpmnStart: '',
+    bpmnEnd: '',
+    bpmnTask: 'Tâche',
+    bpmnGateway: '',
+    bpmnParallel: '',
+    bpmnEvent: '',
+    ganttTask: 'Tâche',
+    ganttMilestone: '',
+    ganttAxis: 'Chronologie',
+    ...EMPTY_MEDIA,
   },
 };
 
-export function localizedNodeDefaultText(
-  locale: AppLocale,
-  type: keyof (typeof NODE_DEFAULT_TEXT)['zh-CN'],
-): string {
-  return NODE_DEFAULT_TEXT[locale][type];
+export function localizedNodeDefaultText(locale: AppLocale, type: string): string {
+  return NODE_DEFAULT_TEXT[locale][type] ?? '';
 }
 
 export const DEMO_DIAGRAM_TEXT: Record<

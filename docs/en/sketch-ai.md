@@ -1,22 +1,22 @@
 # AI diagram
 
-AI diagram turns an image, Markdown, Mermaid, or a text description into an editable vector flowchart.
+AI diagram turns an image, Markdown, or a text description into an editable vector diagram of the selected type. Valid Mermaid is still parsed locally for flowcharts only.
 
 ## Where to start
 
-- Workspace: **AI diagram**
-- Canvas top bar: **AI diagram** (edit access required)
+- Workspace: **AI diagram**, then choose a diagram type
+- Canvas top bar: **AI diagram** (edit access required; uses the current document type)
 
 The dialog has two tabs:
 
 - **Image**: drag and drop, pick a file, or paste with `Ctrl/Cmd+V`. PNG, JPEG, and WebP are supported.
-- **Text**: paste a process description, Markdown steps, Mermaid, or describe the flowchart directly.
+- **Text**: describe the diagram, or paste Markdown / Mermaid.
 
 You can add an optional hint, for example that dashed boxes are stage groups, or that English terms should be kept.
 
 ## Generate and confirm
 
-Images are recognized for shape types, text, groups, connectors, and branch labels. Text is turned into steps, decisions, and groups. Valid Mermaid flowcharts are parsed first; if parsing fails, the model interprets the source.
+Images are recognized for the selected type’s shapes, text, groups, and connectors. Text is turned into the nodes and relations that type needs. Mind maps and organization charts use tree layout; Gantt charts use task bars. Valid Mermaid flowcharts are parsed first; if parsing fails, the model interprets the source. Other types do not use local Mermaid parsing.
 
 Before writing to the canvas, you can compare the original material with the vector preview.
 

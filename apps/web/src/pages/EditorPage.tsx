@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { DocumentDetailDTO } from '@looma/shared';
+import { getDiagramTypeSpec, type DocumentDetailDTO } from '@looma/shared';
 import { FlowCanvas, type FlowCanvasHandle } from '../canvas/FlowCanvas';
 import { useYjsDocument } from '../collab/useYjsDocument';
 import { BottomControls } from '../components/BottomControls';
@@ -36,6 +36,9 @@ export function EditorPage({ docId, shareToken }: EditorPageProps) {
   const setMyRole = useEditorStore((s) => s.setMyRole);
   const docTitle = useEditorStore((s) => s.docTitle);
   const setDocTitle = useEditorStore((s) => s.setDocTitle);
+  const setDiagramType = useEditorStore((s) => s.setDiagramType);
+  const patchCurrentEdgeStyle = useEditorStore((s) => s.patchCurrentEdgeStyle);
+  const diagramType = useEditorStore((s) => s.diagramType);
   const selectedNodeIds = useEditorStore((s) => s.selectedNodeIds);
   const toastMessage = useEditorStore((s) => s.toastMessage);
   const showToast = useEditorStore((s) => s.showToast);
@@ -69,6 +72,9 @@ export function EditorPage({ docId, shareToken }: EditorPageProps) {
       setDocMeta(detail);
       setMyRole(detail.myRole);
       setDocTitle(detail.title);
+      const nextType = detail.diagramType ?? 'flowchart';
+      setDiagramType(nextType);
+      patchCurrentEdgeStyle(getDiagramTypeSpec(nextType).defaultEdge);
 
       await loadComments(docId, shareToken);
 
@@ -88,7 +94,7 @@ export function EditorPage({ docId, shareToken }: EditorPageProps) {
     } finally {
       setLoading(false);
     }
-  }, [docId, shareToken, setMyRole, setDocTitle, loadComments, t]);
+  }, [docId, shareToken, setMyRole, setDocTitle, setDiagramType, patchCurrentEdgeStyle, loadComments, t]);
 
   useEffect(() => {
     resetForDocument();
@@ -181,6 +187,7 @@ export function EditorPage({ docId, shareToken }: EditorPageProps) {
           onOpenExport={() => setExportOpen(true)}
           onOpenVersions={() => setVersionsOpen(true)}
           onOpenAiSketch={() => setAiSketchOpen(true)}
+          showAi={getDiagramTypeSpec(diagramType).features.aiDiagram}
           onOpenGuestModal={() => setGuestModalOpen(true)}
         />
 
@@ -248,6 +255,7 @@ export function EditorPage({ docId, shareToken }: EditorPageProps) {
           nodes={yjs.nodes}
           edges={yjs.edges}
           selectedNodeIds={selectedNodeIds}
+          diagramType={diagramType}
           onImport={yjs.importDiagram}
         />
 
@@ -265,6 +273,7 @@ export function EditorPage({ docId, shareToken }: EditorPageProps) {
           mode="editor"
           docId={docId}
           shareToken={shareToken}
+          diagramType={diagramType}
           hasExistingNodes={yjs.nodes.length > 0}
           onApply={({ nodes, edges, insertMode }) => {
             yjs.importDiagram(nodes, edges, { mode: insertMode });

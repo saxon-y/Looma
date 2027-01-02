@@ -1,6 +1,6 @@
 # Looma docs
 
-Looma is a web canvas for real-time collaboration. Product, engineering, QA, and operations teams can draw standard flowcharts together, add notes and sketches, review nodes with comments, and share with clear roles. The interface stays plain, and extra panels stay closed so the canvas remains the focus.
+Looma is a web canvas for real-time collaboration. Product, engineering, QA, and operations teams can create flowcharts, whiteboards, swimlanes, mind maps, organization charts, UML, ER, BPMN, or Gantt diagrams, review nodes with comments, and share with clear roles. The interface stays plain, and extra panels stay closed so the canvas remains the focus.
 
 ## Start here
 
@@ -18,7 +18,7 @@ Looma is a web canvas for real-time collaboration. Product, engineering, QA, and
 - [Review comments](comments.md): node pins, replies, mentions, and open/resolved flow
 - [Sharing and roles](sharing.md): link sharing, member invites, and guest viewing
 - [Export and versions](export-versions.md): SVG / PNG / PDF / PPTX / JSON, plus snapshot restore
-- [AI diagram](sketch-ai.md): turn an image, Markdown, Mermaid, or a text description into an editable flowchart
+- [AI diagram](sketch-ai.md): turn an image, Markdown, or a text description into an editable diagram of the selected type
 
 ## Deploy and help
 
@@ -29,4 +29,4 @@ Looma is a web canvas for real-time collaboration. Product, engineering, QA, and
 
 ## Product scope
 
-Looma fits standard flowcharts, light architecture diagrams, and sketches that later become a reviewable flow. Node text, comments, and titles stay in the author’s language. Share links keep the form `/canvas/:id?shareToken=`, so teammates can open the same document in different interface languages.
+Looma fits flowcharts, whiteboard discussion, and common diagrams such as swimlanes, mind maps, org charts, UML, ER, BPMN, and Gantt. Node text, comments, and titles stay in the author’s language. Share links keep the form `/canvas/:id?shareToken=`, so teammates can open the same document in different interface languages.

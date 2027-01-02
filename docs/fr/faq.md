@@ -1,5 +1,9 @@
 # FAQ
 
+## Puis-je changer le type de schéma plus tard ?
+
+Non. Le type est choisi à la création. Créez un autre document pour un autre type. Lors de l’import d’un `.looma.json`, le type du fichier doit correspondre au document actuel.
+
 ## Pourquoi un invité peut-il seulement consulter ?
 
 Un lien de partage peut ouvrir le document, mais commenter et modifier exigent un compte enregistré. Même si le lien est réglé sur commentaire ou édition, un invité non connecté peut seulement consulter. Voir [Partage et droits](sharing.md).

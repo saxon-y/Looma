@@ -1,0 +1,1 @@
+ALTER TABLE `documents` ADD `diagram_type` varchar(24) DEFAULT 'flowchart' NOT NULL;

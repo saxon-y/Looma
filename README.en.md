@@ -2,23 +2,32 @@
 
 [中文](./README.md) | English | [日本語](./README.ja.md) | [Français](./README.fr.md)
 
-Looma is a web canvas for real-time collaboration. Product, engineering, QA, and operations teams can draw standard flowcharts together, add notes and sketches, and review nodes with comments. The interface stays plain, and extra panels stay closed so the canvas remains the focus.
+An open-source real-time collaborative canvas for product, engineering, QA, and operations teams. Draw flowcharts, whiteboards, and other standard diagrams together, then review nodes with comments. Try it online, or self-host it.
 
-Repository: [saxon-y/Looma](https://github.com/saxon-y/Looma)
+[Live demo](https://43-130-52-92.sslip.io/en) · [Docs](https://43-130-52-92.sslip.io/en/docs) · [Self-host](./docs/en/self-host.md)
 
 [![Release](https://img.shields.io/github/v/release/saxon-y/Looma?display_name=tag)](https://github.com/saxon-y/Looma/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-The introduction page is `/`, and the workspace is `/app`. Product docs live in [`docs/en`](./docs/en/index.md) and are also available at `/en/docs` after deployment.
+![Looma canvas with a flowchart and a node comment](./docs/assets/canvas.png)
+
+## Why Looma
+
+- **Live review**: edit the same diagram together, see remote cursors and selections, and pin comments on nodes with replies, `@mentions`, and open / resolved flow
+- **Standard diagram types**: flowchart, whiteboard, swimlane, mind map, organization chart, UML, ER, BPMN, and Gantt
+- **Self-hostable**: start the app, MySQL, and Redis with Docker Compose, and keep data in your own environment
+
+The interface stays plain, and extra panels stay closed so the canvas remains the focus. Repository: [saxon-y/Looma](https://github.com/saxon-y/Looma).
 
 ## Features
 
-- **Workspace**: create a blank flowchart, search by title, and switch among all documents / created by me / shared with me / trash
-- **Canvas drawing**: standard flowchart shapes plus ellipse, sticky notes, lines, freehand, images, web embeds, and a shape library, with orthogonal, straight, and curved connectors
+- **Workspace**: choose a diagram type when creating, search by title, and switch among all documents / created by me / shared with me / trash
+- **Canvas drawing**: flowchart, whiteboard, swimlane, mind map, organization chart, UML, ER, BPMN, and Gantt; the left toolbar follows the type, with orthogonal, straight, and curved connectors
 - **Live collaboration**: CRDT sync with Yjs + Hocuspocus, online members, remote cursors and selections, a laser pointer, and a local-only undo stack
 - **Review comments**: pins on a node or a canvas coordinate, with replies, `@mentions`, and open / resolved flow
 - **Sharing and roles**: view / comment / edit, link sharing, and named invites; signed-out guests can only view
 - **Export and versions**: SVG / PNG / PDF / PPTX / `.looma.json` import and export, automatic snapshots, and named versions
-- **AI diagram**: upload a sketch or screenshot, or paste Markdown / Mermaid / a text description, to generate an editable vector flowchart
+- **AI diagram**: upload a sketch or screenshot, or paste Markdown / Mermaid / a text description, to generate an editable vector diagram of the selected type
 
 See [requirements.md](./requirements.md) for product scope and [architecture.md](./architecture.md) for architecture and visual rules. User docs are in [docs/en](./docs/en/index.md). To contribute, read [CONTRIBUTING.en.md](./CONTRIBUTING.en.md).
 

@@ -1,4 +1,4 @@
-import type { AppLocale } from '@looma/shared';
+import type { AppLocale, DiagramType } from '@looma/shared';
 import type { SketchRecognitionOutput } from '../services/sketch-vision.js';
 
 export interface MailJobData {
@@ -15,6 +15,7 @@ export interface SketchJobData {
   hint?: string;
   detailLevel?: 'auto' | 'high';
   locale?: AppLocale;
+  diagramType?: DiagramType;
   workspaceType?: 'personal' | 'organization';
   workspaceId?: string;
 }

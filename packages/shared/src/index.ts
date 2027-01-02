@@ -1,4 +1,8 @@
 export * from './constants.js';
+export * from './node-kinds.js';
+export * from './diagram-types.js';
+export * from './create-model.js';
+export * from './tree-layout.js';
 export * from './types.js';
 export * from './diagram-normalize.js';
 export * from './rough.js';
@@ -7,6 +11,7 @@ export * from './shape-library.js';
 export * from './schemas.js';
 export * from './permissions.js';
 export * from './svg-serializer.js';
+export * from './ai-diagram.js';
 export * from './sketch-normalizer.js';
 export * from './flowchart-layout.js';
 export * from './mermaid-flowchart.js';

@@ -4,6 +4,10 @@ Single-key tool shortcuts do not fire while you are typing in a field or editing
 
 ## Tools
 
+Shortcuts follow the current document type. Tools that are not part of that type do not respond.
+
+Flowchart:
+
 | Shortcut | Action |
 | --- | --- |
 | `V` | Select and marquee |
@@ -25,6 +29,20 @@ Single-key tool shortcuts do not fire while you are typing in a field or editing
 | `I` | Image |
 | `C` | Comment |
 | `K` | Laser pointer |
+
+On a whiteboard, `R` is rectangle, `O` is ellipse, `N` is sticky note, `P` is freehand, and `I` is image.
+
+Other types:
+
+| Type | Common keys |
+| --- | --- |
+| Swimlane | `R` process, `D` decision, `F` lane, `L` connector |
+| Mind map | `T` topic, `Tab` child, `Enter` sibling |
+| Organization chart | `R` role, `Tab` report, `Enter` peer |
+| UML | `R` class, `A` actor, `O` use case, `N` note |
+| ER | `R` entity, `O` attribute, `D` relation |
+| BPMN | `O` start, `R` task, `D` gateway, `Shift+O` end |
+| Gantt | `R` task bar, `M` milestone, `F` timeline |
 
 Input / output, subprocess, web embed, and the library open from **More** on the left toolbar.
 

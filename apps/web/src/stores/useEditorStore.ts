@@ -1,5 +1,11 @@
 import { create } from 'zustand';
-import type { EffectiveRole, FlowNodeStyle, FlowNodeType } from '@looma/shared';
+import {
+  isPlaceableTool,
+  type DiagramType,
+  type EffectiveRole,
+  type FlowNodeStyle,
+  type FlowNodeType,
+} from '@looma/shared';
 import {
   DEFAULT_CURRENT_EDGE_STYLE,
   DEFAULT_CURRENT_NODE_STYLE,
@@ -54,6 +60,7 @@ export interface OnlinePeer {
 interface EditorState {
   myRole: EffectiveRole;
   docTitle: string;
+  diagramType: DiagramType;
   activeTool: ActiveTool;
   selectedNodeIds: string[];
   selectedEdgeIds: string[];
@@ -84,6 +91,7 @@ interface EditorState {
 
   setMyRole: (role: EffectiveRole) => void;
   setDocTitle: (title: string) => void;
+  setDiagramType: (diagramType: DiagramType) => void;
   setActiveTool: (tool: ActiveTool) => void;
   setSelection: (nodeIds: string[], edgeIds: string[]) => void;
   setEditingNodeId: (id: string | null) => void;
@@ -125,6 +133,7 @@ function sameIds(a: string[], b: string[]): boolean {
 export const useEditorStore = create<EditorState>((set) => ({
   myRole: 'viewer',
   docTitle: '',
+  diagramType: 'flowchart',
   activeTool: 'select',
   selectedNodeIds: [],
   selectedEdgeIds: [],
@@ -155,28 +164,20 @@ export const useEditorStore = create<EditorState>((set) => ({
 
   setMyRole: (myRole) => set({ myRole }),
   setDocTitle: (docTitle) => set({ docTitle }),
+  setDiagramType: (diagramType) => set({ diagramType }),
   setActiveTool: (activeTool) =>
     set((state) => {
-      const createTools = new Set([
-        'connector',
-        'line',
-        'freedraw',
-        'startEnd',
-        'process',
-        'decision',
-        'io',
-        'subprocess',
-        'text',
-        'frame',
-        'ellipse',
-        'sticky',
-      ]);
       const canEdit = state.myRole === 'owner' || state.myRole === 'editor';
+      const opensStyle =
+        activeTool === 'connector' ||
+        activeTool === 'line' ||
+        activeTool === 'freedraw' ||
+        isPlaceableTool(activeTool);
       return {
         activeTool,
         pendingCommentAnchor: null,
         rightPanelTab:
-          canEdit && createTools.has(activeTool) && state.rightPanelTab === 'closed'
+          canEdit && opensStyle && state.rightPanelTab === 'closed'
             ? 'style'
             : state.rightPanelTab,
       };
@@ -274,6 +275,7 @@ export const useEditorStore = create<EditorState>((set) => ({
     set((s) => ({ currentEdgeStyle: { ...s.currentEdgeStyle, ...patch } })),
   resetForDocument: () =>
     set({
+      diagramType: 'flowchart',
       activeTool: 'select',
       selectedNodeIds: [],
       selectedEdgeIds: [],

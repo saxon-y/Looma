@@ -2,23 +2,32 @@
 
 [中文](./README.md) | [English](./README.en.md) | [日本語](./README.ja.md) | Français
 
-Looma est un canevas web de collaboration en temps réel. Les équipes produit, ingénierie, QA et opérations peuvent dessiner ensemble des organigrammes standard, ajouter des notes et des croquis, et relire les nœuds avec des commentaires. L’interface reste sobre, et les panneaux secondaires restent fermés pour laisser le canevas au centre.
+Un canevas open source de collaboration en temps réel pour les équipes produit, ingénierie, QA et opérations. Dessinez ensemble des organigrammes, des tableaux blancs et d’autres schémas standard, puis relisez les nœuds avec des commentaires. Essayez-le en ligne, ou hébergez-le vous-même.
 
-Dépôt : [saxon-y/Looma](https://github.com/saxon-y/Looma)
+[Essayer en ligne](https://43-130-52-92.sslip.io/fr) · [Documentation](https://43-130-52-92.sslip.io/fr/docs) · [Auto-hébergement](./docs/fr/self-host.md)
 
 [![Release](https://img.shields.io/github/v/release/saxon-y/Looma?display_name=tag)](https://github.com/saxon-y/Looma/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-La page de présentation est `/`, et l’espace de travail est `/app`. La documentation produit se trouve dans [`docs/fr`](./docs/fr/index.md) et reste disponible à `/fr/docs` après déploiement.
+![Canevas Looma avec un organigramme et un commentaire de nœud](./docs/assets/canvas.png)
+
+## Pourquoi Looma
+
+- **Revue en direct** : modifiez le même schéma ensemble, voyez les curseurs et sélections distants, et épinglez des commentaires sur les nœuds avec réponses, `@mentions` et suivi ouvert / résolu
+- **Types de schémas standard** : organigramme, tableau blanc, couloirs, carte mentale, organigramme hiérarchique, UML, ER, BPMN et Gantt
+- **Auto-hébergeable** : démarrez l’application, MySQL et Redis avec Docker Compose, et gardez les données dans votre environnement
+
+L’interface reste sobre, et les panneaux secondaires restent fermés pour laisser le canevas au centre. Dépôt : [saxon-y/Looma](https://github.com/saxon-y/Looma).
 
 ## Fonctionnalités
 
-- **Espace de travail** : créer un organigramme vide, rechercher par titre, et basculer entre tous les documents / créés par moi / partagés avec moi / corbeille
-- **Dessin sur le canevas** : formes d’organigramme standard, plus ellipse, notes, lignes, crayon, images, intégrations web et bibliothèque de formes, avec liaisons orthogonales, droites ou courbes
+- **Espace de travail** : choisir un type de schéma à la création, rechercher par titre, et basculer entre tous les documents / créés par moi / partagés avec moi / corbeille
+- **Dessin sur le canevas** : organigramme, tableau blanc, couloirs, carte mentale, organigramme hiérarchique, UML, ER, BPMN et Gantt ; la barre de gauche suit le type, avec liaisons orthogonales, droites ou courbes
 - **Collaboration en direct** : synchronisation CRDT avec Yjs + Hocuspocus, membres en ligne, curseurs et sélections distants, pointeur laser, pile d’annulation locale
 - **Commentaires de revue** : punaises sur un nœud ou une coordonnée du canevas, avec réponses, `@mentions`, et suivi ouvert / résolu
 - **Partage et droits** : lecture / commentaire / édition, partage par lien et invitations nominatives ; les invités non connectés peuvent seulement lire
 - **Export et versions** : import/export SVG / PNG / PDF / PPTX / `.looma.json`, instantanés automatiques et versions nommées
-- **Schéma IA** : téléverser un croquis ou une capture, ou coller du Markdown / Mermaid / une description, pour générer un organigramme vectoriel éditable
+- **Schéma IA** : téléverser un croquis ou une capture, ou coller du Markdown / Mermaid / une description, pour générer un schéma vectoriel éditable du type choisi
 
 Voir [requirements.md](./requirements.md) pour le périmètre produit et [architecture.md](./architecture.md) pour l’architecture et les règles visuelles. La documentation utilisateur est dans [docs/fr](./docs/fr/index.md). Pour contribuer, lisez [CONTRIBUTING.fr.md](./CONTRIBUTING.fr.md).
 

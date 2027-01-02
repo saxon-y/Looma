@@ -19,9 +19,11 @@ import {
   WORKSPACE_PATH,
   canvasPath,
   untitledDocumentTitle,
+  type DiagramType,
   type DocumentSummaryDTO,
 } from '@looma/shared';
 import { AiSketchImportModal } from '../components/AiSketchImportModal';
+import { CreateDiagramDialog } from '../components/CreateDiagramDialog';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { UnderlineTabs } from '../components/UnderlineTabs';
 import { WorkspaceSwitcher } from '../components/WorkspaceSwitcher';
@@ -50,6 +52,7 @@ export function WorkspacePage({ orgId }: { orgId?: string | null }) {
   const [docs, setDocs] = useState<DocumentSummaryDTO[]>([]);
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [aiSketchOpen, setAiSketchOpen] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState('');
@@ -85,7 +88,10 @@ export function WorkspacePage({ orgId }: { orgId?: string | null }) {
     return () => clearTimeout(timer);
   }, [fetchDocs]);
 
-  const handleCreate = async (template: 'blank' | 'registration-demo') => {
+  const handleCreate = async (
+    template: 'blank' | 'registration-demo',
+    diagramType: DiagramType = 'flowchart',
+  ) => {
     if (useAuthStore.getState().actor?.type !== 'user') {
       navigate(`/login?returnTo=${encodeURIComponent(WORKSPACE_PATH)}`);
       return;
@@ -96,14 +102,16 @@ export function WorkspacePage({ orgId }: { orgId?: string | null }) {
         title:
           template === 'registration-demo'
             ? t('workspace.demoDocTitle')
-            : untitledDocumentTitle(currentLocale()),
+            : untitledDocumentTitle(currentLocale(), diagramType),
         template,
+        diagramType,
         workspaceType: workspace.type,
         workspaceId: workspace.type === 'organization' ? workspace.id : undefined,
       });
       navigate(canvasPath(res.id));
     } finally {
       setCreating(false);
+      setCreateOpen(false);
     }
   };
 
@@ -258,7 +266,13 @@ export function WorkspacePage({ orgId }: { orgId?: string | null }) {
             <button
               type="button"
               disabled={creating}
-              onClick={() => void handleCreate('blank')}
+              onClick={() => {
+                if (useAuthStore.getState().actor?.type !== 'user') {
+                  navigate(`/login?returnTo=${encodeURIComponent(WORKSPACE_PATH)}`);
+                  return;
+                }
+                setCreateOpen(true);
+              }}
               className="h-9 px-4 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-medium flex items-center gap-1.5 transition shadow-xs"
             >
               <Plus className="w-4 h-4" />
@@ -387,6 +401,8 @@ export function WorkspacePage({ orgId }: { orgId?: string | null }) {
                       </button>
                     )}
                     <div className="mt-1 flex items-center gap-2 text-[11.5px] text-[#9CA3AF]">
+                      <span>{t(`diagramType.${doc.diagramType ?? 'flowchart'}`)}</span>
+                      <span>·</span>
                       <span>{formatDateTime(doc.updatedAt)}</span>
                       <span>·</span>
                       <span>{roleLabel(doc.myRole)}</span>
@@ -492,16 +508,23 @@ export function WorkspacePage({ orgId }: { orgId?: string | null }) {
         mode="workspace"
         workspaceType={workspace.type}
         workspaceId={workspace.type === 'organization' ? workspace.id : undefined}
-        onApply={async ({ title, nodes, edges }) => {
+        onApply={async ({ title, nodes, edges, diagramType }) => {
           const res = await api.createDocument({
             title,
             workspaceType: workspace.type,
             workspaceId:
               workspace.type === 'organization' ? workspace.id : undefined,
+            diagramType,
             initialDiagram: { nodes, edges },
           });
           navigate(canvasPath(res.id));
         }}
+      />
+      <CreateDiagramDialog
+        open={createOpen}
+        creating={creating}
+        onOpenChange={setCreateOpen}
+        onConfirm={(diagramType) => void handleCreate('blank', diagramType)}
       />
     </div>
   );

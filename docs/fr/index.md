@@ -1,6 +1,6 @@
 # Documentation Looma
 
-Looma est un canevas web de collaboration en temps réel. Les équipes produit, ingénierie, QA et opérations peuvent dessiner ensemble des organigrammes standard, ajouter des notes et des croquis, relire les nœuds avec des commentaires, et partager avec des droits précis. L’interface reste sobre, et les panneaux secondaires restent fermés pour laisser le canevas au centre.
+Looma est un canevas web de collaboration en temps réel. Les équipes produit, ingénierie, QA et opérations peuvent créer des organigrammes, tableaux blancs, couloirs, cartes mentales, organigrammes hiérarchiques, UML, ER, BPMN ou Gantt, relire les nœuds avec des commentaires, et partager avec des droits précis. L’interface reste sobre, et les panneaux secondaires restent fermés pour laisser le canevas au centre.
 
 ## Commencer ici
 
@@ -18,7 +18,7 @@ Looma est un canevas web de collaboration en temps réel. Les équipes produit, 
 - [Commentaires de revue](comments.md) : punaises de nœud, réponses, mentions et suivi ouvert / résolu
 - [Partage et droits](sharing.md) : partage par lien, invitation de membres et consultation invitée
 - [Export et versions](export-versions.md) : SVG / PNG / PDF / PPTX / JSON, plus restauration d’instantané
-- [Schéma IA](sketch-ai.md) : transformer une image, du Markdown, du Mermaid ou une description en organigramme éditable
+- [Schéma IA](sketch-ai.md) : transformer une image, du Markdown ou une description en schéma éditable du type choisi
 
 ## Déploiement et aide
 
@@ -29,4 +29,4 @@ Looma est un canevas web de collaboration en temps réel. Les équipes produit, 
 
 ## Périmètre
 
-Looma convient aux organigrammes standard, aux schémas d’architecture légers, et aux croquis qui deviennent ensuite un flux à relire. Le texte des nœuds, les commentaires et les titres restent dans la langue de l’auteur. Les liens de partage gardent la forme `/canvas/:id?shareToken=`, afin que des collègues puissent ouvrir le même document avec des langues d’interface différentes.
+Looma convient aux organigrammes, aux discussions sur tableau blanc, et aux schémas courants comme les couloirs, cartes mentales, organigrammes hiérarchiques, UML, ER, BPMN et Gantt. Le texte des nœuds, les commentaires et les titres restent dans la langue de l’auteur. Les liens de partage gardent la forme `/canvas/:id?shareToken=`, afin que des collègues puissent ouvrir le même document avec des langues d’interface différentes.

@@ -335,10 +335,12 @@ export function exportDiagramAsJson(
   title: string,
   nodes: FlowNodeModel[],
   edges: FlowEdgeModel[],
+  diagramType: DiagramJsonPayload['diagramType'] = 'flowchart',
 ): void {
   const payload: DiagramJsonPayload = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     title,
+    diagramType,
     nodes,
     edges,
   };
@@ -358,5 +360,8 @@ export function parseImportedDiagramJson(rawText: string): DiagramJsonPayload {
       }),
     );
   }
-  return result.data;
+  return {
+    ...result.data,
+    diagramType: result.data.diagramType ?? 'flowchart',
+  };
 }

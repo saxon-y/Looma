@@ -10,6 +10,9 @@ import {
   type RawVlmNode,
 } from './sketch-normalizer.js';
 import { DEFAULT_LOCALE, type AppLocale } from './locale.js';
+import { adaptRawAiDiagram, isAiContainerKind } from './ai-diagram.js';
+import { diagramTypeOrDefault, type DiagramType } from './diagram-types.js';
+import type { FlowNodeType } from './constants.js';
 
 export type FlowchartLayoutDirection = 'TB' | 'LR';
 
@@ -34,9 +37,10 @@ const FRAME_PAD_TOP = 52;
 const FRAME_PAD_BOTTOM = 32;
 const ORIGIN = 80;
 
-function nodeSize(type: RawVlmNode['type'], text: string): { width: number; height: number } {
-  const min = computeMinimumDimensions(type, text);
-  const def = NODE_DEFAULTS[type] ?? NODE_DEFAULTS.process;
+function nodeSize(type: string, text: string): { width: number; height: number } {
+  const kind = type as FlowNodeType;
+  const min = computeMinimumDimensions(kind, text);
+  const def = NODE_DEFAULTS[kind] ?? NODE_DEFAULTS.process;
   return {
     width: Math.max(min.width, def.width),
     height: Math.max(min.height, def.height),
@@ -208,9 +212,9 @@ export function layoutGeneratedFlowchart(
     return true;
   });
 
-  const frames = uniqueNodes.filter((n) => n.type === 'frame');
+  const frames = uniqueNodes.filter((n) => isAiContainerKind(n.type));
   const frameIds = new Set(frames.map((f) => f.id));
-  const regular = uniqueNodes.filter((n) => n.type !== 'frame');
+  const regular = uniqueNodes.filter((n) => !isAiContainerKind(n.type));
   const edges = (raw.edges ?? []).filter(
     (edge) => seen.has(edge.source) && seen.has(edge.target),
   );
@@ -255,7 +259,7 @@ export function layoutGeneratedFlowchart(
         children.some((c) => c.id === edge.target),
     );
     const inner = layoutGroup(children, innerEdges, direction);
-    const size = nodeSize('frame', frame.text);
+    const size = nodeSize(frame.type, frame.text);
     const width = Math.max(size.width, inner.width + FRAME_PAD_X * 2);
     const height = Math.max(size.height, inner.height + FRAME_PAD_TOP + FRAME_PAD_BOTTOM);
     for (const child of children) {
@@ -264,7 +268,7 @@ export function layoutGeneratedFlowchart(
     }
     frameLayouts.push({
       id: frame.id,
-      type: 'frame',
+      type: frame.type,
       text: frame.text,
       width,
       height,
@@ -335,8 +339,10 @@ export function normalizeGeneratedFlowchart(
   rawInput: RawGeneratedFlowchart,
   locale: AppLocale = DEFAULT_LOCALE,
   direction: FlowchartLayoutDirection = 'TB',
+  diagramType: DiagramType = 'flowchart',
 ): NormalizedSketchResult {
-  const parsed = rawGeneratedFlowchartSchema.parse(rawInput);
+  const resolvedType = diagramTypeOrDefault(diagramType);
+  const parsed = adaptRawAiDiagram(rawGeneratedFlowchartSchema.parse(rawInput), resolvedType);
   const laidOut = layoutGeneratedFlowchart(parsed, direction);
-  return normalizeVlmFlowchart(laidOut, locale);
+  return normalizeVlmFlowchart(laidOut, locale, resolvedType);
 }

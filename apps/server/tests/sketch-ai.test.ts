@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import {
   looksLikeMermaidFlowchart,
+  coerceAiNodeKind,
   normalizeGeneratedFlowchart,
   normalizeVlmFlowchart,
   parseMermaidFlowchart,
@@ -742,5 +743,48 @@ describe('AI generate-flowchart route', () => {
     });
     expect(plain.statusCode).toBe(503);
     expect(plain.json().error.code).toBe('AI_NOT_CONFIGURED');
+
+    const mermaidMindmap = await app.inject({
+      method: 'POST',
+      url: '/api/ai/generate-flowchart',
+      cookies: sessionCookie(ownerCookie),
+      payload: {
+        source: 'text',
+        content: 'flowchart TD\nA[开始] --> B[结束]',
+        diagramType: 'mindmap',
+      },
+    });
+    expect(mermaidMindmap.statusCode).toBe(503);
+    expect(mermaidMindmap.json().error.code).toBe('AI_NOT_CONFIGURED');
+  });
+});
+
+describe('AI diagram type adaptation', () => {
+  it('coerces flowchart nodes into mind map topics and lays them out as a tree', () => {
+    expect(coerceAiNodeKind('mindmap', 'process', '需求')).toBe('topic');
+    const result = normalizeGeneratedFlowchart(
+      {
+        title: '产品规划',
+        summary: '中心主题与两个分支',
+        nodes: [
+          { id: 'root', type: 'process', text: '产品规划', color: 'white', parentFrameId: null },
+          { id: 'a', type: 'process', text: '需求', color: 'white', parentFrameId: null },
+          { id: 'b', type: 'process', text: '排期', color: 'white', parentFrameId: null },
+        ],
+        edges: [
+          { source: 'root', target: 'a', label: '' },
+          { source: 'root', target: 'b', label: '' },
+        ],
+      },
+      'zh-CN',
+      'TB',
+      'mindmap',
+    );
+    expect(result.diagramType).toBe('mindmap');
+    expect(result.nodes.every((node) => node.type === 'topic')).toBe(true);
+    expect(result.edges.every((edge) => edge.endArrow === 'none')).toBe(true);
+    const root = result.nodes.find((node) => node.text === '产品规划');
+    const child = result.nodes.find((node) => node.text === '需求');
+    expect(root && child && child.x > root.x).toBe(true);
   });
 });

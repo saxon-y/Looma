@@ -1,6 +1,6 @@
 # Dessiner sur le canevas
 
-La barre de gauche montre d’abord les formes courantes. Les autres outils sont sous **Plus**. Le droit d’édition est requis pour créer ou modifier des formes. Les lecteurs et commentateurs peuvent encore sélectionner, déplacer la vue et utiliser le pointeur laser.
+Choisissez un type à la création du document. La barre de gauche montre alors d’abord les formes courantes de ce type. Les autres outils sont sous **Plus**. Le droit d’édition est requis pour créer ou modifier des formes. Les lecteurs et commentateurs peuvent encore sélectionner, déplacer la vue et utiliser le pointeur laser. Le type ne change plus ensuite ; créez un autre document pour un autre type.
 
 ## Sélection et vue
 
@@ -30,20 +30,31 @@ Quand un seul nœud est sélectionné, des poignées `+` apparaissent sur quatre
 
 Déposer un nœud dans un cadre de groupe l’y rattache. Déplacer le cadre déplace aussi ses enfants.
 
-## Outils de tableau
+## Tableau blanc
 
-En plus des organigrammes, vous pouvez aussi utiliser :
+La barre du tableau blanc propose, dans l’ordre, note, rectangle, ellipse, texte, crayon, liaison et image. Les nouvelles liaisons sont droites par défaut. Le tableau blanc n’affiche pas les poignées `+`. Le schéma IA produit les formes du tableau blanc.
 
-- Ellipse (`Shift+O`)
-- Note (`N`)
+**Plus** propose encore :
+
 - Ligne (`Shift+L`)
-- Crayon (`P`)
 - Gomme (`E`)
 - Remplissage (`B`) : cliquez une forme pour appliquer la couleur de remplissage courante
-- Image (`I`) : choisissez un fichier, ou collez une capture avec `Ctrl/Cmd+V`
+- Losange et cadre de groupe
 - Intégration web : saisissez une adresse `https://` et placez-la sur le canevas
 
-Les tracés libres restent sélectionnables et déplaçables. La gomme supprime les formes sous le pointeur.
+Un organigramme peut encore utiliser notes, crayon, images et intégrations depuis **Plus**. Les tracés libres restent sélectionnables et déplaçables. La gomme supprime les formes sous le pointeur.
+
+## Autres types
+
+- **Couloirs** : démarre avec une piscine et deux couloirs. La barre montre liaison, couloir, processus, décision, texte et piscine.
+- **Carte mentale** : démarre avec un sujet central. Sélectionnez un sujet, puis `Tab` pour un enfant ou `Entrée` pour un frère.
+- **Organigramme hiérarchique** : démarre avec un poste racine. Sélectionnez un poste, puis `Tab` pour un subordonné ou `Entrée` pour un pair.
+- **UML** : classe, acteur, cas d’utilisation, note et texte sont sur la barre principale ; paquetage et composant sont sous **Plus**.
+- **ER** : entité, attribut, relation et liaison sont sur la barre principale.
+- **BPMN** : événement de début, tâche, passerelle exclusive, événement de fin et liaison sont sur la barre principale ; passerelle parallèle, événement intermédiaire, piscine et couloir sont sous **Plus**.
+- **Gantt** : démarre avec une chronologie et deux tâches. La barre montre barre de tâche, jalon, chronologie et texte.
+
+Le modèle d’exemple crée pour l’instant uniquement des organigrammes. Le schéma IA suit le type du document courant.
 
 ## Liaisons
 

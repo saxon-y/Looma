@@ -4,6 +4,7 @@ import type {
   LinkPermission,
   MemberRole,
 } from './constants.js';
+import type { DiagramType } from './diagram-types.js';
 
 export type HandlePosition = 'top' | 'right' | 'bottom' | 'left';
 export type EdgeRouteType = 'smoothstep' | 'straight' | 'bezier';
@@ -97,6 +98,7 @@ export interface DocumentMemberDTO {
 export interface DocumentSummaryDTO {
   id: string;
   title: string;
+  diagramType: DiagramType;
   ownerId: string;
   ownerName: string;
   workspaceType: 'personal' | 'organization';
@@ -156,8 +158,9 @@ export interface VersionSnapshotDTO {
 }
 
 export interface DiagramJsonPayload {
-  schemaVersion: 1 | 2;
+  schemaVersion: 1 | 2 | 3;
   title: string;
+  diagramType?: DiagramType;
   nodes: FlowNodeModel[];
   edges: FlowEdgeModel[];
 }

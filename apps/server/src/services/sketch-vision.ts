@@ -1,4 +1,7 @@
 import {
+  AI_NODE_KINDS,
+  aiKindPromptLines,
+  diagramTypeOrDefault,
   looksLikeMermaidFlowchart,
   mermaidLayoutDirection,
   normalizeGeneratedFlowchart,
@@ -8,6 +11,7 @@ import {
   rawVlmFlowchartSchema,
   type AiModelProvider,
   type AppLocale,
+  type DiagramType,
   type NormalizedSketchResult,
   type RawGeneratedFlowchart,
   DEFAULT_LOCALE,
@@ -34,6 +38,7 @@ export interface SketchRecognitionInput {
   hint?: string;
   detailLevel?: 'auto' | 'high';
   locale?: AppLocale;
+  diagramType?: DiagramType;
 }
 
 export interface SketchRecognitionOutput extends NormalizedSketchResult {
@@ -44,31 +49,57 @@ export interface TextGenerationInput {
   content: string;
   hint?: string;
   locale?: AppLocale;
+  diagramType?: DiagramType;
 }
 
-const VLM_SYSTEM_PROMPT = `你是一位专业的流程图与架构图视觉解析引擎，专门负责把用户上传的白板手绘草图、纸笔草图或静态流程图截图，精准还原为结构化的矢量流程图数据。
+const TYPE_GUIDE: Record<DiagramType, string> = {
+  flowchart: '标准流程图：开始/结束、步骤、判断、输入输出、子流程和阶段分组。',
+  whiteboard: '白板：便签、矩形、椭圆、菱形、说明文字和分组，适合讨论整理。',
+  swimlane: '泳道图：用 pool 表示泳池、lane 表示泳道，步骤放进对应泳道。',
+  mindmap: '思维导图：全部主题用 topic，用连线表示父子关系，从中心向外展开。',
+  orgchart: '组织结构图：岗位用 orgPerson，用连线表示上下级，自上而下。',
+  uml: 'UML：类、参与者、用例、包、注释和组件。',
+  er: 'ER 图：实体、属性和关系。',
+  bpmn: 'BPMN：开始、任务、网关、结束事件，可用泳池和泳道。',
+  gantt: '甘特图：一个时间轴 ganttAxis，任务用 ganttTask，里程碑用 ganttMilestone。不要画普通流程图节点。',
+};
 
-严格遵守以下识别与映射规则：
-1. 完整识别图中所有可见图形与文字（中英文均保留原意，修正明显笔误或模糊涂改，不要编造图中不存在的步骤）。
-2. 节点类型（type）必须精确映射到以下 7 种之一：
-   - "startEnd": 椭圆、胶囊、圆角起止框（如“开始”、“结束”、“Start”、“End”）
-   - "process": 普通矩形、流程操作框、系统处理步骤
-   - "decision": 菱形、条件判断/审批分叉节点
-   - "io": 平行四边形、数据输入/输出/表单/文档框
-   - "subprocess": 双竖线矩形、独立子流程或外部服务模块
-   - "text": 没有外框的独立说明文字、标题或注释
-   - "frame": 包裹多个节点的虚线框、泳道、阶段分组区域
-3. 坐标系采用归一化 [0, 1000] 空间：
-   - 图片左上角为 (0, 0)，右下角为 (1000, 1000)。
-   - 请忠实还原每个节点在原图中的相对空间位置 (x, y) 与大致宽高 (width, height)，保持原图的从上到下或从左到右流向。
-4. 分组归属：如果某个节点位于一个 "frame" 分组容器内部，将其 parentFrameId 设为该 frame 的 id，否则设为 null。
-5. 语义低饱和色板（color，可选）：根据原图颜色或语义映射为 "white" | "gray" | "blue" | "green" | "yellow" | "pink" 之一（判断节点常用 yellow，起止或成功可用 green，异常/拒绝可用 pink，普通步骤用 white 或 blue）。
-6. 连线（edges）：
-   - 识别所有箭头或连接线段，准确填写 source（起点节点 id）和 target（终点节点 id）。
-   - 若箭头旁写有分支条件文字（如“是”、“否”、“通过”、“驳回”、“超时”等），填入 label；无标签则为空字符串 ""。
-   - 虚线连接设为 lineStyle: "dashed"，实线为 "solid"；普通流程图默认 routeType: "smoothstep"。
-   - 双向箭头设 startArrow: "arrowClosed", endArrow: "arrowClosed"；无箭头连线两者均为 "none"；常规单向箭头为 startArrow: "none", endArrow: "arrowClosed"。
-7. 如果图片中完全不包含任何流程图/框图/节点，请返回空数组 nodes: [] 与 edges: []，并在 summary 中简短说明原因。`;
+function vlmSystemPrompt(diagramType: DiagramType): string {
+  return `你是一位专业的图示视觉解析引擎。当前目标类型是 ${diagramType}。${TYPE_GUIDE[diagramType]}
+把用户上传的草图、截图或手绘，还原为该类型的结构化矢量数据。
+
+严格遵守以下规则：
+1. 完整识别图中可见图形与文字，保留原语言，不要编造图中不存在的内容。
+2. 节点 type 只能使用下面这些值：
+${aiKindPromptLines(diagramType)}
+3. 坐标系采用归一化 [0, 1000]：左上角 (0, 0)，右下角 (1000, 1000)。还原相对位置和大致宽高。
+4. 如果节点位于容器内部，parentFrameId 设为该容器 id，否则为 null。容器包括 frame、pool、lane、umlPackage、ganttAxis。
+5. color 只能是 "white" | "gray" | "blue" | "green" | "yellow" | "pink"。
+6. 连线填写 source、target 和 label。思维导图与组织结构图的连线表示层级。甘特图可以没有连线。
+7. 如果图中没有可还原内容，返回空 nodes 与 edges，并在 summary 说明原因。`;
+}
+
+function textSystemPrompt(diagramType: DiagramType): string {
+  return `你是一位专业的图示结构化生成引擎。当前目标类型是 ${diagramType}。${TYPE_GUIDE[diagramType]}
+把用户的文字、Markdown 或说明转换成该类型的可编辑矢量数据。
+
+严格遵守以下规则：
+1. 只提取原文已有的内容，不要编造关键业务对象。保留原文语言。
+2. 节点 type 只能使用下面这些值：
+${aiKindPromptLines(diagramType)}
+3. 每个节点的 text 必须写成具体内容，不能只写类型名。
+4. 判断、审批或关系上的条件写入连线 label。
+5. 属于容器的节点设置 parentFrameId，否则为 null。
+6. 坐标可省略，布局由后续排版完成。思维导图和组织结构图用连线表达父子关系。甘特图按任务顺序列出，并包含一个时间轴。
+7. 如果无法抽出任何图元，返回空 nodes 与 edges，并在 summary 说明原因。`;
+}
+
+function nodeTypeSchema() {
+  return {
+    type: 'string',
+    enum: [...AI_NODE_KINDS],
+  };
+}
 
 const VLM_JSON_SCHEMA = {
   type: 'object',
@@ -87,18 +118,7 @@ const VLM_JSON_SCHEMA = {
         type: 'object',
         properties: {
           id: { type: 'string' },
-          type: {
-            type: 'string',
-            enum: [
-              'startEnd',
-              'process',
-              'decision',
-              'io',
-              'subprocess',
-              'text',
-              'frame',
-            ],
-          },
+          type: nodeTypeSchema(),
           text: { type: 'string' },
           x: { type: 'number' },
           y: { type: 'number' },
@@ -165,24 +185,6 @@ const VLM_JSON_SCHEMA = {
   additionalProperties: false,
 } as const;
 
-const TEXT_SYSTEM_PROMPT = `你是一位专业的流程图结构化生成引擎，负责把用户提供的文字描述、Markdown 步骤或流程说明，转换成可编辑的矢量流程图数据。
-
-严格遵守以下规则：
-1. 只根据用户给出的内容提取步骤、判断、输入输出、子流程和分组，不要编造原文没有的关键业务步骤。若原文缺少明确起点或终点，可以补充“开始”“结束”。
-2. 节点类型（type）必须精确映射到以下 7 种之一：
-   - "startEnd": 开始、结束、起点、终点
-   - "process": 普通处理步骤
-   - "decision": 条件判断、审批分叉
-   - "io": 输入、输出、表单、文档
-   - "subprocess": 独立子流程或外部服务
-   - "text": 说明文字或注释
-   - "frame": 阶段、角色、系统边界或泳道分组
-3. 保留原文语言，不要翻译节点文字。每个节点的 text 必须写成原文中的具体步骤或判断内容，不能留空，也不能只写“流程步骤”“条件判断”“输入数据”“开始/结束”这类类型名；起点和终点除外。
-4. 判断节点的分支条件写入对应连线的 label，例如“是”“否”“通过”“驳回”。
-5. 如果某个节点属于某个 frame，将其 parentFrameId 设为该 frame 的 id，否则设为 null。
-6. 坐标可省略。布局由后续排版引擎完成。
-7. 如果内容无法抽出任何流程步骤，返回空数组 nodes: [] 与 edges: []，并在 summary 中简短说明原因。`;
-
 const TEXT_JSON_SCHEMA = {
   type: 'object',
   properties: {
@@ -200,18 +202,7 @@ const TEXT_JSON_SCHEMA = {
         type: 'object',
         properties: {
           id: { type: 'string' },
-          type: {
-            type: 'string',
-            enum: [
-              'startEnd',
-              'process',
-              'decision',
-              'io',
-              'subprocess',
-              'text',
-              'frame',
-            ],
-          },
+          type: nodeTypeSchema(),
           text: { type: 'string' },
           color: {
             type: 'string',
@@ -363,11 +354,12 @@ async function callVisionCompletion(
     hint?: string;
     detailLevel: 'auto' | 'high';
     useJsonSchema: boolean;
+    diagramType: DiagramType;
   },
   fetchImpl: typeof fetch,
 ): Promise<string> {
   const userTextParts = [
-    '请仔细识别这张白板手绘草图或流程图截图中的所有图形节点、文字内容、分组容器与有向连线，并输出结构化 JSON。',
+    `请按 ${params.diagramType} 识别这张图中的节点、文字、分组和连线，并输出结构化 JSON。`,
   ];
   if (params.hint && params.hint.trim()) {
     userTextParts.push(`用户补充说明：${params.hint.trim()}`);
@@ -382,7 +374,7 @@ async function callVisionCompletion(
     model: params.target.modelId,
     max_tokens: 8192,
     messages: [
-      { role: 'system', content: VLM_SYSTEM_PROMPT },
+      { role: 'system', content: vlmSystemPrompt(params.diagramType) },
       {
         role: 'user',
         content: [
@@ -498,6 +490,7 @@ async function recognizeWithModel(
   fetchImpl: typeof fetch,
 ): Promise<SketchRecognitionOutput> {
   const detailLevel = input.detailLevel ?? 'high';
+  const diagramType = diagramTypeOrDefault(input.diagramType);
 
   let rawContent = await callVisionCompletion(
     {
@@ -506,6 +499,7 @@ async function recognizeWithModel(
       hint: input.hint,
       detailLevel,
       useJsonSchema: true,
+      diagramType,
     },
     fetchImpl,
   );
@@ -518,6 +512,7 @@ async function recognizeWithModel(
         hint: input.hint,
         detailLevel,
         useJsonSchema: false,
+        diagramType,
       },
       fetchImpl,
     );
@@ -554,13 +549,14 @@ async function recognizeWithModel(
   const normalized = normalizeVlmFlowchart(
     validated.data,
     input.locale ?? DEFAULT_LOCALE,
+    diagramType,
   );
   if (normalized.nodes.length === 0) {
     throw new SketchVisionError(
       422,
       'NO_FLOWCHART_DETECTED',
       normalized.summary ||
-        '未在图片中检测到可还原的流程图节点，请上传包含清晰图形和文字的草图或截图',
+        '未在图片中检测到可还原的图元，请上传包含清晰图形和文字的草图或截图',
     );
   }
 
@@ -632,11 +628,12 @@ async function callTextCompletion(
     content: string;
     hint?: string;
     useJsonSchema: boolean;
+    diagramType: DiagramType;
   },
   fetchImpl: typeof fetch,
 ): Promise<string> {
   const userTextParts = [
-    '请把下面的文字描述、Markdown 步骤或流程说明转换成结构化流程图 JSON。',
+    `请把下面的内容转换成 ${params.diagramType} 的结构化 JSON。`,
     params.content.trim(),
   ];
   if (params.hint && params.hint.trim()) {
@@ -652,7 +649,7 @@ async function callTextCompletion(
     model: params.target.modelId,
     max_tokens: 8192,
     messages: [
-      { role: 'system', content: TEXT_SYSTEM_PROMPT },
+      { role: 'system', content: textSystemPrompt(params.diagramType) },
       { role: 'user', content: userTextParts.join('\n\n') },
     ],
   };
@@ -793,12 +790,14 @@ async function generateTextWithModel(
   target: SketchModelTarget,
   fetchImpl: typeof fetch,
 ): Promise<SketchRecognitionOutput> {
+  const diagramType = diagramTypeOrDefault(input.diagramType);
   let rawContent = await callTextCompletion(
     {
       target,
       content: input.content,
       hint: input.hint,
       useJsonSchema: true,
+      diagramType,
     },
     fetchImpl,
   );
@@ -821,6 +820,7 @@ async function generateTextWithModel(
         content: input.content,
         hint: input.hint,
         useJsonSchema: false,
+        diagramType,
       },
       fetchImpl,
     );
@@ -840,13 +840,15 @@ async function generateTextWithModel(
   const normalized = normalizeGeneratedFlowchart(
     parsed,
     input.locale ?? DEFAULT_LOCALE,
+    'TB',
+    diagramType,
   );
   if (normalized.nodes.length === 0) {
     throw new SketchVisionError(
       422,
       'NO_FLOWCHART_DETECTED',
       normalized.summary ||
-        '未从文本中识别到可生成的流程图节点，请补充更具体的步骤或判断条件',
+        '未从文本中识别到可生成的图元，请补充更具体的内容后重试',
     );
   }
 
@@ -859,14 +861,16 @@ async function generateTextWithModel(
 function tryNormalizeMermaid(
   content: string,
   locale: AppLocale,
+  diagramType: DiagramType,
 ): SketchRecognitionOutput | null {
-  if (!looksLikeMermaidFlowchart(content)) return null;
+  if (diagramType !== 'flowchart' || !looksLikeMermaidFlowchart(content)) return null;
   const parsed = parseMermaidFlowchart(content);
   if (!parsed || parsed.nodes.length === 0) return null;
   const normalized = normalizeGeneratedFlowchart(
     parsed,
     locale,
     mermaidLayoutDirection(content),
+    diagramType,
   );
   if (normalized.nodes.length === 0) return null;
   return {
@@ -882,7 +886,8 @@ export async function generateFlowchartFromText(
   models?: { primary: SketchModelTarget | null; backup: SketchModelTarget | null },
 ): Promise<SketchRecognitionOutput> {
   const locale = input.locale ?? DEFAULT_LOCALE;
-  const mermaid = tryNormalizeMermaid(input.content, locale);
+  const diagramType = diagramTypeOrDefault(input.diagramType);
+  const mermaid = tryNormalizeMermaid(input.content, locale, diagramType);
   if (mermaid) return mermaid;
 
   const active = models ?? (await loadActiveAiModels());
@@ -917,6 +922,9 @@ export async function generateFlowchartFromText(
   }
 }
 
-export function canGenerateTextWithoutModel(content: string): boolean {
-  return tryNormalizeMermaid(content, DEFAULT_LOCALE) !== null;
+export function canGenerateTextWithoutModel(
+  content: string,
+  diagramType: DiagramType = 'flowchart',
+): boolean {
+  return tryNormalizeMermaid(content, DEFAULT_LOCALE, diagramTypeOrDefault(diagramType)) !== null;
 }

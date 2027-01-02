@@ -3,6 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Copy, Download, Upload, X } from 'lucide-react';
 import {
   hasMinRole,
+  type DiagramType,
   type EffectiveRole,
   type FlowEdgeModel,
   type FlowNodeModel,
@@ -28,6 +29,7 @@ interface ExportModalProps {
   nodes: FlowNodeModel[];
   edges: FlowEdgeModel[];
   selectedNodeIds: string[];
+  diagramType: DiagramType;
   onImport: (nodes: FlowNodeModel[], edges: FlowEdgeModel[]) => void;
 }
 
@@ -39,6 +41,7 @@ export function ExportModal({
   nodes,
   edges,
   selectedNodeIds,
+  diagramType,
   onImport,
 }: ExportModalProps) {
   const { t } = useTranslation();
@@ -68,7 +71,7 @@ export function ExportModal({
         const filteredEdges = edges.filter(
           (e) => nSet.has(e.source) && nSet.has(e.target),
         );
-        exportDiagramAsJson(title, filteredNodes, filteredEdges);
+        exportDiagramAsJson(title, filteredNodes, filteredEdges, diagramType);
       } else if (format === 'svg') {
         exportDiagramAsSvg(title, nodes, edges, {
           scope: effectiveScope,
@@ -121,6 +124,9 @@ export function ExportModal({
     try {
       const raw = await file.text();
       const parsed = parseImportedDiagramJson(raw);
+      if ((parsed.diagramType ?? 'flowchart') !== diagramType) {
+        throw new Error(t('errors.DIAGRAM_TYPE_MISMATCH'));
+      }
       onImport(parsed.nodes, parsed.edges);
       showToast(
         t('export.imported', {

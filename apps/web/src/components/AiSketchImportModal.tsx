@@ -12,15 +12,19 @@ import {
   X,
 } from 'lucide-react';
 import {
+  enabledDiagramTypes,
   looksLikeMermaidFlowchart,
   serializeDiagramToSvg,
   systemString,
   TEXT_FLOWCHART_MAX_CHARS,
   TEXT_FLOWCHART_MIN_CHARS,
+  type DiagramType,
   type FlowEdgeModel,
   type FlowNodeModel,
   type NormalizedSketchResult,
 } from '@looma/shared';
+import { DiagramTypeIcon } from './DiagramTypeIcon';
+import { readLastDiagramType, rememberDiagramType } from './CreateDiagramDialog';
 import { useTranslation } from 'react-i18next';
 import i18n, { currentLocale } from '../i18n';
 import { translateCaughtError } from '../i18n/errors';
@@ -36,12 +40,14 @@ interface AiSketchImportModalProps {
   shareToken?: string | null;
   workspaceType?: 'personal' | 'organization';
   workspaceId?: string;
+  diagramType?: DiagramType;
   hasExistingNodes?: boolean;
   onApply: (payload: {
     title: string;
     nodes: FlowNodeModel[];
     edges: FlowEdgeModel[];
     insertMode: 'append' | 'replace';
+    diagramType: DiagramType;
   }) => Promise<void> | void;
 }
 
@@ -176,6 +182,7 @@ export function AiSketchImportModal({
   shareToken,
   workspaceType,
   workspaceId,
+  diagramType,
   hasExistingNodes = false,
   onApply,
 }: AiSketchImportModalProps) {
@@ -195,6 +202,16 @@ export function AiSketchImportModal({
   const [docTitleDraft, setDocTitleDraft] = useState('');
   const [insertMode, setInsertMode] = useState<'append' | 'replace'>('append');
   const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
+  const [selectedType, setSelectedType] = useState<DiagramType>(diagramType ?? 'flowchart');
+  const typeOptions = useMemo(() => {
+    const types = enabledDiagramTypes().filter((item) => item.features.aiDiagram);
+    return [...types].sort((a, b) => {
+      if (a.id === 'whiteboard') return -1;
+      if (b.id === 'whiteboard') return 1;
+      return 0;
+    });
+  }, []);
+  const activeType = mode === 'editor' ? (diagramType ?? 'flowchart') : selectedType;
 
   // Cleanup in-flight request on close/unmount
   useEffect(() => {
@@ -206,13 +223,14 @@ export function AiSketchImportModal({
       setDragOver(false);
       setAiConfigured(null);
       setSource('image');
+      setSelectedType(diagramType ?? readLastDiagramType());
       return;
     }
     void api
       .getAiStatus()
       .then((status) => setAiConfigured(status.configured))
       .catch(() => setAiConfigured(false));
-  }, [open]);
+  }, [open, diagramType]);
 
   const handleSelectFile = useCallback(async (file: File | null | undefined) => {
     if (!file) return;
@@ -263,7 +281,8 @@ export function AiSketchImportModal({
 
   const trimmedText = textContent.trim();
   const textReady = trimmedText.length >= TEXT_FLOWCHART_MIN_CHARS;
-  const mermaidReady = textReady && looksLikeMermaidFlowchart(trimmedText);
+  const mermaidReady =
+    activeType === 'flowchart' && textReady && looksLikeMermaidFlowchart(trimmedText);
   const canStart =
     source === 'image'
       ? Boolean(prepared) && aiConfigured !== false
@@ -298,6 +317,7 @@ export function AiSketchImportModal({
               workspaceId,
               hint: hint.trim() || undefined,
               detailLevel: 'high',
+              diagramType: activeType,
             }
           : {
               source: 'text',
@@ -307,6 +327,7 @@ export function AiSketchImportModal({
               workspaceType,
               workspaceId,
               hint: hint.trim() || undefined,
+              diagramType: activeType,
             },
         controller.signal,
       );
@@ -338,6 +359,7 @@ export function AiSketchImportModal({
     setApplying(true);
     setErrorMsg(null);
     try {
+      if (mode === 'workspace') rememberDiagramType(activeType);
       await onApply({
         title:
           docTitleDraft.trim() ||
@@ -346,6 +368,7 @@ export function AiSketchImportModal({
         nodes: result.nodes,
         edges: result.edges,
         insertMode: hasExistingNodes ? insertMode : 'append',
+        diagramType: activeType,
       });
       // Reset for next open
       setPrepared(null);
@@ -397,8 +420,42 @@ export function AiSketchImportModal({
             </Dialog.Close>
           </div>
           <p className="text-[12.5px] text-[#6B7280] mb-4 leading-relaxed">
-            {t('ai.intro')}
+            {mode === 'workspace' ? t('ai.intro') : t('ai.editorIntro')}
           </p>
+          {mode === 'workspace' ? (
+            <div className="mb-4">
+              <div className="text-[12px] text-[#6B7280] mb-2">{t('ai.chooseType')}</div>
+              <div className="flex flex-col gap-1.5 max-h-[220px] overflow-y-auto pr-0.5">
+                {typeOptions.map((item) => {
+                  const active = selectedType === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedType(item.id);
+                        setResult(null);
+                      }}
+                      className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left ${
+                        active
+                          ? 'border-[#2563EB] bg-[#EFF6FF] text-[#1F2937]'
+                          : 'border-[#E5E7EB] bg-white text-[#4B5563] hover:bg-[#F9FAFB]'
+                      }`}
+                    >
+                      <DiagramTypeIcon type={item.id} />
+                      <span className="text-[12.5px] font-medium text-[#111827]">
+                        {t(`diagramType.${item.id}`)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="mb-4 text-[12.5px] text-[#6B7280]">
+              {t('ai.currentType', { type: t(`diagramType.${activeType}`) })}
+            </div>
+          )}
 
           {aiConfigured === false && (
             <div className="mb-4 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-[12.5px] text-[#92400E]">

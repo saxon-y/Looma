@@ -5,7 +5,6 @@ import { IndexeddbPersistence } from 'y-indexeddb';
 import * as Y from 'yjs';
 import {
   hasMinRole,
-  NODE_DEFAULTS,
   normalizeFlowEdge,
   normalizeFlowNode,
   normalizeNodeStyle,
@@ -20,6 +19,12 @@ import {
   type RoomStatelessEvent,
   localizedNodeDefaultText,
   systemString,
+  createNodeModel,
+  createEdgeModel,
+  getDiagramTypeSpec,
+  getNodeKindSpec,
+  layoutTreeDiagram,
+  nextZIndex,
 } from '@looma/shared';
 import i18n, { currentLocale } from '../i18n';
 import { styleForNewEdge, styleForNewNode } from '../lib/currentStyle';
@@ -66,7 +71,8 @@ function readNodesAndEdges(ydoc: Y.Doc): {
   yNodes.forEach((nMap, id) => {
     if (!(nMap instanceof Y.Map)) return;
     const type = ((nMap.get('type') as FlowNodeType) || 'process') as FlowNodeType;
-    const def = NODE_DEFAULTS[type] ?? NODE_DEFAULTS.process;
+    const kindSpec = getNodeKindSpec(type);
+    const def = kindSpec.defaults;
     const styleMap = nMap.get('style');
     const getS = <T>(k: string, fb: T): T =>
       styleMap instanceof Y.Map && styleMap.get(k) !== undefined
@@ -96,10 +102,10 @@ function readNodesAndEdges(ydoc: Y.Doc): {
             textColor: getS('textColor', def.textColor),
             strokeWidth: getS<1 | 1.5 | 2>('strokeWidth', 1.5),
             lineStyle: getS('lineStyle', def.lineStyle),
-            textAlign: getS('textAlign', type === 'frame' ? 'left' : 'center'),
+            textAlign: getS('textAlign', def.textAlign),
             opacity: getS('opacity', 1),
             fontFamily: getS('fontFamily', 'sans'),
-            fontSize: getS('fontSize', type === 'frame' ? 12 : 14),
+            fontSize: getS('fontSize', def.fontSize),
             fillStyle: getS('fillStyle', 'solid'),
             roughness: getS('roughness', 0),
           },
@@ -107,7 +113,7 @@ function readNodesAndEdges(ydoc: Y.Doc): {
         ),
         parentId: (nMap.get('parentId') as string | null) ?? null,
         groupId: (nMap.get('groupId') as string | null) ?? null,
-        zIndex: Number(nMap.get('zIndex') ?? (type === 'frame' ? 0 : 10)),
+        zIndex: Number(nMap.get('zIndex') ?? def.zIndexBase),
         hyperlink: (nMap.get('hyperlink') as string | null) ?? null,
         points: nMap.get('points') as FlowNodeModel['points'],
         imageSrc: (nMap.get('imageSrc') as string | null) ?? null,
@@ -252,6 +258,9 @@ export interface YjsDocumentApi {
     >,
   ) => void;
   quickExtendNode: (sourceId: string, dir: HandlePosition) => string | null;
+  insertTreeChild: (sourceId: string) => string | null;
+  insertTreeSibling: (sourceId: string) => string | null;
+  relayoutTree: () => void;
   commitNodeDragPositions: (
     initialMap: Map<string, { x: number; y: number }>,
     finalMap: Map<string, { x: number; y: number }>,
@@ -530,27 +539,25 @@ export function useYjsDocument(params: {
       if (!canEdit() || !ydocRef.current) return null;
       const ydoc = ydocRef.current;
       const yNodes = ydoc.getMap<Y.Map<unknown>>('nodes');
-      const def = NODE_DEFAULTS[type];
       const id = `n_${nanoid(8)}`;
 
-      let maxZ = type === 'frame' ? 0 : 10;
+      let maxZ = 10;
       yNodes.forEach((m) => {
         const z = Number(m.get('zIndex') ?? 10);
-        if (type !== 'frame' && z >= maxZ) maxZ = z + 1;
+        if (z >= maxZ) maxZ = z + 1;
       });
 
       const node: FlowNodeModel = {
+        ...createNodeModel({
+          kind: type,
+          locale: currentLocale(),
+          x,
+          y,
+          parentId,
+          currentStyle: useEditorStore.getState().currentNodeStyle,
+        }),
         id,
-        type,
-        x: Math.round(x),
-        y: Math.round(y),
-        width: def.width,
-        height: def.height,
-        text: localizedNodeDefaultText(currentLocale(), type),
-        style: styleForNewNode(type, useEditorStore.getState().currentNodeStyle),
-        parentId,
-        groupId: null,
-        zIndex: type === 'frame' ? 0 : maxZ,
+        zIndex: nextZIndex(type, maxZ - 1),
       };
 
       ydoc.transact(() => {
@@ -568,18 +575,34 @@ export function useYjsDocument(params: {
       const ydoc = ydocRef.current;
       const yNodes = ydoc.getMap<Y.Map<unknown>>('nodes');
       const id = input.id ?? `n_${nanoid(8)}`;
-      let maxZ = input.type === 'frame' ? 0 : 10;
+      let maxZ = 10;
       yNodes.forEach((m) => {
         const z = Number(m.get('zIndex') ?? 10);
-        if (input.type !== 'frame' && z >= maxZ) maxZ = z + 1;
+        if (z >= maxZ) maxZ = z + 1;
       });
       const node: FlowNodeModel = {
-        ...input,
+        ...createNodeModel({
+          kind: input.type,
+          locale: currentLocale(),
+          x: input.x,
+          y: input.y,
+          width: input.width,
+          height: input.height,
+          text: input.text,
+          style: input.style,
+          parentId: input.parentId ?? null,
+          groupId: input.groupId ?? null,
+          extras: {
+            points: input.points,
+            imageSrc: input.imageSrc,
+            crop: input.crop,
+            embedUrl: input.embedUrl,
+            arrowEnd: input.arrowEnd,
+            hyperlink: input.hyperlink,
+          },
+        }),
         id,
-        zIndex: input.type === 'frame' ? 0 : maxZ,
-        style: normalizeNodeStyle(input.style, input.type),
-        parentId: input.parentId ?? null,
-        groupId: input.groupId ?? null,
+        zIndex: nextZIndex(input.type, maxZ - 1),
       };
       ydoc.transact(() => {
         writeSingleNode(yNodes, node);
@@ -692,7 +715,16 @@ export function useYjsDocument(params: {
       const sh = Number(src.get('height') ?? 54);
       const parentId = (src.get('parentId') as string | null) ?? null;
 
-      const def = NODE_DEFAULTS.process;
+      const diagramType = useEditorStore.getState().diagramType;
+      const extendKind =
+        diagramType === 'mindmap'
+          ? 'topic'
+          : diagramType === 'orgchart'
+            ? 'orgPerson'
+            : diagramType === 'bpmn'
+              ? 'bpmnTask'
+              : 'process';
+      const def = getNodeKindSpec(extendKind).defaults;
       const gap = 80;
       let nx = sx;
       let ny = sy;
@@ -720,32 +752,124 @@ export function useYjsDocument(params: {
 
       ydoc.transact(() => {
         writeSingleNode(yNodes, {
+          ...createNodeModel({
+            kind: extendKind,
+            locale: currentLocale(),
+            x: nx,
+            y: ny,
+            text: diagramType === 'flowchart' ? i18n.t('nodes.nextStep') : undefined,
+            parentId,
+            currentStyle: useEditorStore.getState().currentNodeStyle,
+          }),
           id: newId,
-          type: 'process',
-          x: Math.round(nx),
-          y: Math.round(ny),
-          width: def.width,
-          height: def.height,
-          text: i18n.t('nodes.nextStep'),
-          style: styleForNewNode('process', useEditorStore.getState().currentNodeStyle),
-          parentId,
-          groupId: null,
           zIndex: maxZ,
         });
-        writeSingleEdge(yEdges, {
-          id: edgeId,
-          source: sourceId,
-          sourceHandle: dir,
-          target: newId,
-          targetHandle: oppositeHandle(dir),
-          ...styleForNewEdge(useEditorStore.getState().currentEdgeStyle),
-          label: '',
-        });
+        writeSingleEdge(
+          yEdges,
+          createEdgeModel(diagramType, {
+            id: edgeId,
+            source: sourceId,
+            sourceHandle: dir,
+            target: newId,
+            targetHandle: oppositeHandle(dir),
+            ...styleForNewEdge(useEditorStore.getState().currentEdgeStyle),
+            routeType: getDiagramTypeSpec(diagramType).defaultEdge.routeType,
+            endArrow: getDiagramTypeSpec(diagramType).defaultEdge.endArrow,
+          }),
+        );
       }, LOCAL_ORIGIN);
       undoRef.current?.stopCapturing();
+      if (getDiagramTypeSpec(diagramType).features.treeKeys) {
+        relayoutTreeRef.current?.();
+      }
       return newId;
     },
     [canEdit],
+  );
+
+  const relayoutTreeRef = useRef<(() => void) | null>(null);
+
+  const relayoutTree = useCallback(() => {
+    if (!canEdit() || !ydocRef.current) return;
+    const diagramType = useEditorStore.getState().diagramType;
+    if (!getDiagramTypeSpec(diagramType).features.treeKeys) return;
+    const ydoc = ydocRef.current;
+    const current = readNodesAndEdges(ydoc);
+    const laidOut = layoutTreeDiagram(
+      current.nodes,
+      current.edges,
+      diagramType === 'orgchart' ? 'down' : 'right',
+    );
+    const yNodes = ydoc.getMap<Y.Map<unknown>>('nodes');
+    ydoc.transact(() => {
+      for (const node of laidOut) {
+        const nMap = yNodes.get(node.id);
+        if (!(nMap instanceof Y.Map)) continue;
+        nMap.set('x', node.x);
+        nMap.set('y', node.y);
+      }
+    }, LOCAL_ORIGIN);
+  }, [canEdit]);
+
+  relayoutTreeRef.current = relayoutTree;
+
+  const insertTreeNode = useCallback(
+    (sourceId: string, mode: 'child' | 'sibling'): string | null => {
+      if (!canEdit() || !ydocRef.current) return null;
+      const diagramType = useEditorStore.getState().diagramType;
+      if (!getDiagramTypeSpec(diagramType).features.treeKeys) return null;
+      const ydoc = ydocRef.current;
+      const current = readNodesAndEdges(ydoc);
+      const source = current.nodes.find((node) => node.id === sourceId);
+      if (!source) return null;
+      const kind = diagramType === 'orgchart' ? 'orgPerson' : 'topic';
+      let parentId = sourceId;
+      if (mode === 'sibling') {
+        const incoming = current.edges.find((edge) => edge.target === sourceId);
+        if (!incoming) return insertTreeNode(sourceId, 'child');
+        parentId = incoming.source;
+      }
+      const parent = current.nodes.find((node) => node.id === parentId) ?? source;
+      const newId = `n_${nanoid(8)}`;
+      const yNodes = ydoc.getMap<Y.Map<unknown>>('nodes');
+      const yEdges = ydoc.getMap<Y.Map<unknown>>('edges');
+      ydoc.transact(() => {
+        writeSingleNode(yNodes, {
+          ...createNodeModel({
+            kind,
+            locale: currentLocale(),
+            x: parent.x + parent.width + 80,
+            y: parent.y,
+            currentStyle: useEditorStore.getState().currentNodeStyle,
+          }),
+          id: newId,
+          zIndex: 20,
+        });
+        writeSingleEdge(
+          yEdges,
+          createEdgeModel(diagramType, {
+            id: `e_${nanoid(8)}`,
+            source: parentId,
+            target: newId,
+            sourceHandle: diagramType === 'orgchart' ? 'bottom' : 'right',
+            targetHandle: diagramType === 'orgchart' ? 'top' : 'left',
+          }),
+        );
+      }, LOCAL_ORIGIN);
+      undoRef.current?.stopCapturing();
+      relayoutTree();
+      return newId;
+    },
+    [canEdit, relayoutTree],
+  );
+
+  const insertTreeChild = useCallback(
+    (sourceId: string) => insertTreeNode(sourceId, 'child'),
+    [insertTreeNode],
+  );
+  const insertTreeSibling = useCallback(
+    (sourceId: string) => insertTreeNode(sourceId, 'sibling'),
+    [insertTreeNode],
   );
 
   const commitNodeDragPositions = useCallback(
@@ -857,15 +981,17 @@ export function useYjsDocument(params: {
       const yEdges = ydoc.getMap<Y.Map<unknown>>('edges');
       const id = `e_${nanoid(8)}`;
       ydoc.transact(() => {
-        writeSingleEdge(yEdges, {
-          id,
-          source: input.source,
-          sourceHandle: input.sourceHandle,
-          target: input.target,
-          targetHandle: input.targetHandle,
-          ...styleForNewEdge(useEditorStore.getState().currentEdgeStyle),
-          label: '',
-        });
+        writeSingleEdge(
+          yEdges,
+          createEdgeModel(useEditorStore.getState().diagramType, {
+            id,
+            source: input.source,
+            sourceHandle: input.sourceHandle,
+            target: input.target,
+            targetHandle: input.targetHandle,
+            ...styleForNewEdge(useEditorStore.getState().currentEdgeStyle),
+          }),
+        );
       }, LOCAL_ORIGIN);
       undoRef.current?.stopCapturing();
       return id;
@@ -1196,8 +1322,8 @@ export function useYjsDocument(params: {
 
         // Insert frames first so parentId references are ready immediately
         const ordered = [
-          ...nodes.filter((n) => n.type === 'frame'),
-          ...nodes.filter((n) => n.type !== 'frame'),
+          ...nodes.filter((n) => getNodeKindSpec(n.type).interaction.container),
+          ...nodes.filter((n) => !getNodeKindSpec(n.type).interaction.container),
         ];
 
         for (const n of ordered) {
@@ -1276,6 +1402,9 @@ export function useYjsDocument(params: {
       insertLibraryItems,
       updateNodeProps,
       quickExtendNode,
+      insertTreeChild,
+      insertTreeSibling,
+      relayoutTree,
       commitNodeDragPositions,
       updateNodeDimensions,
       updateNodeText,
@@ -1306,6 +1435,9 @@ export function useYjsDocument(params: {
       insertLibraryItems,
       updateNodeProps,
       quickExtendNode,
+      insertTreeChild,
+      insertTreeSibling,
+      relayoutTree,
       commitNodeDragPositions,
       updateNodeDimensions,
       updateNodeText,

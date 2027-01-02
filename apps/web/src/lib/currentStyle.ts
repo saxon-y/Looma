@@ -1,5 +1,6 @@
 import {
   createDefaultNodeStyle,
+  mergeStyleForNewNode,
   type ArrowType,
   type EdgeRouteType,
   type FlowEdgeModel,
@@ -37,47 +38,7 @@ export function styleForNewNode(
   type: FlowNodeType,
   current: FlowNodeStyle,
 ): FlowNodeStyle {
-  const base = createDefaultNodeStyle(type);
-  if (type === 'image' || type === 'embed') {
-    return {
-      ...base,
-      opacity: current.opacity,
-    };
-  }
-  if (type === 'text') {
-    return {
-      ...base,
-      textColor: current.textColor,
-      fontFamily: current.fontFamily,
-      fontSize: current.fontSize,
-      textAlign: current.textAlign,
-      opacity: current.opacity,
-    };
-  }
-  if (type === 'freedraw' || type === 'line') {
-    return {
-      ...base,
-      stroke: current.stroke,
-      strokeWidth: current.strokeWidth,
-      lineStyle: current.lineStyle,
-      opacity: current.opacity,
-      roughness: current.roughness,
-    };
-  }
-  return {
-    ...base,
-    fill: current.fill,
-    stroke: current.stroke,
-    textColor: current.textColor,
-    strokeWidth: current.strokeWidth,
-    lineStyle: type === 'frame' && current.lineStyle === 'solid' ? 'dashed' : current.lineStyle,
-    textAlign: current.textAlign,
-    opacity: current.opacity,
-    fontFamily: current.fontFamily,
-    fontSize: current.fontSize,
-    fillStyle: current.fillStyle,
-    roughness: current.roughness,
-  };
+  return mergeStyleForNewNode(type, current);
 }
 
 export function styleForNewEdge(

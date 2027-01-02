@@ -8,7 +8,7 @@ Choose **Library** from **More** on the left toolbar. Edit access is required.
 
 The library has two lists:
 
-- **Public shapes**: built-in groups such as start/end, a decision branch, a sticky note, and an ellipse
+- **Public shapes**: built-in groups for the current document type, such as start/end and a decision branch on a flowchart, or a sticky note and rectangle on a whiteboard
 - **My shapes**: personal groups stored in this browser, up to 40 items
 
 Click an item to insert it near the current viewport. The inserted nodes are selected automatically.

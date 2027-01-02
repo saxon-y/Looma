@@ -1,6 +1,6 @@
 import * as Y from 'yjs';
 import {
-  NODE_DEFAULTS,
+  getNodeKindSpec,
   serializeDiagramToSvg,
   normalizeFlowEdge,
   normalizeFlowNode,
@@ -30,7 +30,8 @@ export function readDiagramFromYDoc(ydoc: Y.Doc): {
   yNodes.forEach((nMap, id) => {
     if (!(nMap instanceof Y.Map)) return;
     const type = ((nMap.get('type') as FlowNodeType) || 'process') as FlowNodeType;
-    const def = NODE_DEFAULTS[type] ?? NODE_DEFAULTS.process;
+    const kindSpec = getNodeKindSpec(type);
+    const def = kindSpec.defaults;
     const styleMap = nMap.get('style');
     const getStyle = <T>(k: string, fallback: T): T =>
       styleMap instanceof Y.Map && styleMap.get(k) !== undefined
@@ -61,10 +62,10 @@ export function readDiagramFromYDoc(ydoc: Y.Doc): {
             textColor: getStyle('textColor', def.textColor),
             strokeWidth: getStyle<1 | 1.5 | 2>('strokeWidth', 1.5),
             lineStyle: getStyle<LineStyle>('lineStyle', def.lineStyle),
-            textAlign: getStyle('textAlign', type === 'frame' ? 'left' : 'center'),
+            textAlign: getStyle('textAlign', def.textAlign),
             opacity: getStyle('opacity', 1),
             fontFamily: getStyle('fontFamily', 'sans'),
-            fontSize: getStyle('fontSize', type === 'frame' ? 12 : 14),
+            fontSize: getStyle('fontSize', def.fontSize),
             fillStyle: getStyle('fillStyle', 'solid'),
             roughness: getStyle('roughness', 0),
           },
@@ -72,7 +73,7 @@ export function readDiagramFromYDoc(ydoc: Y.Doc): {
         ),
         parentId: (nMap.get('parentId') as string | null) ?? null,
         groupId: (nMap.get('groupId') as string | null) ?? null,
-        zIndex: Number(nMap.get('zIndex') ?? (type === 'frame' ? 0 : 10)),
+        zIndex: Number(nMap.get('zIndex') ?? def.zIndexBase),
         hyperlink: (nMap.get('hyperlink') as string | null) ?? null,
         points: nMap.get('points') as FlowNodeModel['points'],
         imageSrc: (nMap.get('imageSrc') as string | null) ?? null,

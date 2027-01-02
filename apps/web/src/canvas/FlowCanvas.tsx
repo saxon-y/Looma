@@ -27,6 +27,12 @@ import {
 import {
   hasMinRole,
   NODE_DEFAULTS,
+  getDiagramTypeSpec,
+  getNodeKindSpec,
+  isDrawTool,
+  isPlaceableTool,
+  layoutTreeDiagram,
+  resolveDiagramShortcut,
   type CommentThreadDTO,
   type DocumentMemberDTO,
   type FlowNodeModel,
@@ -67,25 +73,6 @@ interface FlowCanvasProps {
   onNeedGuestName: () => void;
 }
 
-const NODE_TOOL_SET = new Set<string>([
-  'startEnd',
-  'process',
-  'decision',
-  'io',
-  'subprocess',
-  'text',
-  'frame',
-  'ellipse',
-  'sticky',
-]);
-const DRAW_TOOL_SET = new Set<string>([
-  'freedraw',
-  'line',
-  'eraser',
-  'lasso',
-  'laser',
-  'bucket',
-]);
 
 const SNAP_GRID: [number, number] = [10, 10];
 const PAN_ON_DRAG_DEFAULT = [1, 2];
@@ -235,8 +222,10 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
     // Preserves active dragged node local position & measured metadata so React Flow never fights Yjs echoes
     useEffect(() => {
       const sorted = [...yjs.nodes].sort((a, b) => {
-        if (a.type === 'frame' && b.type !== 'frame') return -1;
-        if (a.type !== 'frame' && b.type === 'frame') return 1;
+        const aContainer = getNodeKindSpec(a.type).interaction.container;
+        const bContainer = getNodeKindSpec(b.type).interaction.container;
+        if (aContainer && !bContainer) return -1;
+        if (!aContainer && bContainer) return 1;
         return a.zIndex - b.zIndex;
       });
       const draggable =
@@ -500,7 +489,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
           let yGuide: AlignmentGuide | null = null;
 
           for (const other of yjsRef.current.nodes) {
-            if (draggedIds.has(other.id) || other.type === 'frame') continue;
+            if (draggedIds.has(other.id) || getNodeKindSpec(other.type).interaction.container) continue;
             if ((other.parentId ?? null) !== (activeModel.parentId ?? null)) continue;
 
             const oxs = [other.x, other.x + other.width / 2, other.x + other.width];
@@ -586,7 +575,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
           const dn = draggedNodes[0];
           const nm = nodeMapRef.current;
           const model = nm.get(dn.id);
-          if (model && model.type !== 'frame') {
+          if (model && !getNodeKindSpec(model.type).interaction.container) {
             const finalPos = dragFinalRef.current.get(dn.id) ?? dn.position;
             let absX = finalPos.x;
             let absY = finalPos.y;
@@ -602,7 +591,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
 
             const targetFrame = yjsRef.current.nodes.find(
               (f) =>
-                f.type === 'frame' &&
+                getNodeKindSpec(f.type).interaction.container &&
                 f.id !== model.id &&
                 cx >= f.x &&
                 cx <= f.x + f.width &&
@@ -738,7 +727,9 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
         const type = e.dataTransfer.getData(
           'application/x-looma-node-type',
         ) as FlowNodeType;
-        if (!type || !NODE_TOOL_SET.has(type)) return;
+        if (!type || !isPlaceableTool(type)) return;
+        const allowed = getDiagramTypeSpec(useEditorStore.getState().diagramType).allowedNodeKinds;
+        if (!allowed.includes(type)) return;
         const def = NODE_DEFAULTS[type];
         const created = yjsRef.current.addNode(
           type,
@@ -877,24 +868,27 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
         }
 
         if (mod) return;
-        if (k === 'v' && e.shiftKey) st.setActiveTool('lasso');
-        else if (k === 'v') st.setActiveTool('select');
-        else if (k === 'h') st.setActiveTool('pan');
-        else if (k === 'l' && e.shiftKey && canEditRef.current) st.setActiveTool('line');
-        else if (k === 'l' && canEditRef.current) st.setActiveTool('connector');
-        else if (k === 'c' && canCommentRef.current) st.setActiveTool('comment');
-        else if (k === 'r' && canEditRef.current) st.setActiveTool('process');
-        else if (k === 'd' && canEditRef.current) st.setActiveTool('decision');
-        else if (k === 'o' && e.shiftKey && canEditRef.current) st.setActiveTool('ellipse');
-        else if (k === 'o' && canEditRef.current) st.setActiveTool('startEnd');
-        else if (k === 't' && canEditRef.current) st.setActiveTool('text');
-        else if (k === 'f' && canEditRef.current) st.setActiveTool('frame');
-        else if (k === 'n' && canEditRef.current) st.setActiveTool('sticky');
-        else if (k === 'p' && canEditRef.current) st.setActiveTool('freedraw');
-        else if (k === 'e' && canEditRef.current) st.setActiveTool('eraser');
-        else if (k === 'k') st.setActiveTool('laser');
-        else if (k === 'b' && canEditRef.current) st.setActiveTool('bucket');
-        else if (k === 'i' && canEditRef.current) st.setActiveTool('image');
+        const diagramType = st.diagramType;
+        const features = getDiagramTypeSpec(diagramType).features;
+        if (features.treeKeys && canEditRef.current && (e.key === 'Tab' || e.key === 'Enter')) {
+          const selectedId = st.selectedNodeIds[0];
+          if (selectedId) {
+            e.preventDefault();
+            const created =
+              e.key === 'Tab'
+                ? yjsRef.current.insertTreeChild(selectedId)
+                : yjsRef.current.insertTreeSibling(selectedId);
+            if (created) st.setSelection([created], []);
+            return;
+          }
+        }
+        const tool = resolveDiagramShortcut(diagramType, e);
+        if (!tool) return;
+        if (tool === 'comment' && !canCommentRef.current) return;
+        if (tool !== 'select' && tool !== 'pan' && tool !== 'comment' && tool !== 'laser' && !canEditRef.current) {
+          return;
+        }
+        st.setActiveTool(tool);
       };
 
       const onKeyUp = (e: KeyboardEvent) => {
@@ -977,7 +971,7 @@ export const FlowCanvas = forwardRef<FlowCanvasHandle, FlowCanvasProps>(
     const cursorClass =
       activeTool === 'pan' || spaceHeld
         ? 'cursor-grab active:cursor-grabbing'
-        : activeTool === 'comment' || NODE_TOOL_SET.has(activeTool) || DRAW_TOOL_SET.has(activeTool)
+        : activeTool === 'comment' || isPlaceableTool(activeTool) || isDrawTool(activeTool)
           ? 'cursor-crosshair'
           : '';
 

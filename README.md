@@ -2,23 +2,32 @@
 
 中文 | [English](./README.en.md) | [日本語](./README.ja.md) | [Français](./README.fr.md)
 
-Looma 是一款 Web 端多人实时协同画布，面向产品、研发、测试和运营团队。可以一起画标准流程图、补便签和草图，并在节点上评论评审。界面保持朴素、简约，默认收起非必要面板，让画布成为工作重心。
+面向产品、研发、测试和运营团队的开源实时协同画布。一起画流程图、白板和多种标准图，并在节点上评论评审。可以在线试用，也可以自行部署。
 
-仓库地址：[saxon-y/Looma](https://github.com/saxon-y/Looma)
+[在线试用](https://43-130-52-92.sslip.io) · [产品文档](https://43-130-52-92.sslip.io/docs) · [自托管](./docs/zh-CN/self-host.md)
 
 [![Release](https://img.shields.io/github/v/release/saxon-y/Looma?display_name=tag)](https://github.com/saxon-y/Looma/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-站点介绍页在 `/`，工作台在 `/app`。产品文档见 [`docs/zh-CN`](./docs/zh-CN/index.md)，部署后也可打开 `/docs`。
+![Looma 画布：流程图与节点评论](./docs/assets/canvas.png)
+
+## 为什么选择 Looma
+
+- **实时协同评审**：多人同时编辑同一张图，看到彼此的光标和选区；评论钉在节点上，支持回复、`@提及` 和待处理流转
+- **多种标准图**：流程图、白板、泳道图、思维导图、组织结构图、UML、ER 图、BPMN、甘特图
+- **可自托管**：用 Docker Compose 启动应用、MySQL 和 Redis，数据留在自己的环境里
+
+界面保持朴素，默认收起非必要面板，让画布成为工作重心。仓库地址：[saxon-y/Looma](https://github.com/saxon-y/Looma)。
 
 ## 功能概览
 
-- **工作台**：新建空白流程图、标题检索，以及全部文档 / 我创建的 / 与我共享 / 回收站视图
-- **画布绘制**：标准流程图图元，以及椭圆、便签、直线、手绘、图片、网页嵌入和图形库；支持正交折线、直线与曲线连线
+- **工作台**：新建时选择图类型、标题检索，以及全部文档 / 我创建的 / 与我共享 / 回收站视图
+- **画布绘制**：流程图、白板、泳道图、思维导图、组织结构图、UML、ER 图、BPMN、甘特图；左侧工具条按类型排列，支持正交折线、直线与曲线连线
 - **实时协同**：基于 Yjs + Hocuspocus 的 CRDT 同步，显示在线成员、远端光标与选区，激光笔讲解，并提供仅作用于本端的撤销栈
 - **评论评审**：节点锚定或画布坐标图钉，支持回复、`@提及`、待处理 / 已解决流转
 - **分享权限**：仅查看 / 可评论 / 可编辑，支持链接分享、指定成员邀请；免登录访客只能查看
 - **导出与版本**：SVG / PNG / PDF / PPTX / `.looma.json` 导入导出，自动快照与手动命名版本
-- **AI 建图**：上传草图或截图，或粘贴 Markdown / Mermaid / 文字描述，生成可编辑矢量流程图
+- **AI 建图**：上传草图或截图，或粘贴 Markdown / Mermaid / 文字描述，按所选类型生成可编辑矢量图
 
 更完整的产品边界见 [requirements.md](./requirements.md)，架构与视觉规范见 [architecture.md](./architecture.md)。使用者文档见 [docs/zh-CN](./docs/zh-CN/index.md)。参与改进见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 

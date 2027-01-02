@@ -1,4 +1,5 @@
 import { FONT_STACKS, lineDasharray } from './constants.js';
+import { getNodeKindSpec, isNodeKind } from './node-kinds.js';
 import { normalizeFlowEdge, normalizeFlowNode } from './diagram-normalize.js';
 import { freedrawSvgPath } from './freedraw.js';
 import {
@@ -315,11 +316,13 @@ export function serializeDiagramToSvg(
 
   const fontStack = svgFontFamily(FONT_STACKS.sans);
 
+  const isContainer = (type: string) =>
+    isNodeKind(type) && getNodeKindSpec(type).interaction.container;
   const frames = nodes
-    .filter((n) => n.type === 'frame')
+    .filter((n) => isContainer(n.type))
     .sort((a, b) => a.zIndex - b.zIndex);
   const regularNodes = nodes
-    .filter((n) => n.type !== 'frame')
+    .filter((n) => !isContainer(n.type))
     .sort((a, b) => a.zIndex - b.zIndex);
 
   const fillPaint = (node: FlowNodeModel): string => {
@@ -358,11 +361,16 @@ export function serializeDiagramToSvg(
     const nodeFont = svgFontFamily(FONT_STACKS[style.fontFamily ?? 'sans']);
 
     let shapeSvg = '';
-    if (node.type === 'frame') {
+    const render = isNodeKind(node.type) ? getNodeKindSpec(node.type).render : 'rect';
+    if (render === 'frame' || render === 'pool' || render === 'lane' || render === 'ganttAxis') {
+      const dashArray = render === 'frame' ? '6 4' : undefined;
       shapeSvg =
         roughness > 0
-          ? `<path d="${roughRectPath(p.x, p.y, w, h, node.id, roughness)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-dasharray="6 4"/>`
-          : `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-dasharray="6 4"/>`;
+          ? `<path d="${roughRectPath(p.x, p.y, w, h, node.id, roughness)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dashArray ? ` stroke-dasharray="${dashArray}"` : ''}/>`
+          : `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dashArray ? ` stroke-dasharray="${dashArray}"` : ''}/>`;
+      if (render === 'pool' || render === 'lane') {
+        shapeSvg += `<rect x="${p.x}" y="${p.y}" width="28" height="${h}" fill="${stroke}" opacity="0.08"/>`;
+      }
       if (!options.thumbnailMode && node.text.trim()) {
         shapeSvg += `<text x="${p.x + 14}" y="${p.y + 22}" font-family="${nodeFont}" font-size="${style.fontSize ?? 12}" font-weight="500" fill="${textColor}">${escapeXml(node.text)}</text>`;
       }
@@ -377,9 +385,15 @@ export function serializeDiagramToSvg(
             : `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="${Math.min(w, h) / 2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>`;
         break;
       case 'ellipse':
+      case 'umlUseCase':
+      case 'erAttribute':
         shapeSvg = `<path d="${roughEllipsePath(p.x + w / 2, p.y + h / 2, w / 2, h / 2, node.id, roughness)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>`;
         break;
       case 'process':
+      case 'rect':
+      case 'topic':
+      case 'bpmnTask':
+      case 'umlComponent':
       case 'sticky':
       case 'embed':
         shapeSvg =
@@ -387,7 +401,8 @@ export function serializeDiagramToSvg(
             ? `<path d="${roughRectPath(p.x, p.y, w, h, node.id, roughness)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>`
             : `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="${node.type === 'sticky' ? 4 : 7}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>`;
         break;
-      case 'decision': {
+      case 'decision':
+      case 'erRelation': {
         const pts = `${p.x + w / 2},${p.y} ${p.x + w},${p.y + h / 2} ${p.x + w / 2},${p.y + h} ${p.x},${p.y + h / 2}`;
         shapeSvg = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"${dash}/>`;
         break;
@@ -468,6 +483,62 @@ export function serializeDiagramToSvg(
         shapeSvg = `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"${dash}${marker}/>`;
         break;
       }
+      case 'orgPerson':
+      case 'erEntity':
+      case 'umlClass':
+      case 'umlPackage':
+      case 'umlNote': {
+        shapeSvg = `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>`;
+        if (node.type === 'umlClass' || node.type === 'orgPerson') {
+          shapeSvg += `<line x1="${p.x}" y1="${p.y + 28}" x2="${p.x + w}" y2="${p.y + 28}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        }
+        if (node.type === 'umlClass') {
+          shapeSvg += `<line x1="${p.x}" y1="${p.y + h * 0.62}" x2="${p.x + w}" y2="${p.y + h * 0.62}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        }
+        if (node.type === 'umlPackage') {
+          shapeSvg += `<rect x="${p.x}" y="${p.y}" width="${Math.min(72, w * 0.4)}" height="18" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        }
+        break;
+      }
+      case 'umlActor': {
+        const cx = p.x + w / 2;
+        shapeSvg =
+          `<circle cx="${cx}" cy="${p.y + 16}" r="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>` +
+          `<line x1="${cx}" y1="${p.y + 26}" x2="${cx}" y2="${p.y + 62}" stroke="${stroke}" stroke-width="${sw}"/>` +
+          `<line x1="${cx - 18}" y1="${p.y + 40}" x2="${cx + 18}" y2="${p.y + 40}" stroke="${stroke}" stroke-width="${sw}"/>` +
+          `<line x1="${cx}" y1="${p.y + 62}" x2="${cx - 14}" y2="${p.y + 86}" stroke="${stroke}" stroke-width="${sw}"/>` +
+          `<line x1="${cx}" y1="${p.y + 62}" x2="${cx + 14}" y2="${p.y + 86}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        break;
+      }
+      case 'bpmnStart':
+      case 'bpmnEvent':
+        shapeSvg = `<circle cx="${p.x + w / 2}" cy="${p.y + h / 2}" r="${Math.min(w, h) / 2 - 1}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        break;
+      case 'bpmnEnd':
+        shapeSvg = `<circle cx="${p.x + w / 2}" cy="${p.y + h / 2}" r="${Math.min(w, h) / 2 - 1}" fill="${fill}" stroke="${stroke}" stroke-width="${Math.max(sw, 3)}"/>`;
+        break;
+      case 'bpmnGateway':
+      case 'bpmnParallel': {
+        const pts = `${p.x + w / 2},${p.y} ${p.x + w},${p.y + h / 2} ${p.x + w / 2},${p.y + h} ${p.x},${p.y + h / 2}`;
+        const mark = node.type === 'bpmnParallel' ? '+' : '×';
+        shapeSvg =
+          `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>` +
+          `<text x="${p.x + w / 2}" y="${p.y + h / 2 + 5}" text-anchor="middle" font-size="16" fill="${textColor}">${mark}</text>`;
+        break;
+      }
+      case 'ganttTask':
+        shapeSvg = `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        break;
+      case 'ganttMilestone': {
+        const cx = p.x + w / 2;
+        const cy = p.y + h / 2;
+        const r = Math.min(w, h) / 2 - 1;
+        shapeSvg = `<polygon points="${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        break;
+      }
+      default:
+        shapeSvg = `<rect x="${p.x}" y="${p.y}" width="${w}" height="${h}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${dash}/>`;
+        break;
     }
 
     if (node.type === 'embed' && !options.thumbnailMode) {
@@ -480,7 +551,7 @@ export function serializeDiagramToSvg(
       const fontSize = style.fontSize ?? 14;
       const lineHeight = Math.round(fontSize * 1.4);
       const textMaxW =
-        node.type === 'decision'
+        node.type === 'decision' || node.type === 'erRelation'
           ? w * 0.56
           : node.type === 'io'
             ? w - 42

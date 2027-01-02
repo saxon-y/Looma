@@ -19,9 +19,11 @@ La barre du haut peut rechercher par titre. Les cartes montrent une miniature, l
 
 Vous pouvez :
 
-- créer un organigramme vide
-- partir du modèle **Flux d’inscription et de vérification**
-- utiliser [Schéma IA](sketch-ai.md) pour créer un document depuis une image ou un texte
+- choisir **Nouveau**, puis un type de schéma, et ouvrir un canevas vide
+- partir du modèle **Flux d’inscription et de vérification** pour créer un organigramme
+- utiliser [Schéma IA](sketch-ai.md) pour choisir un type, puis créer un document depuis une image ou un texte
+
+Les types disponibles sont listés verticalement, en commençant par le tableau blanc, puis organigramme, couloirs, carte mentale, organigramme hiérarchique, UML, ER, BPMN et Gantt, chacun avec un petit croquis. Le type reste fixe après la création. Les cartes affichent le nom du type. Le dernier type utilisé est mémorisé dans ce navigateur ; sans enregistrement, le tableau blanc est sélectionné.
 
 ## Actions sur un document
 

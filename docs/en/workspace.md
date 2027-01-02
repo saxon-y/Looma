@@ -19,9 +19,11 @@ The top bar can search by title. Cards show a thumbnail, title, last edit time, 
 
 You can:
 
-- Create a blank flowchart
-- Start from the sample **User registration and verification flow**
-- Use [AI diagram](sketch-ai.md) to create a document from an image or text
+- Choose **New**, pick a diagram type, then open a blank canvas
+- Start from the sample **User registration and verification flow** to create a flowchart
+- Use [AI diagram](sketch-ai.md) to choose a type, then create a document from an image or text
+
+Available types are listed vertically, starting with whiteboard, then flowchart, swimlane, mind map, organization chart, UML, ER, BPMN, and Gantt, each with a small diagram sketch. The type stays fixed after creation. Cards show the type name. The last used type is remembered in this browser; if none is stored, whiteboard is selected.
 
 ## Document actions
 

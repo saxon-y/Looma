@@ -19,6 +19,8 @@ import type {
   HandlePosition,
   LineStyle,
 } from './types.js';
+import { adaptRawAiDiagram, finalizeAiDiagram, isAiContainerKind } from './ai-diagram.js';
+import { diagramTypeOrDefault, type DiagramType } from './diagram-types.js';
 
 export type SketchColorKey =
   | 'white'
@@ -30,17 +32,7 @@ export type SketchColorKey =
 
 export const rawVlmNodeSchema = z.object({
   id: z.string().trim().min(1).max(64),
-  type: z
-    .enum([
-      'startEnd',
-      'process',
-      'decision',
-      'io',
-      'subprocess',
-      'text',
-      'frame',
-    ])
-    .catch('process'),
+  type: z.string().trim().min(1).max(32).catch('process'),
   text: z.string().max(400).catch(''),
   x: z.number().finite().min(-100).max(1100),
   y: z.number().finite().min(-100).max(1100),
@@ -99,6 +91,7 @@ export type RawGeneratedFlowchart = z.infer<typeof rawGeneratedFlowchartSchema>;
 export interface NormalizedSketchResult {
   title: string;
   summary: string;
+  diagramType?: DiagramType;
   nodes: FlowNodeModel[];
   edges: FlowEdgeModel[];
   stats: {
@@ -132,8 +125,9 @@ export function computeMinimumDimensions(
   text: string,
 ): { width: number; height: number } {
   const def = NODE_DEFAULTS[type] ?? NODE_DEFAULTS.process;
-  if (type === 'frame') {
-    return { width: 320, height: 200 };
+  if (isAiContainerKind(type)) {
+    const def = NODE_DEFAULTS[type] ?? NODE_DEFAULTS.frame;
+    return { width: Math.max(def.width, 320), height: Math.max(def.height, 160) };
   }
 
   const lines = (text || def.defaultText)
@@ -200,7 +194,7 @@ function resolveNodeStyle(
     ? NODE_PALETTE.find((p) => p.id === colorKey)
     : undefined;
 
-  if (type === 'frame') {
+  if (isAiContainerKind(type)) {
     return {
       fill:
         preset && preset.id !== 'white'
@@ -210,7 +204,7 @@ function resolveNodeStyle(
       textColor:
         preset && preset.id !== 'white' ? preset.textColor : def.textColor,
       strokeWidth: 1.5,
-      lineStyle: 'dashed',
+      lineStyle: def.lineStyle,
       textAlign: 'left',
     };
   }
@@ -345,8 +339,10 @@ function spreadBranchHandles(
 export function normalizeVlmFlowchart(
   rawInput: RawVlmFlowchart,
   locale: AppLocale = DEFAULT_LOCALE,
+  diagramType: DiagramType = 'flowchart',
 ): NormalizedSketchResult {
-  const parsed = rawVlmFlowchartSchema.parse(rawInput);
+  const resolvedType = diagramTypeOrDefault(diagramType);
+  const parsed = adaptRawAiDiagram(rawVlmFlowchartSchema.parse(rawInput), resolvedType);
 
   // Deduplicate raw node IDs defensively
   const seenRawIds = new Set<string>();
@@ -363,11 +359,12 @@ export function normalizeVlmFlowchart(
       summary: parsed.summary || systemString(locale, 'sketchEmpty'),
       nodes: [],
       edges: [],
+      diagramType: resolvedType,
       stats: { nodeCount: 0, edgeCount: 0, frameCount: 0 },
     };
   }
 
-  const nonFrameCount = uniqueRawNodes.filter((n) => n.type !== 'frame').length;
+  const nonFrameCount = uniqueRawNodes.filter((n) => !isAiContainerKind(n.type)).length;
   // Scale normalized 0..1000 space proportionally to diagram density so nodes have breathing room
   const baseCanvasW = clamp(760 + nonFrameCount * 55, 920, 1800);
   const baseCanvasH = clamp(620 + nonFrameCount * 48, 760, 1600);
@@ -378,8 +375,8 @@ export function normalizeVlmFlowchart(
   let maxRawX = -Infinity;
   let maxRawY = -Infinity;
   for (const n of uniqueRawNodes) {
-    const rw = n.width ?? (n.type === 'frame' ? 350 : 140);
-    const rh = n.height ?? (n.type === 'frame' ? 240 : 75);
+    const rw = n.width ?? (isAiContainerKind(n.type) ? 350 : 140);
+    const rh = n.height ?? (isAiContainerKind(n.type) ? 240 : 75);
     minRawX = Math.min(minRawX, n.x);
     minRawY = Math.min(minRawY, n.y);
     maxRawX = Math.max(maxRawX, n.x + rw);
@@ -392,18 +389,19 @@ export function normalizeVlmFlowchart(
   const scaleY = baseCanvasH / spanRawY;
 
   const working: WorkingNode[] = uniqueRawNodes.map((n, index) => {
-    const def = NODE_DEFAULTS[n.type] ?? NODE_DEFAULTS.process;
-    const rw = n.width ?? (n.type === 'frame' ? 350 : 140);
-    const rh = n.height ?? (n.type === 'frame' ? 240 : 75);
-    const cleanText = n.text.trim() || localizedNodeDefaultText(locale, n.type);
-    const minDims = computeMinimumDimensions(n.type, cleanText);
+    const kind = n.type as FlowNodeType;
+    const def = NODE_DEFAULTS[kind] ?? NODE_DEFAULTS.process;
+    const rw = n.width ?? (isAiContainerKind(n.type) ? 350 : 140);
+    const rh = n.height ?? (isAiContainerKind(n.type) ? 240 : 75);
+    const cleanText = n.text.trim() || localizedNodeDefaultText(locale, kind);
+    const minDims = computeMinimumDimensions(kind, cleanText);
 
     const scaledW =
-      n.type === 'frame'
+      isAiContainerKind(n.type)
         ? Math.max(minDims.width, snap(rw * scaleX))
         : Math.max(minDims.width, Math.min(320, snap(rw * scaleX * 0.9)));
     const scaledH =
-      n.type === 'frame'
+      isAiContainerKind(n.type)
         ? Math.max(minDims.height, snap(rh * scaleY))
         : Math.max(minDims.height, Math.min(200, snap(rh * scaleY * 0.9)));
 
@@ -416,7 +414,7 @@ export function normalizeVlmFlowchart(
     return {
       rawId: n.id,
       id: `ai_n_${index + 1}`,
-      type: n.type,
+      type: kind,
       text: cleanText,
       x: snap(canvasCx - scaledW / 2),
       y: snap(canvasCy - scaledH / 2),
@@ -431,9 +429,9 @@ export function normalizeVlmFlowchart(
     };
   });
 
-  const frameNodes = working.filter((n) => n.type === 'frame');
+  const frameNodes = working.filter((n) => isAiContainerKind(n.type));
   const frameRawIds = new Set(frameNodes.map((f) => f.rawId));
-  const regularNodes = working.filter((n) => n.type !== 'frame');
+  const regularNodes = working.filter((n) => !isAiContainerKind(n.type));
 
   // Validate explicit parentFrameId or infer containment from raw normalized coordinates
   for (const node of regularNodes) {
@@ -463,6 +461,34 @@ export function normalizeVlmFlowchart(
       if (bestFrame) {
         node.parentRawId = bestFrame.rawId;
       }
+    }
+  }
+
+  for (const node of frameNodes) {
+    if (node.parentRawId && !frameRawIds.has(node.parentRawId)) {
+      node.parentRawId = null;
+    }
+    if (!node.parentRawId && frameNodes.length > 1) {
+      const rcx = node.rawX + node.rawW / 2;
+      const rcy = node.rawY + node.rawH / 2;
+      let bestFrame: WorkingNode | null = null;
+      let bestArea = Infinity;
+      for (const f of frameNodes) {
+        if (f.rawId === node.rawId) continue;
+        if (
+          rcx >= f.rawX &&
+          rcx <= f.rawX + f.rawW &&
+          rcy >= f.rawY &&
+          rcy <= f.rawY + f.rawH
+        ) {
+          const area = f.rawW * f.rawH;
+          if (area < bestArea && area > node.rawW * node.rawH) {
+            bestArea = area;
+            bestFrame = f;
+          }
+        }
+      }
+      if (bestFrame) node.parentRawId = bestFrame.rawId;
     }
   }
 
@@ -522,8 +548,11 @@ export function normalizeVlmFlowchart(
   const FRAME_PAD_TOP = 44;
   const FRAME_PAD_X = 28;
   const FRAME_PAD_BOTTOM = 28;
-  for (const frame of frameNodes) {
-    const children = regularNodes.filter((n) => n.parentRawId === frame.rawId);
+  const framesByArea = [...frameNodes].sort(
+    (a, b) => a.rawW * a.rawH - b.rawW * b.rawH,
+  );
+  for (const frame of framesByArea) {
+    const children = working.filter((n) => n.parentRawId === frame.rawId);
     if (children.length > 0) {
       let minX = Infinity;
       let minY = Infinity;
@@ -562,17 +591,23 @@ export function normalizeVlmFlowchart(
   // Build final FlowNodeModel[] (frames first so parentId exists before children)
   const finalNodes: FlowNodeModel[] = [];
 
-  for (const f of frameNodes) {
+  const orderedFrames = [...frameNodes].sort((a, b) => {
+    if (a.parentRawId === b.rawId) return 1;
+    if (b.parentRawId === a.rawId) return -1;
+    return 0;
+  });
+  for (const f of orderedFrames) {
+    const parentFrame = f.parentRawId ? byRawId.get(f.parentRawId) : null;
     finalNodes.push({
       id: f.id,
-      type: 'frame',
-      x: f.x,
-      y: f.y,
+      type: f.type,
+      x: parentFrame ? Math.round(f.x - parentFrame.x) : f.x,
+      y: parentFrame ? Math.round(f.y - parentFrame.y) : f.y,
       width: f.width,
       height: f.height,
       text: f.text,
-      style: resolveNodeStyle('frame', f.color),
-      parentId: null,
+      style: resolveNodeStyle(f.type, f.color),
+      parentId: parentFrame ? parentFrame.id : null,
       groupId: null,
       zIndex: 0,
     });
@@ -659,11 +694,16 @@ export function normalizeVlmFlowchart(
 
   const defaultSummary = sketchStatsSummary(locale, stats);
 
-  return {
-    title: parsed.title?.trim() || systemString(locale, 'aiDocTitle'),
-    summary: parsed.summary?.trim() || defaultSummary,
-    nodes: finalNodes,
-    edges: finalEdges,
-    stats,
-  };
+  return finalizeAiDiagram(
+    {
+      title: parsed.title?.trim() || systemString(locale, 'aiDocTitle'),
+      summary: parsed.summary?.trim() || defaultSummary,
+      diagramType: resolvedType,
+      nodes: finalNodes,
+      edges: finalEdges,
+      stats,
+    },
+    resolvedType,
+    locale,
+  );
 }

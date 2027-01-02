@@ -4,6 +4,10 @@ Les raccourcis d’outil à une touche ne se déclenchent pas pendant la saisie 
 
 ## Outils
 
+Les raccourcis suivent le type du document courant. Les outils absents de ce type ne répondent pas.
+
+Organigramme :
+
 | Raccourci | Action |
 | --- | --- |
 | `V` | Sélection et cadre |
@@ -25,6 +29,20 @@ Les raccourcis d’outil à une touche ne se déclenchent pas pendant la saisie 
 | `I` | Image |
 | `C` | Commentaire |
 | `K` | Pointeur laser |
+
+Sur un tableau blanc, `R` est le rectangle, `O` l’ellipse, `N` la note, `P` le crayon et `I` l’image.
+
+Autres types :
+
+| Type | Touches courantes |
+| --- | --- |
+| Couloirs | `R` processus, `D` décision, `F` couloir, `L` liaison |
+| Carte mentale | `T` sujet, `Tab` enfant, `Entrée` frère |
+| Organigramme hiérarchique | `R` poste, `Tab` subordonné, `Entrée` pair |
+| UML | `R` classe, `A` acteur, `O` cas d’utilisation, `N` note |
+| ER | `R` entité, `O` attribut, `D` relation |
+| BPMN | `O` début, `R` tâche, `D` passerelle, `Shift+O` fin |
+| Gantt | `R` barre de tâche, `M` jalon, `F` chronologie |
 
 Entrée / sortie, sous-processus, intégration web et bibliothèque s’ouvrent depuis **Plus** dans la barre de gauche.
 

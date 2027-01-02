@@ -40,12 +40,14 @@ export function startQueueWorkers(): void {
                 content: job.data.content ?? '',
                 hint: job.data.hint,
                 locale: job.data.locale,
+                diagramType: job.data.diagramType,
               })
             : await recognizeSketchToFlowchart({
                 imageDataUrl: job.data.imageDataUrl ?? '',
                 hint: job.data.hint,
                 detailLevel: job.data.detailLevel,
                 locale: job.data.locale,
+                diagramType: job.data.diagramType,
               });
         await recordAiGenerationUsage({
           actorUserId: job.data.actorId,

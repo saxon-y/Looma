@@ -95,6 +95,71 @@ describe('Looma Backend API Integration (isolated DB)', () => {
     });
     expect(list.statusCode).toBe(200);
     expect(list.json().data.length).toBe(1);
+    expect(detail.json().data.diagramType).toBe('flowchart');
+  });
+
+  it('creates typed documents, rejects invalid types, and keeps demo flowchart-only', async () => {
+    const blank = await app.inject({
+      method: 'POST',
+      url: '/api/documents',
+      cookies: sessionCookie(ownerCookie),
+      payload: {},
+    });
+    expect(blank.statusCode).toBe(201);
+    const blankDetail = await app.inject({
+      method: 'GET',
+      url: `/api/documents/${blank.json().data.id}`,
+      cookies: sessionCookie(ownerCookie),
+    });
+    expect(blankDetail.json().data.diagramType).toBe('flowchart');
+
+    const whiteboard = await app.inject({
+      method: 'POST',
+      url: '/api/documents',
+      cookies: sessionCookie(ownerCookie),
+      payload: { diagramType: 'whiteboard' },
+    });
+    expect(whiteboard.statusCode).toBe(201);
+    const whiteboardDetail = await app.inject({
+      method: 'GET',
+      url: `/api/documents/${whiteboard.json().data.id}`,
+      cookies: sessionCookie(ownerCookie),
+    });
+    expect(whiteboardDetail.json().data.diagramType).toBe('whiteboard');
+    expect(whiteboardDetail.json().data.title).toContain('白板');
+
+    const mindmap = await app.inject({
+      method: 'POST',
+      url: '/api/documents',
+      cookies: sessionCookie(ownerCookie),
+      payload: { diagramType: 'mindmap' },
+    });
+    expect(mindmap.statusCode).toBe(201);
+
+    const invalid = await app.inject({
+      method: 'POST',
+      url: '/api/documents',
+      cookies: sessionCookie(ownerCookie),
+      payload: { diagramType: 'network' },
+    });
+    expect(invalid.statusCode).toBe(400);
+
+    const demoMismatch = await app.inject({
+      method: 'POST',
+      url: '/api/documents',
+      cookies: sessionCookie(ownerCookie),
+      payload: { diagramType: 'whiteboard', template: 'registration-demo' },
+    });
+    expect(demoMismatch.statusCode).toBe(400);
+
+    const listed = await app.inject({
+      method: 'GET',
+      url: '/api/documents?tab=mine',
+      cookies: sessionCookie(ownerCookie),
+    });
+    const types = listed.json().data.map((item: { diagramType: string }) => item.diagramType);
+    expect(types).toContain('whiteboard');
+    expect(types).toContain('mindmap');
   });
 
   it('enforces link share permissions and blocks viewer from writing/commenting', async () => {

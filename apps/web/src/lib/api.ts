@@ -6,6 +6,7 @@ import type {
   BillingContextDTO,
   CommentMessageDTO,
   CommentThreadDTO,
+  DiagramType,
   DocumentDetailDTO,
   DocumentSummaryDTO,
   FlowEdgeModel,
@@ -153,6 +154,7 @@ export const api = {
   createDocument: (body: {
     title?: string;
     template?: 'blank' | 'registration-demo';
+    diagramType?: DiagramType;
     workspaceType?: WorkspaceType;
     workspaceId?: string;
     initialDiagram?: { nodes: FlowNodeModel[]; edges: FlowEdgeModel[] };
@@ -171,6 +173,7 @@ export const api = {
       workspaceId?: string;
       hint?: string;
       detailLevel?: 'auto' | 'high';
+      diagramType?: DiagramType;
     },
     signal?: AbortSignal,
   ) =>
@@ -194,6 +197,7 @@ export const api = {
           workspaceId?: string;
           hint?: string;
           detailLevel?: 'auto' | 'high';
+          diagramType?: DiagramType;
         }
       | {
           source: 'text';
@@ -203,6 +207,7 @@ export const api = {
           workspaceType?: WorkspaceType;
           workspaceId?: string;
           hint?: string;
+          diagramType?: DiagramType;
         },
     signal?: AbortSignal,
   ) =>

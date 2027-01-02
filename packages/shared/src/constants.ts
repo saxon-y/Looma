@@ -1,3 +1,12 @@
+import {
+  NODE_KIND_SPECS,
+  NODE_KINDS,
+  type NodeKind,
+} from './node-kinds.js';
+
+export type FlowNodeType = NodeKind;
+export { NODE_KINDS as FLOW_NODE_TYPES, PLACEABLE_NODE_KINDS as PLACEABLE_NODE_TYPES } from './node-kinds.js';
+
 export interface PalettePreset {
   id: string;
   name: string;
@@ -34,49 +43,6 @@ export function pickColorForKey(key: string): string {
   return COLLABORATOR_COLORS[hash % COLLABORATOR_COLORS.length];
 }
 
-export type FlowNodeType =
-  | 'startEnd'
-  | 'process'
-  | 'decision'
-  | 'io'
-  | 'subprocess'
-  | 'text'
-  | 'frame'
-  | 'ellipse'
-  | 'sticky'
-  | 'image'
-  | 'embed'
-  | 'freedraw'
-  | 'line';
-
-export const FLOW_NODE_TYPES: FlowNodeType[] = [
-  'startEnd',
-  'process',
-  'decision',
-  'io',
-  'subprocess',
-  'text',
-  'frame',
-  'ellipse',
-  'sticky',
-  'image',
-  'embed',
-  'freedraw',
-  'line',
-];
-
-export const PLACEABLE_NODE_TYPES: FlowNodeType[] = [
-  'startEnd',
-  'process',
-  'decision',
-  'io',
-  'subprocess',
-  'text',
-  'frame',
-  'ellipse',
-  'sticky',
-];
-
 export interface NodeDefaultSpec {
   type: FlowNodeType;
   label: string;
@@ -89,151 +55,25 @@ export interface NodeDefaultSpec {
   lineStyle: 'solid' | 'dashed';
 }
 
-export const NODE_DEFAULTS: Record<FlowNodeType, NodeDefaultSpec> = {
-  startEnd: {
-    type: 'startEnd',
-    label: '开始/结束',
-    defaultText: '开始',
-    width: 148,
-    height: 46,
-    fill: '#FFFFFF',
-    stroke: '#1F2937',
-    textColor: '#1F2937',
-    lineStyle: 'solid',
-  },
-  process: {
-    type: 'process',
-    label: '流程步骤',
-    defaultText: '流程步骤',
-    width: 168,
-    height: 54,
-    fill: '#FFFFFF',
-    stroke: '#1F2937',
-    textColor: '#1F2937',
-    lineStyle: 'solid',
-  },
-  decision: {
-    type: 'decision',
-    label: '条件判断',
-    defaultText: '条件判断',
-    width: 156,
-    height: 96,
-    fill: '#FEFCE8',
-    stroke: '#CA8A04',
-    textColor: '#713F12',
-    lineStyle: 'solid',
-  },
-  io: {
-    type: 'io',
-    label: '输入/输出',
-    defaultText: '输入数据',
-    width: 168,
-    height: 54,
-    fill: '#EFF6FF',
-    stroke: '#3B82F6',
-    textColor: '#1E3A8A',
-    lineStyle: 'solid',
-  },
-  subprocess: {
-    type: 'subprocess',
-    label: '子流程',
-    defaultText: '子流程模块',
-    width: 176,
-    height: 56,
-    fill: '#F3F4F6',
-    stroke: '#4B5563',
-    textColor: '#1F2937',
-    lineStyle: 'solid',
-  },
-  text: {
-    type: 'text',
-    label: '纯文本',
-    defaultText: '说明文本',
-    width: 140,
-    height: 36,
-    fill: 'transparent',
-    stroke: 'transparent',
-    textColor: '#374151',
-    lineStyle: 'solid',
-  },
-  frame: {
-    type: 'frame',
-    label: '分组容器',
-    defaultText: '阶段分组',
-    width: 420,
-    height: 280,
-    fill: 'rgba(255,255,255,0.45)',
-    stroke: '#CBD5E1',
-    textColor: '#64748B',
-    lineStyle: 'dashed',
-  },
-  ellipse: {
-    type: 'ellipse',
-    label: '椭圆',
-    defaultText: '椭圆',
-    width: 148,
-    height: 88,
-    fill: '#FFFFFF',
-    stroke: '#1F2937',
-    textColor: '#1F2937',
-    lineStyle: 'solid',
-  },
-  sticky: {
-    type: 'sticky',
-    label: '便签',
-    defaultText: '便签',
-    width: 180,
-    height: 180,
-    fill: '#FEFCE8',
-    stroke: '#CA8A04',
-    textColor: '#713F12',
-    lineStyle: 'solid',
-  },
-  image: {
-    type: 'image',
-    label: '图片',
-    defaultText: '',
-    width: 280,
-    height: 180,
-    fill: '#F3F4F6',
-    stroke: '#CBD5E1',
-    textColor: '#4B5563',
-    lineStyle: 'solid',
-  },
-  embed: {
-    type: 'embed',
-    label: '网页嵌入',
-    defaultText: '',
-    width: 360,
-    height: 220,
-    fill: '#FFFFFF',
-    stroke: '#CBD5E1',
-    textColor: '#4B5563',
-    lineStyle: 'solid',
-  },
-  freedraw: {
-    type: 'freedraw',
-    label: '手绘',
-    defaultText: '',
-    width: 40,
-    height: 40,
-    fill: 'transparent',
-    stroke: '#1F2937',
-    textColor: '#1F2937',
-    lineStyle: 'solid',
-  },
-  line: {
-    type: 'line',
-    label: '直线',
-    defaultText: '',
-    width: 120,
-    height: 24,
-    fill: 'transparent',
-    stroke: '#1F2937',
-    textColor: '#1F2937',
-    lineStyle: 'solid',
-  },
-};
+export const NODE_DEFAULTS: Record<FlowNodeType, NodeDefaultSpec> = Object.fromEntries(
+  NODE_KINDS.map((kind) => {
+    const spec = NODE_KIND_SPECS[kind];
+    return [
+      kind,
+      {
+        type: kind,
+        label: kind,
+        defaultText: '',
+        width: spec.defaults.width,
+        height: spec.defaults.height,
+        fill: spec.defaults.fill,
+        stroke: spec.defaults.stroke,
+        textColor: spec.defaults.textColor,
+        lineStyle: spec.defaults.lineStyle,
+      } satisfies NodeDefaultSpec,
+    ];
+  }),
+) as Record<FlowNodeType, NodeDefaultSpec>;
 
 export const FONT_STACKS: Record<'sans' | 'serif' | 'mono' | 'hand', string> = {
   sans: '"Inter", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif',

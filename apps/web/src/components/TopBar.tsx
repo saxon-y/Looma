@@ -24,6 +24,7 @@ interface TopBarProps {
   onOpenVersions: () => void;
   onOpenAiSketch: () => void;
   onOpenGuestModal: () => void;
+  showAi?: boolean;
 }
 
 export function TopBar({
@@ -33,6 +34,7 @@ export function TopBar({
   onOpenVersions,
   onOpenAiSketch,
   onOpenGuestModal,
+  showAi = true,
 }: TopBarProps) {
   const { t } = useTranslation();
   const actor = useAuthStore((s) => s.actor);
@@ -266,7 +268,7 @@ export function TopBar({
           <span className="hidden lg:inline">{t('topbar.exportShort')}</span>
         </button>
 
-        {canEdit && (
+        {canEdit && showAi && (
           <button
             type="button"
             onClick={onOpenAiSketch}

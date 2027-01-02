@@ -20,6 +20,11 @@ import {
   freedrawSvgPath,
   prepareFreedrawPoints,
   untitledDocumentTitle,
+  createNodeModel,
+  createSeedDiagram,
+  getDiagramTypeSpec,
+  publicLibraryItemsFor,
+  layoutTreeDiagram,
   type FlowEdgeModel,
   type FlowNodeModel,
 } from '@looma/shared';
@@ -383,6 +388,8 @@ describe('Locale helpers', () => {
 
   it('localizes system-generated titles and node defaults', () => {
     expect(untitledDocumentTitle('en')).toBe('Untitled flowchart');
+    expect(untitledDocumentTitle('zh-CN', 'whiteboard')).toBe('未命名白板');
+    expect(untitledDocumentTitle('en', 'gantt')).toBe('Untitled Gantt chart');
     expect(untitledDocumentTitle('ja')).toBe('無題のフローチャート');
     expect(untitledDocumentTitle('fr')).toBe('Organigramme sans titre');
     expect(duplicateDocumentTitle('Flow', 'en')).toBe('Flow (copy)');
@@ -394,6 +401,53 @@ describe('Locale helpers', () => {
     expect(localizedNodeDefaultText('fr', 'decision')).toBe('Décision');
     expect(autoSnapshotLabel('en', new Date('2026-01-02T03:04:00'))).toMatch(
       /^Auto snapshot /,
+    );
+  });
+
+  it('creates nodes from the registry and seeds typed diagrams', () => {
+    const rect = createNodeModel({
+      kind: 'rect',
+      locale: 'en',
+      x: 10,
+      y: 20,
+    });
+    expect(rect.type).toBe('rect');
+    expect(rect.text).toBe('Rectangle');
+    expect(rect.width).toBe(168);
+    expect(getDiagramTypeSpec('whiteboard').primaryTools[0]).toBe('sticky');
+    expect(getDiagramTypeSpec('flowchart').primaryTools).toContain('process');
+    expect(publicLibraryItemsFor('whiteboard').map((item) => item.id)).toEqual([
+      'lib-sticky',
+      'lib-rect',
+    ]);
+    const mindmap = createSeedDiagram('mindmap', 'zh-CN');
+    expect(mindmap.nodes).toHaveLength(1);
+    expect(mindmap.nodes[0]?.type).toBe('topic');
+    const laidOut = layoutTreeDiagram(
+      [
+        { ...mindmap.nodes[0]!, id: 'root', x: 0, y: 0 },
+        { ...mindmap.nodes[0]!, id: 'child', x: 0, y: 0, text: 'child' },
+      ],
+      [
+        {
+          id: 'e1',
+          source: 'root',
+          sourceHandle: 'right',
+          target: 'child',
+          targetHandle: 'left',
+          routeType: 'bezier',
+          lineStyle: 'solid',
+          stroke: '#4B5563',
+          strokeWidth: 1.5,
+          startArrow: 'none',
+          endArrow: 'none',
+          label: '',
+        },
+      ],
+      'right',
+    );
+    expect(laidOut.find((node) => node.id === 'child')!.x).toBeGreaterThan(
+      laidOut.find((node) => node.id === 'root')!.x,
     );
   });
 });
