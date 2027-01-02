@@ -2,6 +2,17 @@
 
 版本发布后，同一份说明会出现在 [GitHub Releases](https://github.com/saxon-y/Looma/releases)。
 
+## 0.0.2
+
+## 新增
+
+- Add typed diagrams so users can create flowcharts, whiteboards, mind maps, and other standard canvases.
+- Add a Contributor Covenant code of conduct for community participation.
+
+## 变更
+
+- Set the package version to 0.0.2.
+
 ## 0.0.1
 
 ## 新增
